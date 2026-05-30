@@ -63,7 +63,9 @@ export default function Sidebar() {
         flexDirection: "column",
       }}
     >
-      {/*  Logo */}
+
+      {/* TODO: Reemplzar con logo real svg cuando lo este*/}
+      {/* Logo */}
       <Box
         sx={{
           display: "flex",
@@ -174,7 +176,7 @@ export default function Sidebar() {
                 <Typography
                   sx={{
                     color: active ? TEXT_ACTIVE : TEXT_INACTIVE,
-                    fontSize: 13.5,
+                    fontSize: 16,
                     fontWeight: active ? 600 : 400,
                     flexGrow: 1,
                     transition: "all 150ms ease",

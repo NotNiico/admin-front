@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import Sidebar from "./Sidebar";
 import { useThemeMode } from "../theme/ThemeContext";
 
-const SIDEBAR_WIDTH = 250;
+const SIDEBAR_WIDTH = 350;
 const MOBILE_APPBAR_HEIGHT = 56;
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
