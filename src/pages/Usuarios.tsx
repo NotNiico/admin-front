@@ -1,77 +1,144 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Alert,
   Box,
-  InputAdornment,
-  TextField,
-  Select,
-  MenuItem,
-  FormControl,
   Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControl,
+  InputAdornment,
+  MenuItem,
   Paper,
+  Select,
+  Skeleton,
+  Snackbar,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
+  TextField,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import { useAuth } from "../context/AuthContext";
+import {
+  activateUser,
+  changeUserRole,
+  deactivateUser,
+  getUsers,
+  type UserDto,
+} from "../services/userEndpoints";
 
-// Mocked
-// TODO: reemplzar cuandoesten los endpoints y la db funcionando
-const DATA = [
-  {
-    nombre: "María García",
-    email: "maria@empresa.com",
-    rol: "Empleado",
-    estado: "Activo",
-    creado: "01/03/2025",
-  },
-  {
-    nombre: "Juan Rodríguez",
-    email: "juan@empresa.com",
-    rol: "Administrador",
-    estado: "Activo",
-    creado: "15/01/2025",
-  },
-  {
-    nombre: "Ana Martínez",
-    email: "ana@empresa.com",
-    rol: "Empleado",
-    estado: "Activo",
-    creado: "20/02/2025",
-  },
-  {
-    nombre: "Carlos López",
-    email: "carlos@empresa.com",
-    rol: "EmpleadoExterno",
-    estado: "Activo",
-    creado: "05/04/2025",
-  },
-  {
-    nombre: "Luis Fernández",
-    email: "luis@empresa.com",
-    rol: "Empleado",
-    estado: "Inactivo",
-    creado: "10/12/2024",
-  },
-];
+const PAGE_SIZE = 20;
+
+const ROLE_TO_NUM: Record<string, 1 | 2 | 3> = {
+  Administrador: 1,
+  Empleado: 2,
+  EmpleadoExterno: 3,
+};
 
 export default function Usuarios() {
+  const { user: currentUser } = useAuth();
+
+  const [users, setUsers] = useState<UserDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
   const [search, setSearch] = useState("");
   const [filterRol, setFilterRol] = useState("Todos");
   const [filterEstado, setFilterEstado] = useState("Todos");
 
-  const filtered = DATA.filter(
-    (r) =>
-      (r.nombre.toLowerCase().includes(search.toLowerCase()) ||
-        r.email.toLowerCase().includes(search.toLowerCase())) &&
-      (filterRol === "Todos" || r.rol === filterRol) &&
-      (filterEstado === "Todos" || r.estado === filterEstado),
+  const [roleDialog, setRoleDialog] = useState<{
+    open: boolean;
+    userId: number | null;
+    currentRole: string;
+  }>({ open: false, userId: null, currentRole: "" });
+  const [newRole, setNewRole] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean;
+    message: string;
+    severity: "success" | "error";
+  }>({ open: false, message: "", severity: "success" });
+
+  const showSnackbar = (message: string, severity: "success" | "error") =>
+    setSnackbar({ open: true, message, severity });
+
+  const fetchUsers = async (p = page) => {
+    setLoading(true);
+    try {
+      const data = await getUsers(p, PAGE_SIZE);
+      setUsers(data.items);
+      setTotalPages(data.totalPages);
+    } catch {
+      showSnackbar("Error al cargar los usuarios", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers(page);
+  }, [page]);
+
+  const filtered = users.filter(
+    (u) =>
+      (u.fullName.toLowerCase().includes(search.toLowerCase()) ||
+        u.email.toLowerCase().includes(search.toLowerCase())) &&
+      (filterRol === "Todos" || u.role === filterRol) &&
+      (filterEstado === "Todos" ||
+        (filterEstado === "Activo" ? u.isActive : !u.isActive)),
   );
+
+  const handleToggleActive = async (u: UserDto) => {
+    try {
+      if (u.isActive) {
+        await deactivateUser(u.id);
+        showSnackbar("Usuario desactivado", "success");
+      } else {
+        await activateUser(u.id);
+        showSnackbar("Usuario activado", "success");
+      }
+      await fetchUsers(page);
+    } catch {
+      showSnackbar("Error al actualizar el estado del usuario", "error");
+    }
+  };
+
+  const openRoleDialog = (u: UserDto) => {
+    setRoleDialog({ open: true, userId: u.id, currentRole: u.role });
+    setNewRole(u.role);
+  };
+
+  const closeRoleDialog = () =>
+    setRoleDialog({ open: false, userId: null, currentRole: "" });
+
+  const handleRoleChange = async () => {
+    if (!roleDialog.userId || !newRole) return;
+    const roleNum = ROLE_TO_NUM[newRole];
+    if (!roleNum) return;
+    setSaving(true);
+    try {
+      await changeUserRole(roleDialog.userId, roleNum);
+      showSnackbar("Rol actualizado correctamente", "success");
+      closeRoleDialog();
+      await fetchUsers(page);
+    } catch {
+      showSnackbar("Error al cambiar el rol", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <AdminLayout>
@@ -158,44 +225,143 @@ export default function Usuarios() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {filtered.map((r, i) => (
-                <TableRow key={i} sx={{ "&:last-child td": { border: 0 } }}>
-                  <TableCell sx={{ fontSize: 13 }}>{r.nombre}</TableCell>
-                  <TableCell sx={{ fontSize: 13, color: "#4B5563" }}>
-                    {r.email}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge label={r.rol} />
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge label={r.estado} />
-                  </TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.creado}</TableCell>
-                  <TableCell>
-                    <Box sx={{ display: "flex", gap: 1 }}>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        sx={{ fontSize: 12, py: 0.5, minWidth: 60 }}
-                      >
-                        Editar
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color={r.estado === "Inactivo" ? "success" : "error"}
-                        sx={{ fontSize: 12, py: 0.5, minWidth: 80 }}
-                      >
-                        {r.estado === "Inactivo" ? "Activar" : "Desactivar"}
-                      </Button>
-                    </Box>
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {Array.from({ length: 6 }).map((_, j) => (
+                      <TableCell key={j}>
+                        <Skeleton variant="text" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={6}
+                    align="center"
+                    sx={{ py: 4, color: "#9CA3AF", fontSize: 13 }}
+                  >
+                    No se encontraron usuarios
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filtered.map((u) => {
+                  const isSelf = u.id === currentUser?.id;
+                  return (
+                    <TableRow
+                      key={u.id}
+                      sx={{ "&:last-child td": { border: 0 } }}
+                    >
+                      <TableCell sx={{ fontSize: 13 }}>{u.fullName}</TableCell>
+                      <TableCell sx={{ fontSize: 13, color: "#4B5563" }}>
+                        {u.email}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge label={u.role} />
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge
+                          label={u.isActive ? "Activo" : "Inactivo"}
+                        />
+                      </TableCell>
+                      <TableCell sx={{ fontSize: 13 }}>
+                        {new Date(u.createdAt).toLocaleDateString("es-AR")}
+                      </TableCell>
+                      <TableCell>
+                        <Box sx={{ display: "flex", gap: 1 }}>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            disabled={isSelf}
+                            onClick={() => openRoleDialog(u)}
+                            sx={{ fontSize: 12, py: 0.5, minWidth: 60 }}
+                          >
+                            Editar
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color={u.isActive ? "error" : "success"}
+                            disabled={isSelf}
+                            onClick={() => handleToggleActive(u)}
+                            sx={{ fontSize: 12, py: 0.5, minWidth: 80 }}
+                          >
+                            {u.isActive ? "Desactivar" : "Activar"}
+                          </Button>
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
             </TableBody>
           </Table>
+          <TablePagination
+            component="div"
+            count={totalPages * PAGE_SIZE}
+            page={page - 1}
+            rowsPerPage={PAGE_SIZE}
+            rowsPerPageOptions={[PAGE_SIZE]}
+            onPageChange={(_, newPage) => setPage(newPage + 1)}
+            labelDisplayedRows={({ from, to, count }) =>
+              `${from}–${to} de ${count}`
+            }
+          />
         </TableContainer>
       </Box>
+
+      <Dialog
+        open={roleDialog.open}
+        onClose={closeRoleDialog}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontSize: 15, fontWeight: 600 }}>
+          Cambiar rol
+        </DialogTitle>
+        <DialogContent>
+          <FormControl fullWidth size="small" sx={{ mt: 1 }}>
+            <Select
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value)}
+            >
+              <MenuItem value="Administrador">Administrador</MenuItem>
+              <MenuItem value="Empleado">Empleado</MenuItem>
+              <MenuItem value="EmpleadoExterno">Empleado Externo</MenuItem>
+            </Select>
+          </FormControl>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button size="small" onClick={closeRoleDialog}>
+            Cancelar
+          </Button>
+          <Button
+            size="small"
+            variant="contained"
+            disabled={saving || newRole === roleDialog.currentRole}
+            onClick={handleRoleChange}
+            startIcon={saving ? <CircularProgress size={14} /> : null}
+          >
+            Guardar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Alert
+          severity={snackbar.severity}
+          onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
+          sx={{ width: "100%" }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </AdminLayout>
   );
 }
