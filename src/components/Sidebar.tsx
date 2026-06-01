@@ -8,6 +8,7 @@ import {
   Avatar,
   alpha,
 } from "@mui/material";
+import { useAuth } from "../context/AuthContext";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import MeetingRoomRoundedIcon from "@mui/icons-material/MeetingRoomRounded";
 import WidgetsRoundedIcon from "@mui/icons-material/WidgetsRounded";
@@ -52,6 +53,14 @@ const ICON_INACTIVE = "rgba(255,255,255,0.45)";
 export default function Sidebar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { user, logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
+
+  const userInitial = user?.fullName?.charAt(0).toUpperCase() ?? "U";
 
   return (
     <Box
@@ -228,7 +237,7 @@ export default function Sidebar() {
               flexShrink: 0,
             }}
           >
-            A
+            {userInitial}
           </Avatar>
           <Box sx={{ minWidth: 0 }}>
             <Typography
@@ -240,14 +249,16 @@ export default function Sidebar() {
                 lineHeight: 1.3,
               }}
             >
-              Admin Carbone
+              {user?.fullName ?? "Usuario"}
             </Typography>
             <Typography
-              onClick={() => navigate("/login")}
+              onClick={handleLogout}
               sx={{
                 color: "rgba(255,255,255,0.4)",
                 fontSize: 11,
                 lineHeight: 1.3,
+                cursor: "pointer",
+                "&:hover": { color: "rgba(255,255,255,0.7)" },
               }}
             >
               Cerrar sesión
