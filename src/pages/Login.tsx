@@ -7,14 +7,36 @@ import {
   Button,
   Link,
   Avatar,
+  Alert,
 } from "@mui/material";
 import AMRLoginWeb from "../assets/AMRLoginWeb.webp";
+import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+    if (!email || !password) {
+      setError("Completá todos los campos.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      await login(email, password);
+      navigate("/dashboard");
+    } catch {
+      setError("Credenciales incorrectas. Verificá tu email y contraseña.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // TODO: hacer responsive
   return (
     <Box sx={{ display: "flex", height: "100vh", bgcolor: "#F1F5F9" }}>
@@ -65,6 +87,12 @@ export default function Login() {
             Ingresá a tu panel de administración
           </Typography>
 
+          {error && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+
           <Typography
             sx={{ fontSize: 12, color: "#374151", mb: 0.75, fontWeight: 500 }}
           >
@@ -76,6 +104,7 @@ export default function Login() {
             placeholder="admin@empresa.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleLogin()}
             sx={{ mb: 2.5 }}
           />
 
@@ -91,6 +120,7 @@ export default function Login() {
             placeholder="••••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleLogin()}
             sx={{ mb: 2.5 }}
           />
 
@@ -98,10 +128,11 @@ export default function Login() {
             fullWidth
             variant="contained"
             size="medium"
-            onClick={() => navigate("/dashboard")}
+            onClick={handleLogin}
+            disabled={loading}
             sx={{ mb: 2, py: 1 }}
           >
-            Iniciar sesión
+            {loading ? "Iniciando sesión..." : "Iniciar sesión"}
           </Button>
 
           <Box sx={{ textAlign: "center", mb: 4 }}>
