@@ -15,7 +15,6 @@ import {
   TableHead,
   TableRow,
   Typography,
-  Alert,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import AdminLayout from "../components/AdminLayout";
@@ -24,71 +23,68 @@ import StatusBadge from "../components/Badge";
 
 const DATA = [
   {
-    id: "APR-012",
-    solicitante: "María García",
-    recurso: "Auditorio Principal",
-    fecha: "12/05",
-    horario: "10:00 – 12:00",
-    estado: "Pendiente",
+    nombre: "Sala de Reuniones A",
+    tipo: "Sala",
+    capacidad: "10 pers.",
+    coworking: "No",
+    aprobacion: "Sí",
+    estado: "Activo",
   },
   {
-    id: "APR-011",
-    solicitante: "Carlos López",
-    recurso: "Sala de Directorio",
-    fecha: "11/05",
-    horario: "09:00 – 10:30",
-    estado: "Pendiente",
+    nombre: "Auditorio Principal",
+    tipo: "Auditorio",
+    capacidad: "100 pers.",
+    coworking: "No",
+    aprobacion: "Sí",
+    estado: "Activo",
   },
   {
-    id: "APR-010",
-    solicitante: "Ana Martínez",
-    recurso: "Sala Coworking 2",
-    fecha: "10/05",
-    horario: "14:00 – 15:00",
-    estado: "Aprobado",
+    nombre: "Sala Coworking 1",
+    tipo: "Escritorio",
+    capacidad: "1 pers.",
+    coworking: "Sí",
+    aprobacion: "No",
+    estado: "Activo",
   },
   {
-    id: "APR-009",
-    solicitante: "Luis Fernández",
-    recurso: "Proyector Sony",
-    fecha: "09/05",
-    horario: "08:00 – 09:00",
-    estado: "Rechazado",
+    nombre: "Sala de Directorio",
+    tipo: "Sala",
+    capacidad: "15 pers.",
+    coworking: "No",
+    aprobacion: "Sí",
+    estado: "Activo",
+  },
+  {
+    nombre: "Sala Coworking 2",
+    tipo: "Escritorio",
+    capacidad: "1 pers.",
+    coworking: "Sí",
+    aprobacion: "No",
+    estado: "Inactivo",
   },
 ];
 
-export default function Aprobaciones() {
+export default function Spaces() {
   const [search, setSearch] = useState("");
+  const [filterTipo, setFilterTipo] = useState("Todos");
   const [filterEstado, setFilterEstado] = useState("Todos");
-  const [rows, setRows] = useState(DATA);
 
-  const filtered = rows.filter(
+  const filtered = DATA.filter(
     (r) =>
-      (r.solicitante.toLowerCase().includes(search.toLowerCase()) ||
-        r.id.includes(search)) &&
+      r.nombre.toLowerCase().includes(search.toLowerCase()) &&
+      (filterTipo === "Todos" || r.tipo === filterTipo) &&
       (filterEstado === "Todos" || r.estado === filterEstado),
   );
-
-  const pendientes = rows.filter((r) => r.estado === "Pendiente").length;
-
-  const aprobar = (id: string) =>
-    setRows((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, estado: "Aprobado" } : r)),
-    );
 
   return (
     <AdminLayout>
       <PageHeader
-        title="Aprobaciones"
-        subtitle={`${pendientes} solicitudes pendientes de revisión`}
+        title="Espacios"
+        subtitle="Administrá los espacios de tu organización"
+        action={{ label: "+ Nuevo Espacio", onClick: () => {} }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 3.5 }, overflow: "hidden" }}>
-        {pendientes > 0 && (
-          <Alert severity="warning" sx={{ mb: 2, fontSize: 13 }}>
-            Tenés {pendientes} solicitudes pendientes que requieren tu atención.
-          </Alert>
-        )}
-
+        {/* Filters */}
         <Paper
           elevation={0}
           sx={{
@@ -117,15 +113,25 @@ export default function Aprobaciones() {
               },
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 120 }}>
+          <FormControl size="small" sx={{ minWidth: 100 }}>
             <Select
               value={filterEstado}
               onChange={(e) => setFilterEstado(e.target.value)}
             >
               <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Pendiente">Pendiente</MenuItem>
-              <MenuItem value="Aprobado">Aprobado</MenuItem>
-              <MenuItem value="Rechazado">Rechazado</MenuItem>
+              <MenuItem value="Activo">Activo</MenuItem>
+              <MenuItem value="Inactivo">Inactivo</MenuItem>
+            </Select>
+          </FormControl>
+          <FormControl size="small" sx={{ minWidth: 100 }}>
+            <Select
+              value={filterTipo}
+              onChange={(e) => setFilterTipo(e.target.value)}
+            >
+              <MenuItem value="Todos">Tipo</MenuItem>
+              <MenuItem value="Sala">Sala</MenuItem>
+              <MenuItem value="Auditorio">Auditorio</MenuItem>
+              <MenuItem value="Escritorio">Escritorio</MenuItem>
             </Select>
           </FormControl>
         </Paper>
@@ -139,11 +145,11 @@ export default function Aprobaciones() {
             <TableHead>
               <TableRow sx={{ bgcolor: "#F9FAFB" }}>
                 {[
-                  "# Solicitud",
-                  "Solicitante",
-                  "Espacio / Recurso",
-                  "Fecha",
-                  "Horario",
+                  "Nombre",
+                  "Tipo",
+                  "Capacidad",
+                  "Coworking",
+                  "Req. Aprobación",
                   "Estado",
                   "Acciones",
                 ].map((col) => (
@@ -164,38 +170,50 @@ export default function Aprobaciones() {
             <TableBody>
               {filtered.map((r, i) => (
                 <TableRow key={i} sx={{ "&:last-child td": { border: 0 } }}>
-                  <TableCell sx={{ fontSize: 13, fontWeight: 500 }}>
-                    {r.id}
+                  <TableCell sx={{ fontSize: 13 }}>{r.nombre}</TableCell>
+                  <TableCell sx={{ fontSize: 13 }}>{r.tipo}</TableCell>
+                  <TableCell sx={{ fontSize: 13 }}>{r.capacidad}</TableCell>
+                  <TableCell>
+                    <StatusBadge label={r.coworking} />
                   </TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.solicitante}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.recurso}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.fecha}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.horario}</TableCell>
+                  <TableCell>
+                    <StatusBadge label={r.aprobacion} />
+                  </TableCell>
                   <TableCell>
                     <StatusBadge label={r.estado} />
                   </TableCell>
                   <TableCell>
-                    {r.estado === "Pendiente" ? (
+                    <Box sx={{ display: "flex", gap: 1 }}>
                       <Button
                         size="small"
-                        variant="contained"
-                        color="success"
-                        sx={{ fontSize: 12, py: 0.5 }}
-                        onClick={() => aprobar(r.id)}
+                        variant="outlined"
+                        sx={{ fontSize: 12, py: 0.5, minWidth: 60 }}
                       >
-                        ✓ Aprobar
+                        Editar
                       </Button>
-                    ) : (
-                      <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
-                        —
-                      </Typography>
-                    )}
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="error"
+                        sx={{ fontSize: 12, py: 0.5, minWidth: 64 }}
+                      >
+                        {r.estado === "Inactivo" ? "Activar" : "Eliminar"}
+                      </Button>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
+
+        {filtered.length === 0 && (
+          <Typography
+            sx={{ textAlign: "center", py: 4, color: "#9CA3AF", fontSize: 14 }}
+          >
+            No se encontraron espacios
+          </Typography>
+        )}
       </Box>
     </AdminLayout>
   );

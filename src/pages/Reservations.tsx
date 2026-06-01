@@ -21,70 +21,71 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 
+// MOcked
+// TODO: remplazar cuando los endpoints y la db funcionen
 const DATA = [
   {
-    nombre: "Sala de Reuniones A",
-    tipo: "Sala",
-    capacidad: "10 pers.",
-    coworking: "No",
-    aprobacion: "Sí",
-    estado: "Activo",
+    usuario: "María García",
+    tipo: "Espacio",
+    recurso: "Sala de Reuniones A",
+    fecha: "08/05",
+    horario: "09:00 – 10:00",
+    estado: "Confirmado",
   },
   {
-    nombre: "Auditorio Principal",
-    tipo: "Auditorio",
-    capacidad: "100 pers.",
-    coworking: "No",
-    aprobacion: "Sí",
-    estado: "Activo",
+    usuario: "Juan Rodríguez",
+    tipo: "Recurso",
+    recurso: "Proyector Sony",
+    fecha: "08/05",
+    horario: "10:30 – 12:00",
+    estado: "Pendiente",
   },
   {
-    nombre: "Sala Coworking 1",
-    tipo: "Escritorio",
-    capacidad: "1 pers.",
-    coworking: "Sí",
-    aprobacion: "No",
-    estado: "Activo",
+    usuario: "Ana Martínez",
+    tipo: "Espacio",
+    recurso: "Auditorio Principal",
+    fecha: "09/05",
+    horario: "14:00 – 16:00",
+    estado: "Confirmado",
   },
   {
-    nombre: "Sala de Directorio",
-    tipo: "Sala",
-    capacidad: "15 pers.",
-    coworking: "No",
-    aprobacion: "Sí",
-    estado: "Activo",
+    usuario: "Carlos López",
+    tipo: "Recurso",
+    recurso: "Notebook Dell x2",
+    fecha: "09/05",
+    horario: "09:00 – 11:00",
+    estado: "Cancelado",
   },
   {
-    nombre: "Sala Coworking 2",
-    tipo: "Escritorio",
-    capacidad: "1 pers.",
-    coworking: "Sí",
-    aprobacion: "No",
-    estado: "Inactivo",
+    usuario: "Luis Fernández",
+    tipo: "Espacio",
+    recurso: "Sala Coworking 1",
+    fecha: "10/05",
+    horario: "15:00 – 17:00",
+    estado: "Rechazado",
   },
 ];
 
-export default function Espacios() {
+export default function Reservations() {
   const [search, setSearch] = useState("");
-  const [filterTipo, setFilterTipo] = useState("Todos");
   const [filterEstado, setFilterEstado] = useState("Todos");
+  const [filterTipo, setFilterTipo] = useState("Todos");
 
   const filtered = DATA.filter(
     (r) =>
-      r.nombre.toLowerCase().includes(search.toLowerCase()) &&
-      (filterTipo === "Todos" || r.tipo === filterTipo) &&
-      (filterEstado === "Todos" || r.estado === filterEstado),
+      (r.usuario.toLowerCase().includes(search.toLowerCase()) ||
+        r.recurso.toLowerCase().includes(search.toLowerCase())) &&
+      (filterEstado === "Todos" || r.estado === filterEstado) &&
+      (filterTipo === "Todos" || r.tipo === filterTipo),
   );
 
   return (
     <AdminLayout>
       <PageHeader
-        title="Espacios"
-        subtitle="Administrá los espacios de tu organización"
-        action={{ label: "+ Nuevo Espacio", onClick: () => {} }}
+        title="Reservas"
+        subtitle="Todas las reservas de la organización"
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 3.5 }, overflow: "hidden" }}>
-        {/* Filters */}
         <Paper
           elevation={0}
           sx={{
@@ -115,12 +116,10 @@ export default function Espacios() {
           />
           <FormControl size="small" sx={{ minWidth: 100 }}>
             <Select
-              value={filterEstado}
-              onChange={(e) => setFilterEstado(e.target.value)}
+              value={filterTipo}
+              onChange={(e) => setFilterTipo(e.target.value)}
             >
-              <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Activo">Activo</MenuItem>
-              <MenuItem value="Inactivo">Inactivo</MenuItem>
+              <MenuItem value="Todos">Fecha</MenuItem>
             </Select>
           </FormControl>
           <FormControl size="small" sx={{ minWidth: 100 }}>
@@ -129,9 +128,20 @@ export default function Espacios() {
               onChange={(e) => setFilterTipo(e.target.value)}
             >
               <MenuItem value="Todos">Tipo</MenuItem>
-              <MenuItem value="Sala">Sala</MenuItem>
-              <MenuItem value="Auditorio">Auditorio</MenuItem>
-              <MenuItem value="Escritorio">Escritorio</MenuItem>
+              <MenuItem value="Espacio">Espacio</MenuItem>
+              <MenuItem value="Recurso">Recurso</MenuItem>
+            </Select>
+          </FormControl>
+          <FormControl size="small" sx={{ minWidth: 120 }}>
+            <Select
+              value={filterEstado}
+              onChange={(e) => setFilterEstado(e.target.value)}
+            >
+              <MenuItem value="Todos">Estado</MenuItem>
+              <MenuItem value="Confirmado">Confirmado</MenuItem>
+              <MenuItem value="Pendiente">Pendiente</MenuItem>
+              <MenuItem value="Cancelado">Cancelado</MenuItem>
+              <MenuItem value="Rechazado">Rechazado</MenuItem>
             </Select>
           </FormControl>
         </Paper>
@@ -145,11 +155,11 @@ export default function Espacios() {
             <TableHead>
               <TableRow sx={{ bgcolor: "#F9FAFB" }}>
                 {[
-                  "Nombre",
+                  "Usuario",
                   "Tipo",
-                  "Capacidad",
-                  "Coworking",
-                  "Req. Aprobación",
+                  "Espacio / Recurso",
+                  "Fecha",
+                  "Horario",
                   "Estado",
                   "Acciones",
                 ].map((col) => (
@@ -170,50 +180,37 @@ export default function Espacios() {
             <TableBody>
               {filtered.map((r, i) => (
                 <TableRow key={i} sx={{ "&:last-child td": { border: 0 } }}>
-                  <TableCell sx={{ fontSize: 13 }}>{r.nombre}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.tipo}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.capacidad}</TableCell>
+                  <TableCell sx={{ fontSize: 13 }}>{r.usuario}</TableCell>
                   <TableCell>
-                    <StatusBadge label={r.coworking} />
+                    <StatusBadge label={r.tipo} />
                   </TableCell>
-                  <TableCell>
-                    <StatusBadge label={r.aprobacion} />
-                  </TableCell>
+                  <TableCell sx={{ fontSize: 13 }}>{r.recurso}</TableCell>
+                  <TableCell sx={{ fontSize: 13 }}>{r.fecha}</TableCell>
+                  <TableCell sx={{ fontSize: 13 }}>{r.horario}</TableCell>
                   <TableCell>
                     <StatusBadge label={r.estado} />
                   </TableCell>
                   <TableCell>
-                    <Box sx={{ display: "flex", gap: 1 }}>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        sx={{ fontSize: 12, py: 0.5, minWidth: 60 }}
-                      >
-                        Editar
-                      </Button>
+                    {r.estado === "Confirmado" || r.estado === "Pendiente" ? (
                       <Button
                         size="small"
                         variant="outlined"
                         color="error"
-                        sx={{ fontSize: 12, py: 0.5, minWidth: 64 }}
+                        sx={{ fontSize: 12, py: 0.5 }}
                       >
-                        {r.estado === "Inactivo" ? "Activar" : "Eliminar"}
+                        Cancelar
                       </Button>
-                    </Box>
+                    ) : (
+                      <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
+                        —
+                      </Typography>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
-
-        {filtered.length === 0 && (
-          <Typography
-            sx={{ textAlign: "center", py: 4, color: "#9CA3AF", fontSize: 14 }}
-          >
-            No se encontraron espacios
-          </Typography>
-        )}
       </Box>
     </AdminLayout>
   );

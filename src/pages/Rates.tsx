@@ -19,8 +19,8 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 
 
-// IMPORTANT: el area de coworking del back todavia no esta desarrollada, dejar esta page hasta tener todo desarrollado 
-export default function Tarifas() {
+// IMPORTANT: coworking feature is yet to be developed, leave this page unworket until everything is ready
+export default function Rates() {
   return (
     <AdminLayout>
       <PageHeader

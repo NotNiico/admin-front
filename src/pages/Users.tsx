@@ -45,7 +45,7 @@ const ROLE_TO_NUM: Record<string, 1 | 2 | 3> = {
   EmpleadoExterno: 3,
 };
 
-export default function Usuarios() {
+export default function Users() {
   const { user: currentUser } = useAuth();
 
   const [users, setUsers] = useState<UserDto[]>([]);
