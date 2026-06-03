@@ -29,6 +29,18 @@ import {
   type ReservationDto
 } from "../services/reservationEndpoints";
 
+const TYPE_LABEL: Record<string, string> = {
+  Space: "Espacio",
+  Resource: "Recurso",
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  Pending: "Pendiente",
+  Confirmed: "Confirmado",
+  Cancelled: "Cancelado",
+  Rejected: "Rechazado",
+};
+
 const formatDate = (iso: string) => {
   const d = new Date(iso);
   const day = String(d.getDate()).padStart(2, "0");
@@ -43,7 +55,7 @@ const formatTime = (iso: string) => {
   return `${h}:${m}`;
 };
 
-const CANCELLABLE = ["Confirmado", "Pendiente"];
+const CANCELLABLE = ["Pending", "Confirmed"];
 
 export default function Reservations() {
   const [reservations, setReservations] = useState<ReservationDto[]>([]);
@@ -57,8 +69,7 @@ export default function Reservations() {
   const fetchReservations = async () => {
     setLoading(true);
     try {
-      const data = await getReservations();
-      setReservations(Array.isArray(data) ? data : []);
+      setReservations(await getReservations());
     } catch {
       snackbar.show("Error al cargar las reservas", "error");
     } finally {
@@ -74,8 +85,8 @@ export default function Reservations() {
 
   const filtered = reservations.filter(
     (r) =>
-      (r.userName.toLowerCase().includes(search.toLowerCase()) ||
-        r.itemName.toLowerCase().includes(search.toLowerCase())) &&
+      (r.userFullName.toLowerCase().includes(search.toLowerCase()) ||
+        r.targetName.toLowerCase().includes(search.toLowerCase())) &&
       (filterType === "Todos" || r.type === filterType) &&
       (filterStatus === "Todos" || r.status === filterStatus),
   );
@@ -121,8 +132,8 @@ export default function Reservations() {
               onChange={(e) => setFilterType(e.target.value)}
             >
               <MenuItem value="Todos">Tipo</MenuItem>
-              <MenuItem value="Espacio">Espacio</MenuItem>
-              <MenuItem value="Recurso">Recurso</MenuItem>
+              <MenuItem value="Space">Espacio</MenuItem>
+              <MenuItem value="Resource">Recurso</MenuItem>
             </Select>
           </FormControl>
           <FormControl size="small" sx={{ minWidth: 140 }}>
@@ -131,10 +142,10 @@ export default function Reservations() {
               onChange={(e) => setFilterStatus(e.target.value)}
             >
               <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Pendiente">Pendiente</MenuItem>
-              <MenuItem value="Confirmado">Confirmado</MenuItem>
-              <MenuItem value="Cancelado">Cancelado</MenuItem>
-              <MenuItem value="Rechazado">Rechazado</MenuItem>
+              <MenuItem value="Pending">Pendiente</MenuItem>
+              <MenuItem value="Confirmed">Confirmado</MenuItem>
+              <MenuItem value="Cancelled">Cancelado</MenuItem>
+              <MenuItem value="Rejected">Rechazado</MenuItem>
             </Select>
           </FormControl>
         </Paper>
@@ -199,11 +210,11 @@ export default function Reservations() {
               ) : (
                 filtered.map((r) => (
                   <TableRow key={r.id} sx={{ "&:last-child td": { border: 0 } }}>
-                    <TableCell sx={{ fontSize: 13 }}>{r.userName}</TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>{r.userFullName}</TableCell>
                     <TableCell>
-                      <StatusBadge label={r.type} />
+                      <StatusBadge label={TYPE_LABEL[r.type] ?? r.type} />
                     </TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{r.itemName}</TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>{r.targetName}</TableCell>
                     <TableCell sx={{ fontSize: 13 }}>
                       {formatDate(r.startTime)}
                     </TableCell>
@@ -211,7 +222,7 @@ export default function Reservations() {
                       {formatTime(r.startTime)} – {formatTime(r.endTime)}
                     </TableCell>
                     <TableCell>
-                      <StatusBadge label={r.status} />
+                      <StatusBadge label={STATUS_LABEL[r.status] ?? r.status} />
                     </TableCell>
                     <TableCell>
                       {CANCELLABLE.includes(r.status) ? (
@@ -222,7 +233,7 @@ export default function Reservations() {
                           onClick={() =>
                             confirmModal.open({
                               title: "Cancelar reserva",
-                              description: `¿Seguro que querés cancelar la reserva de ${r.userName} para "${r.itemName}"?`,
+                              description: `¿Seguro que querés cancelar la reserva de ${r.userFullName} para "${r.targetName}"?`,
                               confirmLabel: "Cancelar reserva",
                               onConfirm: async () => {
                                 await cancelReservation(r.id);
