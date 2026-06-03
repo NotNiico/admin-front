@@ -163,16 +163,16 @@ export default function Resources() {
         subtitle="Administrá los recursos de tu organización"
         action={{ label: "+ Nuevo Recurso", onClick: () => formModal.open() }}
       />
-      <Box sx={{ p: { xs: 2, sm: 3, md: 3.5 }, overflow: "hidden" }}>
+      <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <Paper
           elevation={0}
           sx={{
             border: "1px solid #E5E7EB",
-            p: 1.5,
+            p: 2,
             mb: 2,
             display: "flex",
             flexWrap: { xs: "wrap", sm: "nowrap" },
-            gap: 1.5,
+            gap: 2,
             alignItems: "center",
           }}
         >
@@ -239,7 +239,7 @@ export default function Resources() {
                       fontSize: 12,
                       fontWeight: 600,
                       color: "#374151",
-                      py: 1.5,
+                      py: 2,
                     }}
                   >
                     {col}
@@ -305,7 +305,7 @@ export default function Resources() {
                               r,
                             )
                           }
-                          sx={{ fontSize: 12, py: 0.5, minWidth: 60 }}
+                          sx={{ fontSize: 12, py: 1, minWidth: 60 }}
                         >
                           Editar
                         </Button>
@@ -327,7 +327,7 @@ export default function Resources() {
                                 })
                               : handleActivate(r)
                           }
-                          sx={{ fontSize: 12, py: 0.5, minWidth: 64 }}
+                          sx={{ fontSize: 12, py: 1, minWidth: 64 }}
                         >
                           {r.isActive ? "Eliminar" : "Activar"}
                         </Button>

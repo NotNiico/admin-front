@@ -64,7 +64,7 @@ export default function Login() {
       >
         <Box sx={{ width: 364 }}>
           {/* Logo */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 3.5 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 4 }}>
             <Avatar
               sx={{
                 width: 36,
@@ -94,7 +94,7 @@ export default function Login() {
           )}
 
           <Typography
-            sx={{ fontSize: 12, color: "#374151", mb: 0.75, fontWeight: 500 }}
+            sx={{ fontSize: 12, color: "#374151", mb: 1, fontWeight: 500 }}
           >
             Correo electrónico
           </Typography>
@@ -105,11 +105,11 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleLogin()}
-            sx={{ mb: 2.5 }}
+            sx={{ mb: 3 }}
           />
 
           <Typography
-            sx={{ fontSize: 12, color: "#374151", mb: 0.75, fontWeight: 500 }}
+            sx={{ fontSize: 12, color: "#374151", mb: 1, fontWeight: 500 }}
           >
             Contraseña
           </Typography>
@@ -121,7 +121,7 @@ export default function Login() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleLogin()}
-            sx={{ mb: 2.5 }}
+            sx={{ mb: 3 }}
           />
 
           <Button

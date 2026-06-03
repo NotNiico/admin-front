@@ -85,16 +85,16 @@ export default function Reservations() {
         title="Reservas"
         subtitle="Todas las reservas de la organización"
       />
-      <Box sx={{ p: { xs: 2, sm: 3, md: 3.5 }, overflow: "hidden" }}>
+      <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <Paper
           elevation={0}
           sx={{
             border: "1px solid #E5E7EB",
-            p: 1.5,
+            p: 2,
             mb: 2,
             display: "flex",
             flexWrap: { xs: "wrap", sm: "nowrap" },
-            gap: 1.5,
+            gap: 2,
             alignItems: "center",
           }}
         >
@@ -169,7 +169,7 @@ export default function Reservations() {
                       fontSize: 12,
                       fontWeight: 600,
                       color: "#374151",
-                      py: 1.5,
+                      py: 2,
                     }}
                   >
                     {col}
@@ -196,7 +196,7 @@ export default function Reservations() {
                         size="small"
                         variant="outlined"
                         color="error"
-                        sx={{ fontSize: 12, py: 0.5 }}
+                        sx={{ fontSize: 12, py: 1 }}
                       >
                         Cancelar
                       </Button>

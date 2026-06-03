@@ -137,8 +137,8 @@ function StatCard({
     <Paper
       elevation={1}
       sx={{
-        p: 2.5,
-        borderRadius: 2.5,
+        p: 3,
+        borderRadius: 3,
         cursor: "default",
         transition: "all 200ms ease",
         "&:hover": {
@@ -153,7 +153,7 @@ function StatCard({
           display: "flex",
           alignItems: "flex-start",
           justifyContent: "space-between",
-          mb: 1.5,
+          mb: 2,
         }}
       >
         <Typography
@@ -171,7 +171,7 @@ function StatCard({
           sx={{
             width: 34,
             height: 34,
-            borderRadius: 1.5,
+            borderRadius: 2,
             bgcolor: alpha(color, theme.palette.mode === "light" ? 0.1 : 0.15),
             display: "flex",
             alignItems: "center",
@@ -186,7 +186,7 @@ function StatCard({
           fontSize: "2rem",
           fontWeight: 700,
           lineHeight: 1,
-          mb: 0.5,
+          mb: 1,
           color: "text.primary",
         }}
       >
@@ -214,7 +214,7 @@ export default function Dashboard() {
               display: { xs: "none", md: "flex" },
               color: "text.secondary",
               bgcolor: "action.hover",
-              borderRadius: 1.5,
+              borderRadius: 2,
               "&:hover": { bgcolor: "action.selected" },
             }}
           >
@@ -227,7 +227,7 @@ export default function Dashboard() {
         </Tooltip>
       </PageHeader>
 
-      <Box sx={{ p: { xs: 2, sm: 3, md: 3.5 }, overflow: "hidden" }}>
+      <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         {/* 4 stat cards (repensar) */}
         <Box
           sx={{
@@ -259,7 +259,7 @@ export default function Dashboard() {
             display: "grid",
             gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
             gap: 2,
-            mb: 3.5,
+            mb: 4,
           }}
         >
           {STAT_CARDS.filter((s) => s.col === 2).map((s) => (
@@ -280,7 +280,7 @@ export default function Dashboard() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            mb: 1.5,
+            mb: 2,
           }}
         >
           <Typography variant="h6" sx={{ color: "text.primary" }}>

@@ -82,7 +82,7 @@ export default function Approvals() {
         title="Aprobaciones"
         subtitle={`${pendientes} solicitudes pendientes de revisión`}
       />
-      <Box sx={{ p: { xs: 2, sm: 3, md: 3.5 }, overflow: "hidden" }}>
+      <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         {pendientes > 0 && (
           <Alert severity="warning" sx={{ mb: 2, fontSize: 13 }}>
             Tenés {pendientes} solicitudes pendientes que requieren tu atención.
@@ -93,11 +93,11 @@ export default function Approvals() {
           elevation={0}
           sx={{
             border: "1px solid #E5E7EB",
-            p: 1.5,
+            p: 2,
             mb: 2,
             display: "flex",
             flexWrap: { xs: "wrap", sm: "nowrap" },
-            gap: 1.5,
+            gap: 2,
             alignItems: "center",
           }}
         >
@@ -153,7 +153,7 @@ export default function Approvals() {
                       fontSize: 12,
                       fontWeight: 600,
                       color: "#374151",
-                      py: 1.5,
+                      py: 2,
                     }}
                   >
                     {col}
@@ -180,7 +180,7 @@ export default function Approvals() {
                         size="small"
                         variant="contained"
                         color="success"
-                        sx={{ fontSize: 12, py: 0.5 }}
+                        sx={{ fontSize: 12, py: 1 }}
                         onClick={() => aprobar(r.id)}
                       >
                         ✓ Aprobar
