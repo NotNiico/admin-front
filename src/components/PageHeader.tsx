@@ -56,9 +56,14 @@ export default function PageHeader({
           {action && (
             <Button
               variant="contained"
-              color="primary"
               onClick={action.onClick}
               size="small"
+              sx={{
+                background: "linear-gradient(180deg, #35629E 0%, #2C3699 100%)",
+                "&:hover": {
+                  background: "linear-gradient(180deg, #2C3699 0%, #23308A 100%)",
+                },
+              }}
             >
               {action.label}
             </Button>
