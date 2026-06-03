@@ -45,6 +45,7 @@ const SPACE_FIELDS: FieldDef[] = [
     options: SPACE_TYPES.map((t) => ({ value: t, label: t })),
   },
   { type: "number", name: "capacity", label: "Capacidad", required: true, min: 1, max: 10000 },
+  { type: "text", name: "description", label: "Descripción", multiline: true, rows: 2 },
   { type: "checkbox", name: "isCoworking", label: "Es coworking" },
   { type: "checkbox", name: "requiresApproval", label: "Requiere aprobación" }
 ];
@@ -82,6 +83,7 @@ export default function Spaces() {
         name: String(values.name),
         type: String(values.type),
         capacity: Number(values.capacity),
+        description: String(values.description),
         isCoworking: Boolean(values.isCoworking),
         requiresApproval: Boolean(values.requiresApproval),
       };
@@ -120,6 +122,7 @@ export default function Spaces() {
         name: s.name,
         type: s.type,
         capacity: s.capacity,
+        description: s.description ?? "",
         isCoworking: s.isCoworking,
         requiresApproval: s.requiresApproval,
         isActive: true,
@@ -278,6 +281,7 @@ export default function Spaces() {
                                 name: s.name,
                                 type: s.type,
                                 capacity: s.capacity,
+                                description: s.description ?? "",
                                 isCoworking: s.isCoworking,
                                 requiresApproval: s.requiresApproval,
                               },

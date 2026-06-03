@@ -5,6 +5,7 @@ export interface SpaceDto {
   name: string;
   type: string;
   capacity: number;
+  description: string;
   isCoworking: boolean;
   requiresApproval: boolean;
   isActive: boolean;
@@ -15,6 +16,7 @@ export interface SpaceBody {
   name: string;
   type: string;
   capacity: number;
+  description: string;
   isCoworking: boolean;
   requiresApproval: boolean;
 }
