@@ -1,82 +1,83 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Box,
-  InputAdornment,
-  TextField,
-  Select,
-  MenuItem,
-  FormControl,
   Button,
+  FormControl,
+  InputAdornment,
+  MenuItem,
   Paper,
+  Select,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Typography,
+  TextField,
+  Typography
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import { useSnackbar } from "../hooks/useSnackbar";
+import { useConfirmModal } from "../hooks/useConfirmModal";
+import {
+  cancelReservation,
+  getReservations,
+  type ReservationDto
+} from "../services/reservationEndpoints";
 
-// MOcked
-// TODO: remplazar cuando los endpoints y la db funcionen
-const DATA = [
-  {
-    usuario: "María García",
-    tipo: "Espacio",
-    recurso: "Sala de Reuniones A",
-    fecha: "08/05",
-    horario: "09:00 – 10:00",
-    estado: "Confirmado",
-  },
-  {
-    usuario: "Juan Rodríguez",
-    tipo: "Recurso",
-    recurso: "Proyector Sony",
-    fecha: "08/05",
-    horario: "10:30 – 12:00",
-    estado: "Pendiente",
-  },
-  {
-    usuario: "Ana Martínez",
-    tipo: "Espacio",
-    recurso: "Auditorio Principal",
-    fecha: "09/05",
-    horario: "14:00 – 16:00",
-    estado: "Confirmado",
-  },
-  {
-    usuario: "Carlos López",
-    tipo: "Recurso",
-    recurso: "Notebook Dell x2",
-    fecha: "09/05",
-    horario: "09:00 – 11:00",
-    estado: "Cancelado",
-  },
-  {
-    usuario: "Luis Fernández",
-    tipo: "Espacio",
-    recurso: "Sala Coworking 1",
-    fecha: "10/05",
-    horario: "15:00 – 17:00",
-    estado: "Rechazado",
-  },
-];
+const formatDate = (iso: string) => {
+  const d = new Date(iso);
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  return `${day}/${month}`;
+};
+
+const formatTime = (iso: string) => {
+  const d = new Date(iso);
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+};
+
+const CANCELLABLE = ["Confirmado", "Pendiente"];
 
 export default function Reservations() {
+  const [reservations, setReservations] = useState<ReservationDto[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [filterEstado, setFilterEstado] = useState("Todos");
-  const [filterTipo, setFilterTipo] = useState("Todos");
+  const [filterType, setFilterType] = useState("Todos");
+  const [filterStatus, setFilterStatus] = useState("Todos");
 
-  const filtered = DATA.filter(
+  const snackbar = useSnackbar();
+
+  const fetchReservations = async () => {
+    setLoading(true);
+    try {
+      const data = await getReservations();
+      setReservations(Array.isArray(data) ? data : []);
+    } catch {
+      snackbar.show("Error al cargar las reservas", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReservations();
+  }, []);
+
+  const confirmModal = useConfirmModal(snackbar.show);
+
+  const filtered = reservations.filter(
     (r) =>
-      (r.usuario.toLowerCase().includes(search.toLowerCase()) ||
-        r.recurso.toLowerCase().includes(search.toLowerCase())) &&
-      (filterEstado === "Todos" || r.estado === filterEstado) &&
-      (filterTipo === "Todos" || r.tipo === filterTipo),
+      (r.userName.toLowerCase().includes(search.toLowerCase()) ||
+        r.itemName.toLowerCase().includes(search.toLowerCase())) &&
+      (filterType === "Todos" || r.type === filterType) &&
+      (filterStatus === "Todos" || r.status === filterStatus),
   );
 
   return (
@@ -114,32 +115,24 @@ export default function Reservations() {
               },
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 100 }}>
+          <FormControl size="small" sx={{ minWidth: 120 }}>
             <Select
-              value={filterTipo}
-              onChange={(e) => setFilterTipo(e.target.value)}
-            >
-              <MenuItem value="Todos">Fecha</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 100 }}>
-            <Select
-              value={filterTipo}
-              onChange={(e) => setFilterTipo(e.target.value)}
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
             >
               <MenuItem value="Todos">Tipo</MenuItem>
               <MenuItem value="Espacio">Espacio</MenuItem>
               <MenuItem value="Recurso">Recurso</MenuItem>
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 120 }}>
+          <FormControl size="small" sx={{ minWidth: 140 }}>
             <Select
-              value={filterEstado}
-              onChange={(e) => setFilterEstado(e.target.value)}
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
             >
               <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Confirmado">Confirmado</MenuItem>
               <MenuItem value="Pendiente">Pendiente</MenuItem>
+              <MenuItem value="Confirmado">Confirmado</MenuItem>
               <MenuItem value="Cancelado">Cancelado</MenuItem>
               <MenuItem value="Rechazado">Rechazado</MenuItem>
             </Select>
@@ -178,40 +171,87 @@ export default function Reservations() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {filtered.map((r, i) => (
-                <TableRow key={i} sx={{ "&:last-child td": { border: 0 } }}>
-                  <TableCell sx={{ fontSize: 13 }}>{r.usuario}</TableCell>
-                  <TableCell>
-                    <StatusBadge label={r.tipo} />
-                  </TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.recurso}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.fecha}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.horario}</TableCell>
-                  <TableCell>
-                    <StatusBadge label={r.estado} />
-                  </TableCell>
-                  <TableCell>
-                    {r.estado === "Confirmado" || r.estado === "Pendiente" ? (
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color="error"
-                        sx={{ fontSize: 12, py: 1 }}
-                      >
-                        Cancelar
-                      </Button>
-                    ) : (
-                      <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
-                        —
-                      </Typography>
-                    )}
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {Array.from({ length: 7 }).map((_, j) => (
+                      <TableCell key={j}>
+                        <Skeleton variant="text" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7}>
+                    <Typography
+                      sx={{
+                        textAlign: "center",
+                        py: 4,
+                        color: "#9CA3AF",
+                        fontSize: 14,
+                      }}
+                    >
+                      No se encontraron reservas
+                    </Typography>
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filtered.map((r) => (
+                  <TableRow key={r.id} sx={{ "&:last-child td": { border: 0 } }}>
+                    <TableCell sx={{ fontSize: 13 }}>{r.userName}</TableCell>
+                    <TableCell>
+                      <StatusBadge label={r.type} />
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>{r.itemName}</TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      {formatDate(r.startTime)}
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      {formatTime(r.startTime)} – {formatTime(r.endTime)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge label={r.status} />
+                    </TableCell>
+                    <TableCell>
+                      {CANCELLABLE.includes(r.status) ? (
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="error"
+                          onClick={() =>
+                            confirmModal.open({
+                              title: "Cancelar reserva",
+                              description: `¿Seguro que querés cancelar la reserva de ${r.userName} para "${r.itemName}"?`,
+                              confirmLabel: "Cancelar reserva",
+                              onConfirm: async () => {
+                                await cancelReservation(r.id);
+                                await fetchReservations();
+                              },
+                              successMessage: "Reserva cancelada",
+                              errorMessage: "Error al cancelar la reserva",
+                            })
+                          }
+                          sx={{ fontSize: 12, py: 1 }}
+                        >
+                          Cancelar
+                        </Button>
+                      ) : (
+                        <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
+                          —
+                        </Typography>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </TableContainer>
       </Box>
+
+      {confirmModal.Modal}
+      {snackbar.Snackbar}
     </AdminLayout>
   );
 }
