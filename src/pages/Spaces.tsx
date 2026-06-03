@@ -1,99 +1,153 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Box,
-  InputAdornment,
-  TextField,
-  Select,
-  MenuItem,
-  FormControl,
   Button,
+  FormControl,
+  InputAdornment,
+  MenuItem,
   Paper,
+  Select,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Typography,
+  TextField,
+  Typography
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import { useSnackbar } from "../hooks/useSnackbar";
+import { useFormModal, type FieldDef } from "../hooks/useFormModal";
+import { useConfirmModal } from "../hooks/useConfirmModal";
+import {
+  createSpace,
+  deleteSpace,
+  getSpaces,
+  updateSpace,
+  type SpaceBody,
+  type SpaceDto
+} from "../services/spaceEndpoints";
 
-const DATA = [
+const SPACE_TYPES = ["Sala", "Auditorio", "Escritorio"];
+
+const SPACE_FIELDS: FieldDef[] = [
+  { type: "text", name: "name", label: "Nombre", required: true, maxLength: 100 },
   {
-    nombre: "Sala de Reuniones A",
-    tipo: "Sala",
-    capacidad: "10 pers.",
-    coworking: "No",
-    aprobacion: "Sí",
-    estado: "Activo",
+    type: "select",
+    name: "type",
+    label: "Tipo",
+    required: true,
+    options: SPACE_TYPES.map((t) => ({ value: t, label: t })),
   },
-  {
-    nombre: "Auditorio Principal",
-    tipo: "Auditorio",
-    capacidad: "100 pers.",
-    coworking: "No",
-    aprobacion: "Sí",
-    estado: "Activo",
-  },
-  {
-    nombre: "Sala Coworking 1",
-    tipo: "Escritorio",
-    capacidad: "1 pers.",
-    coworking: "Sí",
-    aprobacion: "No",
-    estado: "Activo",
-  },
-  {
-    nombre: "Sala de Directorio",
-    tipo: "Sala",
-    capacidad: "15 pers.",
-    coworking: "No",
-    aprobacion: "Sí",
-    estado: "Activo",
-  },
-  {
-    nombre: "Sala Coworking 2",
-    tipo: "Escritorio",
-    capacidad: "1 pers.",
-    coworking: "Sí",
-    aprobacion: "No",
-    estado: "Inactivo",
-  },
+  { type: "number", name: "capacity", label: "Capacidad", required: true, min: 1, max: 10000 },
+  { type: "checkbox", name: "isCoworking", label: "Es coworking" },
+  { type: "checkbox", name: "requiresApproval", label: "Requiere aprobación" }
 ];
 
 export default function Spaces() {
+  const [spaces, setSpaces] = useState<SpaceDto[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [filterTipo, setFilterTipo] = useState("Todos");
+  const [filterType, setFilterType] = useState("Todos");
   const [filterEstado, setFilterEstado] = useState("Todos");
 
-  const filtered = DATA.filter(
-    (r) =>
-      r.nombre.toLowerCase().includes(search.toLowerCase()) &&
-      (filterTipo === "Todos" || r.tipo === filterTipo) &&
-      (filterEstado === "Todos" || r.estado === filterEstado),
+  const snackbar = useSnackbar();
+
+  const fetchSpaces = async () => {
+    setLoading(true);
+    try {
+      setSpaces(await getSpaces());
+    } catch {
+      snackbar.show("Error al cargar los espacios", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSpaces();
+  }, []);
+
+  const formModal = useFormModal<SpaceDto>({
+    fields: SPACE_FIELDS,
+    createTitle: "Nuevo espacio",
+    editTitle: "Editar espacio",
+    onSubmit: async (values, mode, original) => {
+      const body: SpaceBody = {
+        name: String(values.name),
+        type: String(values.type),
+        capacity: Number(values.capacity),
+        isCoworking: Boolean(values.isCoworking),
+        requiresApproval: Boolean(values.requiresApproval),
+      };
+      if (mode === "create") {
+        await createSpace(body);
+      } else {
+        await updateSpace(original!.id, { ...body, isActive: original!.isActive });
+      }
+      await fetchSpaces();
+    },
+    onFeedback: snackbar.show,
+    successMessages: {
+      create: "Espacio creado correctamente",
+      edit: "Espacio actualizado correctamente",
+    },
+    errorMessages: {
+      create: "Error al crear el espacio",
+      edit: "Error al actualizar el espacio",
+    }
+  });
+
+  const confirmModal = useConfirmModal(snackbar.show);
+
+  const filtered = spaces.filter(
+    (s) =>
+      (s.name.toLowerCase().includes(search.toLowerCase()) ||
+        s.type.toLowerCase().includes(search.toLowerCase())) &&
+      (filterType === "Todos" || s.type === filterType) &&
+      (filterEstado === "Todos" ||
+        (filterEstado === "Activo" ? s.isActive : !s.isActive)),
   );
+
+  const handleActivate = async (s: SpaceDto) => {
+    try {
+      await updateSpace(s.id, {
+        name: s.name,
+        type: s.type,
+        capacity: s.capacity,
+        isCoworking: s.isCoworking,
+        requiresApproval: s.requiresApproval,
+        isActive: true,
+      });
+      snackbar.show("Espacio activado", "success");
+      await fetchSpaces();
+    } catch {
+      snackbar.show("Error al activar el espacio", "error");
+    }
+  };
 
   return (
     <AdminLayout>
       <PageHeader
         title="Espacios"
         subtitle="Administrá los espacios de tu organización"
-        action={{ label: "+ Nuevo Espacio", onClick: () => {} }}
+        action={{ label: "+ Nuevo Espacio", onClick: () => formModal.open() }}
       />
-      <Box sx={{ p: { xs: 2, sm: 3, md: 3.5 }, overflow: "hidden" }}>
-        {/* Filters */}
+      <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <Paper
           elevation={0}
           sx={{
             border: "1px solid #E5E7EB",
-            p: 1.5,
+            p: 2,
             mb: 2,
             display: "flex",
             flexWrap: { xs: "wrap", sm: "nowrap" },
-            gap: 1.5,
+            gap: 2,
             alignItems: "center",
           }}
         >
@@ -113,7 +167,7 @@ export default function Spaces() {
               },
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 100 }}>
+          <FormControl size="small" sx={{ minWidth: 120 }}>
             <Select
               value={filterEstado}
               onChange={(e) => setFilterEstado(e.target.value)}
@@ -123,15 +177,17 @@ export default function Spaces() {
               <MenuItem value="Inactivo">Inactivo</MenuItem>
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 100 }}>
+          <FormControl size="small" sx={{ minWidth: 140 }}>
             <Select
-              value={filterTipo}
-              onChange={(e) => setFilterTipo(e.target.value)}
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
             >
               <MenuItem value="Todos">Tipo</MenuItem>
-              <MenuItem value="Sala">Sala</MenuItem>
-              <MenuItem value="Auditorio">Auditorio</MenuItem>
-              <MenuItem value="Escritorio">Escritorio</MenuItem>
+              {SPACE_TYPES.map((t) => (
+                <MenuItem key={t} value={t}>
+                  {t}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
         </Paper>
@@ -159,7 +215,7 @@ export default function Spaces() {
                       fontSize: 12,
                       fontWeight: 600,
                       color: "#374151",
-                      py: 1.5,
+                      py: 2,
                     }}
                   >
                     {col}
@@ -168,53 +224,105 @@ export default function Spaces() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {filtered.map((r, i) => (
-                <TableRow key={i} sx={{ "&:last-child td": { border: 0 } }}>
-                  <TableCell sx={{ fontSize: 13 }}>{r.nombre}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.tipo}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.capacidad}</TableCell>
-                  <TableCell>
-                    <StatusBadge label={r.coworking} />
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge label={r.aprobacion} />
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge label={r.estado} />
-                  </TableCell>
-                  <TableCell>
-                    <Box sx={{ display: "flex", gap: 1 }}>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        sx={{ fontSize: 12, py: 0.5, minWidth: 60 }}
-                      >
-                        Editar
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color="error"
-                        sx={{ fontSize: 12, py: 0.5, minWidth: 64 }}
-                      >
-                        {r.estado === "Inactivo" ? "Activar" : "Eliminar"}
-                      </Button>
-                    </Box>
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {Array.from({ length: 7 }).map((_, j) => (
+                      <TableCell key={j}>
+                        <Skeleton variant="text" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7}>
+                    <Typography
+                      sx={{
+                        textAlign: "center",
+                        py: 4,
+                        color: "#9CA3AF",
+                        fontSize: 14,
+                      }}
+                    >
+                      No se encontraron espacios
+                    </Typography>
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filtered.map((s) => (
+                  <TableRow
+                    key={s.id}
+                    sx={{ "&:last-child td": { border: 0 } }}
+                  >
+                    <TableCell sx={{ fontSize: 13 }}>{s.name}</TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>{s.type}</TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>{s.capacity}</TableCell>
+                    <TableCell>
+                      <StatusBadge label={s.isCoworking ? "Sí" : "No"} />
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge label={s.requiresApproval ? "Sí" : "No"} />
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge label={s.isActive ? "Activo" : "Inactivo"} />
+                    </TableCell>
+                    <TableCell>
+                      <Box sx={{ display: "flex", gap: 1 }}>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() =>
+                            formModal.open(
+                              {
+                                name: s.name,
+                                type: s.type,
+                                capacity: s.capacity,
+                                isCoworking: s.isCoworking,
+                                requiresApproval: s.requiresApproval,
+                              },
+                              s,
+                            )
+                          }
+                          sx={{ fontSize: 12, py: 1, minWidth: 60 }}
+                        >
+                          Editar
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color={s.isActive ? "error" : "success"}
+                          onClick={() =>
+                            s.isActive
+                              ? confirmModal.open({
+                                  title: "Eliminar espacio",
+                                  description: `¿Seguro que querés eliminar "${s.name}"?`,
+                                  onConfirm: async () => {
+                                    await deleteSpace(s.id);
+                                    await fetchSpaces();
+                                  },
+                                  successMessage: "Espacio eliminado",
+                                  errorMessage: "Error al eliminar el espacio",
+                                })
+                              : handleActivate(s)
+                          }
+                          sx={{ fontSize: 12, py: 1, minWidth: 64 }}
+                        >
+                          {s.isActive ? "Eliminar" : "Activar"}
+                        </Button>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </TableContainer>
-
-        {filtered.length === 0 && (
-          <Typography
-            sx={{ textAlign: "center", py: 4, color: "#9CA3AF", fontSize: 14 }}
-          >
-            No se encontraron espacios
-          </Typography>
-        )}
       </Box>
+
+      {formModal.Modal}
+      {confirmModal.Modal}
+      {snackbar.Snackbar}
     </AdminLayout>
   );
 }
