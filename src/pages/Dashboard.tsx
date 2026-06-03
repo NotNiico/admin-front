@@ -8,10 +8,8 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Tooltip,
-  IconButton,
   alpha,
-  useTheme,
+  useTheme
 } from "@mui/material";
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
@@ -19,12 +17,9 @@ import HourglassEmptyRoundedIcon from "@mui/icons-material/HourglassEmptyRounded
 import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
-import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
-import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
-import { useThemeMode } from "../theme/ThemeContext";
 import { BRAND } from "../theme";
 
 // Mocks
@@ -200,32 +195,9 @@ function StatCard({
 }
 
 export default function Dashboard() {
-  const { mode, toggle } = useThemeMode();
-
   return (
     <AdminLayout>
-      <PageHeader title="Dashboard" subtitle="Resumen del día · 05/11/2026">
-        {/* Toggle dark mode — solo visible en desktop (mobile lo tiene en AppBar) */}
-        <Tooltip title={mode === "light" ? "Modo oscuro" : "Modo claro"}>
-          <IconButton
-            onClick={toggle}
-            size="small"
-            sx={{
-              display: { xs: "none", md: "flex" },
-              color: "text.secondary",
-              bgcolor: "action.hover",
-              borderRadius: 2,
-              "&:hover": { bgcolor: "action.selected" },
-            }}
-          >
-            {mode === "light" ? (
-              <DarkModeRoundedIcon fontSize="small" />
-            ) : (
-              <LightModeRoundedIcon fontSize="small" />
-            )}
-          </IconButton>
-        </Tooltip>
-      </PageHeader>
+      <PageHeader title="Dashboard" subtitle="Resumen del día · 05/11/2026" />
 
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         {/* 4 stat cards (repensar) */}
