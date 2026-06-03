@@ -8,6 +8,7 @@ import Reservations from "./pages/Reservations";
 import Approvals from "./pages/Approvals";
 import Users from "./pages/Users";
 import Rates from "./pages/Rates";
+import Resources from "./pages/Resources";
 import type { ReactNode } from "react";
 
 function ProtectedRoute({ children, adminOnly = false }: { children: ReactNode; adminOnly?: boolean }) {
@@ -33,6 +34,7 @@ function AppRoutes() {
       />
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/espacios" element={<ProtectedRoute><Spaces /></ProtectedRoute>} />
+      <Route path="/recursos" element={<ProtectedRoute><Resources /></ProtectedRoute>} />
       <Route path="/reservas" element={<ProtectedRoute><Reservations /></ProtectedRoute>} />
       <Route path="/aprobaciones" element={<ProtectedRoute adminOnly><Approvals /></ProtectedRoute>} />
       <Route path="/usuarios" element={<ProtectedRoute adminOnly><Users /></ProtectedRoute>} />

@@ -29,7 +29,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", path: "/dashboard", Icon: DashboardRoundedIcon },
   { label: "Espacios", path: "/espacios", Icon: MeetingRoomRoundedIcon },
-  { label: "Recursos", path: "/espacios", Icon: WidgetsRoundedIcon },
+  { label: "Recursos", path: "/recursos", Icon: WidgetsRoundedIcon },
   { label: "Reservas", path: "/reservas", Icon: EventNoteRoundedIcon },
   {
     label: "Aprobaciones",
