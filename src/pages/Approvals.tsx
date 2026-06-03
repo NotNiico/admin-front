@@ -3,11 +3,8 @@ import {
   Alert,
   Box,
   Button,
-  FormControl,
   InputAdornment,
-  MenuItem,
   Paper,
-  Select,
   Skeleton,
   Table,
   TableBody,
@@ -30,6 +27,13 @@ import {
   rejectApproval,
   type ApprovalDto
 } from "../services/approvalEndpoints";
+import { getReservations, type ReservationDto } from "../services/reservationEndpoints";
+
+const STATUS_LABEL: Record<string, string> = {
+  Pending: "Pendiente",
+  Approved: "Aprobado",
+  Rejected: "Rechazado",
+};
 
 const formatDate = (iso: string) => {
   const d = new Date(iso);
@@ -45,19 +49,29 @@ const formatTime = (iso: string) => {
   return `${h}:${m}`;
 };
 
+type ApprovalRow = ApprovalDto & { reservation: ReservationDto | null };
+
 export default function Approvals() {
-  const [approvals, setApprovals] = useState<ApprovalDto[]>([]);
+  const [rows, setRows] = useState<ApprovalRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState("Todos");
 
   const snackbar = useSnackbar();
 
-  const fetchApprovals = async () => {
+  const fetchData = async () => {
     setLoading(true);
     try {
-      const data = await getApprovals();
-      setApprovals(Array.isArray(data) ? data : []);
+      const [approvals, reservations] = await Promise.all([
+        getApprovals(),
+        getReservations(),
+      ]);
+      const reservationMap = new Map(reservations.map((r) => [r.id, r]));
+      setRows(
+        approvals.map((a) => ({
+          ...a,
+          reservation: reservationMap.get(a.reservationId) ?? null,
+        })),
+      );
     } catch {
       snackbar.show("Error al cargar las aprobaciones", "error");
     } finally {
@@ -66,18 +80,19 @@ export default function Approvals() {
   };
 
   useEffect(() => {
-    fetchApprovals();
+    fetchData();
   }, []);
 
   const confirmModal = useConfirmModal(snackbar.show);
 
-  const pendientes = approvals.filter((a) => a.status === "Pendiente").length;
+  const pendientes = rows.filter((r) => r.status === "Pending").length;
 
-  const filtered = approvals.filter(
-    (a) =>
-      (a.requesterName.toLowerCase().includes(search.toLowerCase()) ||
-        a.requestCode.toLowerCase().includes(search.toLowerCase())) &&
-      (filterStatus === "Todos" || a.status === filterStatus),
+  const filtered = rows.filter(
+    (r) =>
+      r.status === "Pending" &&
+      (r.reservation?.userFullName.toLowerCase().includes(search.toLowerCase()) ||
+        r.reservation?.targetName.toLowerCase().includes(search.toLowerCase()) ||
+        String(r.id).includes(search)),
   );
 
   return (
@@ -121,17 +136,6 @@ export default function Approvals() {
               },
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 140 }}>
-            <Select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-            >
-              <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Pendiente">Pendiente</MenuItem>
-              <MenuItem value="Aprobado">Aprobado</MenuItem>
-              <MenuItem value="Rechazado">Rechazado</MenuItem>
-            </Select>
-          </FormControl>
         </Paper>
 
         <TableContainer
@@ -195,21 +199,27 @@ export default function Approvals() {
                 filtered.map((a) => (
                   <TableRow key={a.id} sx={{ "&:last-child td": { border: 0 } }}>
                     <TableCell sx={{ fontSize: 13, fontWeight: 500 }}>
-                      {a.requestCode}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{a.requesterName}</TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{a.itemName}</TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>
-                      {formatDate(a.startTime)}
+                      APR-{String(a.id).padStart(3, "0")}
                     </TableCell>
                     <TableCell sx={{ fontSize: 13 }}>
-                      {formatTime(a.startTime)} – {formatTime(a.endTime)}
+                      {a.reservation?.userFullName ?? "—"}
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      {a.reservation?.targetName ?? "—"}
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      {a.reservation ? formatDate(a.reservation.startTime) : "—"}
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      {a.reservation
+                        ? `${formatTime(a.reservation.startTime)} – ${formatTime(a.reservation.endTime)}`
+                        : "—"}
                     </TableCell>
                     <TableCell>
-                      <StatusBadge label={a.status} />
+                      <StatusBadge label={STATUS_LABEL[a.status] ?? a.status} />
                     </TableCell>
                     <TableCell>
-                      {a.status === "Pendiente" ? (
+                      {a.status === "Pending" ? (
                         <Box sx={{ display: "flex", gap: 1 }}>
                           <Button
                             size="small"
@@ -218,12 +228,12 @@ export default function Approvals() {
                             onClick={() =>
                               confirmModal.open({
                                 title: "Aprobar solicitud",
-                                description: `¿Seguro que querés aprobar la solicitud ${a.requestCode} de ${a.requesterName}?`,
+                                description: `¿Seguro que querés aprobar la solicitud de ${a.reservation?.userFullName ?? "este usuario"} para "${a.reservation?.targetName ?? "este espacio"}"?`,
                                 confirmLabel: "Aprobar",
                                 confirmColor: "primary",
                                 onConfirm: async () => {
                                   await approveApproval(a.id);
-                                  await fetchApprovals();
+                                  await fetchData();
                                 },
                                 successMessage: "Solicitud aprobada",
                                 errorMessage: "Error al aprobar la solicitud",
@@ -240,12 +250,12 @@ export default function Approvals() {
                             onClick={() =>
                               confirmModal.open({
                                 title: "Rechazar solicitud",
-                                description: `¿Seguro que querés rechazar la solicitud ${a.requestCode} de ${a.requesterName}?`,
+                                description: `¿Seguro que querés rechazar la solicitud de ${a.reservation?.userFullName ?? "este usuario"} para "${a.reservation?.targetName ?? "este espacio"}"?`,
                                 confirmLabel: "Rechazar",
                                 confirmColor: "error",
                                 onConfirm: async () => {
                                   await rejectApproval(a.id);
-                                  await fetchApprovals();
+                                  await fetchData();
                                 },
                                 successMessage: "Solicitud rechazada",
                                 errorMessage: "Error al rechazar la solicitud",

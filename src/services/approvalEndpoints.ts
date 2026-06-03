@@ -2,17 +2,25 @@ import api from "./api";
 
 export interface ApprovalDto {
   id: number;
-  requestCode: string;
-  requesterName: string;
-  itemName: string;
-  startTime: string;
-  endTime: string;
+  reservationId: number;
+  approverId: number | null;
+  approverName: string | null;
   status: string;
+  comments: string | null;
+  decidedAt: string | null;
   createdAt: string;
 }
 
+interface PaginatedApprovals {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  items: ApprovalDto[];
+}
+
 export const getApprovals = () =>
-  api.get<ApprovalDto[]>("/approvals").then((r) => r.data);
+  api.get<PaginatedApprovals>("/approvals").then((r) => r.data.items);
 
 export const approveApproval = (id: number) =>
   api.patch(`/approvals/${id}/approve`);
