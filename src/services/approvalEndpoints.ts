@@ -25,7 +25,7 @@ export const getApprovals = () =>
     .then((r) => r.data.items);
 
 export const approveApproval = (id: number) =>
-  api.post(`/approvals/${id}/approve`);
+  api.post(`/approvals/${id}/approve`, {});
 
 export const rejectApproval = (id: number) =>
-  api.post(`/approvals/${id}/reject`);
+  api.post(`/approvals/${id}/reject`, {});
