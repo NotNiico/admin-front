@@ -20,10 +20,12 @@ interface PaginatedApprovals {
 }
 
 export const getApprovals = () =>
-  api.get<PaginatedApprovals>("/approvals").then((r) => r.data.items);
+  api
+    .get<PaginatedApprovals>("/approvals", { params: { status: "Pending" } })
+    .then((r) => r.data.items);
 
 export const approveApproval = (id: number) =>
-  api.patch(`/approvals/${id}/approve`);
+  api.post(`/approvals/${id}/approve`);
 
 export const rejectApproval = (id: number) =>
-  api.patch(`/approvals/${id}/reject`);
+  api.post(`/approvals/${id}/reject`);

@@ -27,4 +27,4 @@ export const getReservations = () =>
   api.get<PaginatedReservations>("/reservations").then((r) => r.data.items);
 
 export const cancelReservation = (id: number) =>
-  api.patch(`/reservations/${id}/cancel`);
+  api.delete(`/reservations/${id}`);
