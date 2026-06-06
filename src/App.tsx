@@ -5,6 +5,7 @@ import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import ActivateAccount from "./pages/ActivateAccount";
+import ChangePassword from "./pages/ChangePassword";
 import Dashboard from "./pages/Dashboard";
 import Spaces from "./pages/Spaces";
 import Reservations from "./pages/Reservations";
@@ -26,7 +27,7 @@ function ProtectedRoute({
   if (isLoading) {
     return null;
   }
-  
+
   if (!user) {
     return <Navigate to="/login" replace />;
   }
@@ -39,6 +40,20 @@ function ProtectedRoute({
     return <Navigate to="/dashboard" replace />;
   }
 
+  return <>{children}</>;
+}
+
+function ForcePasswordRoute({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth();
+  if (isLoading) {
+    return null;
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (!user.mustChangePassword) {
+    return <Navigate to="/dashboard" replace />;
+  }
   return <>{children}</>;
 }
 
@@ -55,15 +70,29 @@ function AppRoutes() {
       />
       <Route
         path="/forgot-password"
-        element={user ? <Navigate to="/dashboard" replace /> : <ForgotPassword />}
+        element={
+          user ? <Navigate to="/dashboard" replace /> : <ForgotPassword />
+        }
       />
       <Route
         path="/reset-password"
-        element={user ? <Navigate to="/dashboard" replace /> : <ResetPassword />}
+        element={
+          user ? <Navigate to="/dashboard" replace /> : <ResetPassword />
+        }
       />
       <Route
         path="/activate"
-        element={user ? <Navigate to="/dashboard" replace /> : <ActivateAccount />}
+        element={
+          user ? <Navigate to="/dashboard" replace /> : <ActivateAccount />
+        }
+      />
+      <Route
+        path="/change-password"
+        element={
+          <ForcePasswordRoute>
+            <ChangePassword />
+          </ForcePasswordRoute>
+        }
       />
       <Route
         path="/dashboard"

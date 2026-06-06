@@ -29,3 +29,6 @@ export const deactivateUser = (id: number) =>
 
 export const activateUser = (id: number) =>
   api.put(`/users/${id}/activate`);
+
+export const changeMyPassword = (currentPassword: string, newPassword: string) =>
+  api.put("/users/me/password", { currentPassword, newPassword });

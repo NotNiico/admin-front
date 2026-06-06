@@ -22,6 +22,7 @@ interface AuthContextType {
   user: AuthUser | null;
   login: (email: string, password: string) => Promise<{ mustChangePassword: boolean }>;
   loginFromTokens: (token: string, refreshToken: string) => Promise<{ mustChangePassword: boolean }>;
+  refreshSession: () => Promise<void>;
   logout: () => Promise<void>;
   isAdmin: () => boolean;
   isSuperAdmin: () => boolean;
@@ -80,6 +81,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { mustChangePassword: me.mustChangePassword };
   };
 
+  const refreshSession = async (): Promise<void> => {
+    const storedRefreshToken = localStorage.getItem("auth_refresh_token");
+    if (!storedRefreshToken) throw new Error("No refresh token available");
+    const { data } = await api.post<{ token: string; refreshToken: string }>(
+      "/auth/refresh",
+      { refreshToken: storedRefreshToken }
+    );
+    await loginFromTokens(data.token, data.refreshToken);
+  };
+
   const login = async (email: string, password: string): Promise<{ mustChangePassword: boolean }> => {
     const { data } = await api.post("/auth/login", { email, password });
     localStorage.setItem("auth_token", data.token);
@@ -106,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isSuperAdmin = () => user?.role === "SuperAdmin";
 
   return (
-    <AuthContext.Provider value={{ user, login, loginFromTokens, logout, isAdmin, isSuperAdmin, isLoading }}>
+    <AuthContext.Provider value={{ user, login, loginFromTokens, refreshSession, logout, isAdmin, isSuperAdmin, isLoading }}>
       {children}
     </AuthContext.Provider>
   );
