@@ -6,6 +6,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import ActivateAccount from "./pages/ActivateAccount";
 import ChangePassword from "./pages/ChangePassword";
+import SuperAdmin from "./pages/SuperAdmin";
 import Dashboard from "./pages/Dashboard";
 import Spaces from "./pages/Spaces";
 import Reservations from "./pages/Reservations";
@@ -40,6 +41,20 @@ function ProtectedRoute({
     return <Navigate to="/dashboard" replace />;
   }
 
+  return <>{children}</>;
+}
+
+function SuperAdminRoute({ children }: { children: ReactNode }) {
+  const { user, isLoading, isSuperAdmin } = useAuth();
+  if (isLoading) {
+    return null;
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (!isSuperAdmin()) {
+    return <Navigate to="/dashboard" replace />;
+  }
   return <>{children}</>;
 }
 
@@ -148,6 +163,14 @@ function AppRoutes() {
           <ProtectedRoute adminOnly>
             <Rates />
           </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/super-admin"
+        element={
+          <SuperAdminRoute>
+            <SuperAdmin />
+          </SuperAdminRoute>
         }
       />
       <Route path="*" element={<Navigate to="/login" replace />} />

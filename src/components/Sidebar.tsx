@@ -16,6 +16,7 @@ import EventNoteRoundedIcon from "@mui/icons-material/EventNoteRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
 import SellRoundedIcon from "@mui/icons-material/SellRounded";
+import CorporateFareRoundedIcon from "@mui/icons-material/CorporateFareRounded";
 import type { SvgIconComponent } from "@mui/icons-material";
 
 interface NavItem {
@@ -24,8 +25,6 @@ interface NavItem {
   Icon: SvgIconComponent;
   badge?: boolean;
 }
-// Mocks
-// TODO: cambiar cuando funcionen los endpouints y a db
 const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", path: "/dashboard", Icon: DashboardRoundedIcon },
   { label: "Espacios", path: "/espacios", Icon: MeetingRoomRoundedIcon },
@@ -41,6 +40,12 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Tarifas", path: "/tarifas", Icon: SellRoundedIcon },
 ];
 
+// TODO: aalizar si el super admin deberia poder ver la lista de todos los users independientemente de la organizacion
+// o solo ver/crear/eliminar organizaciones
+const SUPER_ADMIN_ITEMS: NavItem[] = [
+  { label: "Organizaciones", path: "/super-admin", Icon: CorporateFareRoundedIcon },
+];
+
 // Sidebar siempre usa fondo oscuro (independiente del modo)
 const SIDEBAR_BG = "linear-gradient(180deg, #35629E 0%, #2C3699 100%)";
 const ACTIVE_BG = "rgba(255,255,255,0.12)";
@@ -53,7 +58,8 @@ const ICON_INACTIVE = "rgba(255,255,255,0.45)";
 export default function Sidebar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, isSuperAdmin } = useAuth();
+  const navItems = isSuperAdmin() ? SUPER_ADMIN_ITEMS : NAV_ITEMS;
 
   const handleLogout = async () => {
     await logout();
@@ -145,7 +151,7 @@ export default function Sidebar() {
           Menú
         </Typography>
 
-        {NAV_ITEMS.map(({ label, path, Icon, badge }) => {
+        {navItems.map(({ label, path, Icon, badge }) => {
           const active = pathname === path;
 
           return (
