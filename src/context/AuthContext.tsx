@@ -21,6 +21,7 @@ export interface AuthUser {
 interface AuthContextType {
   user: AuthUser | null;
   login: (email: string, password: string) => Promise<{ mustChangePassword: boolean }>;
+  loginFromTokens: (token: string, refreshToken: string) => Promise<{ mustChangePassword: boolean }>;
   logout: () => Promise<void>;
   isAdmin: () => boolean;
   isSuperAdmin: () => boolean;
@@ -70,6 +71,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("auth:logout", handleForceLogout);
   }, []);
 
+  const loginFromTokens = async (token: string, refreshToken: string): Promise<{ mustChangePassword: boolean }> => {
+    localStorage.setItem("auth_token", token);
+    localStorage.setItem("auth_refresh_token", refreshToken);
+    const { data: me } = await api.get<AuthUser>("/auth/me");
+    localStorage.setItem("auth_user", JSON.stringify(me));
+    setUser(me);
+    return { mustChangePassword: me.mustChangePassword };
+  };
+
   const login = async (email: string, password: string): Promise<{ mustChangePassword: boolean }> => {
     const { data } = await api.post("/auth/login", { email, password });
     localStorage.setItem("auth_token", data.token);
@@ -96,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isSuperAdmin = () => user?.role === "SuperAdmin";
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAdmin, isSuperAdmin, isLoading }}>
+    <AuthContext.Provider value={{ user, login, loginFromTokens, logout, isAdmin, isSuperAdmin, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

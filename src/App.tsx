@@ -2,6 +2,9 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AppThemeProvider } from "./theme/ThemeContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import ActivateAccount from "./pages/ActivateAccount";
 import Dashboard from "./pages/Dashboard";
 import Spaces from "./pages/Spaces";
 import Reservations from "./pages/Reservations";
@@ -49,6 +52,18 @@ function AppRoutes() {
       <Route
         path="/login"
         element={user ? <Navigate to="/dashboard" replace /> : <Login />}
+      />
+      <Route
+        path="/forgot-password"
+        element={user ? <Navigate to="/dashboard" replace /> : <ForgotPassword />}
+      />
+      <Route
+        path="/reset-password"
+        element={user ? <Navigate to="/dashboard" replace /> : <ResetPassword />}
+      />
+      <Route
+        path="/activate"
+        element={user ? <Navigate to="/dashboard" replace /> : <ActivateAccount />}
       />
       <Route
         path="/dashboard"
