@@ -5,8 +5,10 @@ export interface UserDto {
   fullName: string;
   email: string;
   role: string;
-  organizationId: number;
+  organizationId: number | null;
   isActive: boolean;
+  mustChangePassword: boolean;
+  invitationPending: boolean;
   createdAt: string;
 }
 
@@ -32,3 +34,9 @@ export const activateUser = (id: number) =>
 
 export const changeMyPassword = (currentPassword: string, newPassword: string) =>
   api.put("/users/me/password", { currentPassword, newPassword });
+
+export const inviteUser = (fullName: string, email: string, role: 2 | 3) =>
+  api.post("/users/invite", { fullName, email, role }).then((r) => r.data);
+
+export const resendInvite = (id: number) =>
+  api.post(`/users/${id}/resend-invite`).then((r) => r.data);
