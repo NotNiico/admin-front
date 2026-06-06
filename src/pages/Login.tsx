@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link as RouterLink } from "react-router-dom";
 import {
   Box,
   Typography,
@@ -28,8 +28,8 @@ export default function Login() {
     setLoading(true);
     setError("");
     try {
-      await login(email, password);
-      navigate("/dashboard");
+      const { mustChangePassword } = await login(email, password);
+      navigate(mustChangePassword ? "/change-password" : "/dashboard");
     } catch {
       setError("Credenciales incorrectas. Verificá tu email y contraseña.");
     } finally {
@@ -137,7 +137,8 @@ export default function Login() {
 
           <Box sx={{ textAlign: "center", mb: 4 }}>
             <Link
-              href="#"
+              component={RouterLink}
+              to="/forgot-password"
               underline="hover"
               sx={{ fontSize: 14, color: "#2563EB" }}
             >

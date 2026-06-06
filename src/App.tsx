@@ -11,12 +11,30 @@ import Rates from "./pages/Rates";
 import Resources from "./pages/Resources";
 import type { ReactNode } from "react";
 
-function ProtectedRoute({ children, adminOnly = false }: { children: ReactNode; adminOnly?: boolean }) {
+function ProtectedRoute({
+  children,
+  adminOnly = false,
+}: {
+  children: ReactNode;
+  adminOnly?: boolean;
+}) {
   const { user, isLoading, isAdmin } = useAuth();
 
-  if (isLoading) return null;
-  if (!user) return <Navigate to="/login" replace />;
-  if (adminOnly && !isAdmin()) return <Navigate to="/dashboard" replace />;
+  if (isLoading) {
+    return null;
+  }
+  
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user.mustChangePassword) {
+    return <Navigate to="/change-password" replace />;
+  }
+
+  if (adminOnly && !isAdmin()) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return <>{children}</>;
 }
@@ -32,13 +50,62 @@ function AppRoutes() {
         path="/login"
         element={user ? <Navigate to="/dashboard" replace /> : <Login />}
       />
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/espacios" element={<ProtectedRoute><Spaces /></ProtectedRoute>} />
-      <Route path="/recursos" element={<ProtectedRoute><Resources /></ProtectedRoute>} />
-      <Route path="/reservas" element={<ProtectedRoute><Reservations /></ProtectedRoute>} />
-      <Route path="/aprobaciones" element={<ProtectedRoute adminOnly><Approvals /></ProtectedRoute>} />
-      <Route path="/usuarios" element={<ProtectedRoute adminOnly><Users /></ProtectedRoute>} />
-      <Route path="/tarifas" element={<ProtectedRoute adminOnly><Rates /></ProtectedRoute>} />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/espacios"
+        element={
+          <ProtectedRoute>
+            <Spaces />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/recursos"
+        element={
+          <ProtectedRoute>
+            <Resources />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reservas"
+        element={
+          <ProtectedRoute>
+            <Reservations />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/aprobaciones"
+        element={
+          <ProtectedRoute adminOnly>
+            <Approvals />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/usuarios"
+        element={
+          <ProtectedRoute adminOnly>
+            <Users />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tarifas"
+        element={
+          <ProtectedRoute adminOnly>
+            <Rates />
+          </ProtectedRoute>
+        }
+      />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
