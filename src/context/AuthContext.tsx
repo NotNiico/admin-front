@@ -20,7 +20,7 @@ export interface AuthUser {
 
 interface AuthContextType {
   user: AuthUser | null;
-  login: (email: string, password: string) => Promise<{ mustChangePassword: boolean }>;
+  login: (email: string, password: string) => Promise<{ mustChangePassword: boolean; role: string }>;
   loginFromTokens: (token: string, refreshToken: string) => Promise<{ mustChangePassword: boolean }>;
   refreshSession: () => Promise<void>;
   logout: () => Promise<void>;
@@ -91,14 +91,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await loginFromTokens(data.token, data.refreshToken);
   };
 
-  const login = async (email: string, password: string): Promise<{ mustChangePassword: boolean }> => {
+  const login = async (email: string, password: string): Promise<{ mustChangePassword: boolean; role: string }> => {
     const { data } = await api.post("/auth/login", { email, password });
     localStorage.setItem("auth_token", data.token);
     localStorage.setItem("auth_refresh_token", data.refreshToken);
     const { data: me } = await api.get<AuthUser>("/auth/me");
     localStorage.setItem("auth_user", JSON.stringify(me));
     setUser(me);
-    return { mustChangePassword: me.mustChangePassword };
+    return { mustChangePassword: me.mustChangePassword, role: me.role };
   };
 
   const logout = async () => {

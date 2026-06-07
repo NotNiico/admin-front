@@ -16,6 +16,7 @@ export default function ActivateAccount() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [mobileOnly, setMobileOnly] = useState(false);
 
   if (!token) return <Navigate to="/login" replace />;
 
@@ -35,7 +36,11 @@ export default function ActivateAccount() {
     setLoading(true);
     setError("");
     try {
-      const { token: authToken, refreshToken } = await activateAccount(token, newPassword);
+      const { token: authToken, refreshToken, role } = await activateAccount(token, newPassword);
+      if (role === "Empleado" || role === "EmpleadoExterno") {
+        setMobileOnly(true);
+        return;
+      }
       const { mustChangePassword } = await loginFromTokens(authToken, refreshToken);
       navigate(mustChangePassword ? "/change-password" : "/dashboard", { replace: true });
     } catch (err) {
@@ -78,6 +83,17 @@ export default function ActivateAccount() {
 
           <Box sx={{ borderBottom: "1px solid #E5E7EB", mb: 3 }} />
 
+          {mobileOnly ? (
+            <>
+              <Alert severity="success" sx={{ mb: 2 }}>
+                ¡Tu cuenta fue activada correctamente!
+              </Alert>
+              <Typography sx={{ fontSize: 13, color: "#4B5563" }}>
+                Podés iniciar sesión desde la app móvil de Optimeet con tu email y la contraseña que acabás de crear.
+              </Typography>
+            </>
+          ) : (
+            <>
           <Typography sx={{ fontSize: 15, color: "#374151", mb: 1, fontWeight: 600 }}>
             Activá tu cuenta en Optimeet
           </Typography>
@@ -136,6 +152,8 @@ export default function ActivateAccount() {
           <Typography sx={{ fontSize: 13, color: "#9CA3AF", textAlign: "center" }}>
             © 2025 Optimeet · Todos los derechos reservados
           </Typography>
+            </>
+          )}
         </Box>
       </Box>
     </Box>
