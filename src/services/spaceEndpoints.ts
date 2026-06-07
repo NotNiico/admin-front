@@ -6,6 +6,8 @@ export interface SpaceDto {
   type: string;
   capacity: number;
   description: string;
+  hasProjector: boolean;
+  hasSound: boolean;
   isCoworking: boolean;
   requiresApproval: boolean;
   isActive: boolean;
@@ -17,6 +19,8 @@ export interface SpaceBody {
   type: string;
   capacity: number;
   description: string;
+  hasProjector: boolean;
+  hasSound: boolean;
   isCoworking: boolean;
   requiresApproval: boolean;
 }

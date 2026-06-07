@@ -17,6 +17,7 @@ function getConfig(label: string): BadgeConfig {
       return { bg: alpha("#16A34A", 0.12), color: "#16A34A" };
 
     case "Pendiente":
+    case "Invitación pendiente":
       return { bg: alpha("#D97706", 0.12), color: "#D97706" };
 
     case "Cancelado":

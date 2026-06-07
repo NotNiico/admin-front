@@ -1,17 +1,17 @@
+import { useEffect, useState } from "react";
 import {
   Box,
   Typography,
   Paper,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Tooltip,
-  IconButton,
   alpha,
-  useTheme,
+  useTheme
 } from "@mui/material";
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
@@ -19,104 +19,30 @@ import HourglassEmptyRoundedIcon from "@mui/icons-material/HourglassEmptyRounded
 import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
-import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
-import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
-import { useThemeMode } from "../theme/ThemeContext";
+import { useSnackbar } from "../hooks/useSnackbar";
 import { BRAND } from "../theme";
+import { getDashboard, type DashboardDto } from "../services/dashboardEndpoints";
 
-// Mocks
-// TODO: reemplazar cuando los endpoints y lla db esten funcionando
-const STAT_CARDS = [
-  {
-    label: "Reservas hoy",
-    value: "24",
-    sub: "Total del día",
-    Icon: TrendingUpRoundedIcon,
-    color: BRAND.primary,
-    col: 1,
-  },
-  {
-    label: "Confirmadas",
-    value: "18",
-    sub: "75% del total",
-    Icon: CheckCircleRoundedIcon,
-    color: "#16A34A",
-    col: 1,
-  },
-  {
-    label: "Pendientes",
-    value: "4",
-    sub: "Requieren acción",
-    Icon: HourglassEmptyRoundedIcon,
-    color: "#D97706",
-    col: 1,
-  },
-  {
-    label: "Canceladas",
-    value: "2",
-    sub: "Liberadas",
-    Icon: CancelRoundedIcon,
-    color: "#E53E3E",
-    col: 1,
-  },
-  {
-    label: "Sin decisión",
-    value: "6",
-    sub: "Esperando decisión",
-    Icon: HelpOutlineRoundedIcon,
-    color: BRAND.accent,
-    col: 2,
-  },
-  {
-    label: "Usuarios activos",
-    value: "43",
-    sub: "En la organización",
-    Icon: PeopleRoundedIcon,
-    color: BRAND.primaryDark,
-    col: 2,
-  },
-];
+const TYPE_LABEL: Record<string, string> = { Space: "Espacio", Resource: "Recurso" };
+const STATUS_LABEL: Record<string, string> = {
+  Pending: "Pendiente",
+  Confirmed: "Confirmado",
+  Cancelled: "Cancelado",
+  Rejected: "Rechazado",
+};
 
-const RESERVAS = [
-  {
-    tipo: "Espacio",
-    recurso: "Sala de Reuniones A",
-    usuario: "María García",
-    horario: "09:00 – 10:00",
-    estado: "Confirmado",
-  },
-  {
-    tipo: "Recurso",
-    recurso: "Proyector Sony",
-    usuario: "Juan Rodríguez",
-    horario: "10:30 – 12:00",
-    estado: "Pendiente",
-  },
-  {
-    tipo: "Espacio",
-    recurso: "Auditorio Principal",
-    usuario: "Ana Martínez",
-    horario: "14:00 – 16:00",
-    estado: "Confirmado",
-  },
-  {
-    tipo: "Recurso",
-    recurso: "Notebook Dell x2",
-    usuario: "Carlos López",
-    horario: "09:00 – 11:00",
-    estado: "Confirmado",
-  },
-  {
-    tipo: "Espacio",
-    recurso: "Sala Coworking 1",
-    usuario: "Luis Fernández",
-    horario: "15:00 – 17:00",
-    estado: "Pendiente",
-  },
-];
+const formatTime = (iso: string) => {
+  const d = new Date(iso);
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+};
+
+const todayDate = new Date();
+const todayLabel = `${String(todayDate.getDate()).padStart(2, "0")}/${String(todayDate.getMonth() + 1).padStart(2, "0")}/${todayDate.getFullYear()}`;
 
 function StatCard({
   label,
@@ -200,81 +126,94 @@ function StatCard({
 }
 
 export default function Dashboard() {
-  const { mode, toggle } = useThemeMode();
+  const [data, setData] = useState<DashboardDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const snackbar = useSnackbar();
+
+  useEffect(() => {
+    getDashboard()
+      .then(setData)
+      .catch(() => snackbar.show("Error al cargar el dashboard", "error"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const confirmedPct = data
+    ? Math.round((data.today.confirmed / (data.today.total || 1)) * 100)
+    : 0;
+
+  const row1 = [
+    { label: "Reservas hoy", value: String(data?.today.total ?? "—"), sub: "Total del día", Icon: TrendingUpRoundedIcon, color: BRAND.primary },
+    { label: "Confirmadas", value: String(data?.today.confirmed ?? "—"), sub: `${confirmedPct}% del total`, Icon: CheckCircleRoundedIcon, color: "#16A34A" },
+    { label: "Pendientes", value: String(data?.today.pending ?? "—"), sub: "Requieren acción", Icon: HourglassEmptyRoundedIcon, color: "#D97706" },
+    { label: "Canceladas", value: String(data?.today.cancelled ?? "—"), sub: "Liberadas", Icon: CancelRoundedIcon, color: "#E53E3E" },
+  ];
+
+  const row2 = [
+    { label: "Sin decisión", value: String(data?.pendingApprovals ?? "—"), sub: "Esperando decisión", Icon: HelpOutlineRoundedIcon, color: BRAND.accent },
+    { label: "Usuarios activos", value: String(data?.activeUsers ?? "—"), sub: "En la organización", Icon: PeopleRoundedIcon, color: BRAND.primaryDark },
+  ];
 
   return (
     <AdminLayout>
-      <PageHeader title="Dashboard" subtitle="Resumen del día · 05/11/2026">
-        {/* Toggle dark mode — solo visible en desktop (mobile lo tiene en AppBar) */}
-        <Tooltip title={mode === "light" ? "Modo oscuro" : "Modo claro"}>
-          <IconButton
-            onClick={toggle}
-            size="small"
-            sx={{
-              display: { xs: "none", md: "flex" },
-              color: "text.secondary",
-              bgcolor: "action.hover",
-              borderRadius: 2,
-              "&:hover": { bgcolor: "action.selected" },
-            }}
-          >
-            {mode === "light" ? (
-              <DarkModeRoundedIcon fontSize="small" />
-            ) : (
-              <LightModeRoundedIcon fontSize="small" />
-            )}
-          </IconButton>
-        </Tooltip>
-      </PageHeader>
+      <PageHeader title="Dashboard" subtitle={`Resumen del día · ${todayLabel}`} />
 
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        {/* 4 stat cards (repensar) */}
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, 1fr)",
-              md: "repeat(4, 1fr)",
-            },
-            gap: 2,
-            mb: 2,
-          }}
-        >
-          {STAT_CARDS.filter((s) => s.col === 1).map((s) => (
-            <StatCard
-              key={s.label}
-              label={s.label}
-              value={s.value}
-              sub={s.sub}
-              Icon={s.Icon}
-              color={s.color}
-            />
-          ))}
-        </Box>
+        {loading ? (
+          <>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(4, 1fr)" },
+                gap: 2,
+                mb: 2,
+              }}
+            >
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} variant="rounded" height={120} />
+              ))}
+            </Box>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
+                gap: 2,
+                mb: 4,
+              }}
+            >
+              {Array.from({ length: 2 }).map((_, i) => (
+                <Skeleton key={i} variant="rounded" height={120} />
+              ))}
+            </Box>
+          </>
+        ) : (
+          <>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(4, 1fr)" },
+                gap: 2,
+                mb: 2,
+              }}
+            >
+              {row1.map((s) => (
+                <StatCard key={s.label} {...s} />
+              ))}
+            </Box>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
+                gap: 2,
+                mb: 4,
+              }}
+            >
+              {row2.map((s) => (
+                <StatCard key={s.label} {...s} />
+              ))}
+            </Box>
+          </>
+        )}
 
-        {/* 2 wide cards */}
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
-            gap: 2,
-            mb: 4,
-          }}
-        >
-          {STAT_CARDS.filter((s) => s.col === 2).map((s) => (
-            <StatCard
-              key={s.label}
-              label={s.label}
-              value={s.value}
-              sub={s.sub}
-              Icon={s.Icon}
-              color={s.color}
-            />
-          ))}
-        </Box>
-
-        {/* Tabla */}
         <Box
           sx={{
             display: "flex",
@@ -286,9 +225,11 @@ export default function Dashboard() {
           <Typography variant="h6" sx={{ color: "text.primary" }}>
             Próximas Reservas
           </Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
-            Hoy · 5 reservas
-          </Typography>
+          {!loading && (
+            <Typography variant="caption" sx={{ color: "text.secondary" }}>
+              Hoy · {data?.upcomingReservations.length ?? 0} reservas
+            </Typography>
+          )}
         </Box>
 
         <TableContainer
@@ -299,39 +240,53 @@ export default function Dashboard() {
           <Table size="small">
             <TableHead>
               <TableRow>
-                {[
-                  "Tipo",
-                  "Espacio / Recurso",
-                  "Usuario",
-                  "Horario",
-                  "Estado",
-                ].map((col) => (
+                {["Tipo", "Espacio / Recurso", "Usuario", "Horario", "Estado"].map((col) => (
                   <TableCell key={col}>{col}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {RESERVAS.map((r, i) => (
-                <TableRow key={i}>
-                  <TableCell>
-                    <StatusBadge label={r.tipo} />
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 500 }}>{r.recurso}</TableCell>
-                  <TableCell>{r.usuario}</TableCell>
-                  <TableCell
-                    sx={{ fontFamily: "monospace", fontSize: "0.8rem" }}
-                  >
-                    {r.horario}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge label={r.estado} />
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {Array.from({ length: 5 }).map((_, j) => (
+                      <TableCell key={j}>
+                        <Skeleton variant="text" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : (data?.upcomingReservations.length ?? 0) === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5}>
+                    <Typography sx={{ textAlign: "center", py: 4, color: "#9CA3AF", fontSize: 14 }}>
+                      No hay reservas próximas
+                    </Typography>
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                data!.upcomingReservations.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>
+                      <StatusBadge label={TYPE_LABEL[r.type] ?? r.type} />
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{r.targetName}</TableCell>
+                    <TableCell>{r.userFullName}</TableCell>
+                    <TableCell sx={{ fontFamily: "monospace", fontSize: "0.8rem" }}>
+                      {formatTime(r.startTime)} – {formatTime(r.endTime)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge label={STATUS_LABEL[r.status] ?? r.status} />
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </TableContainer>
       </Box>
+
+      {snackbar.Snackbar}
     </AdminLayout>
   );
 }

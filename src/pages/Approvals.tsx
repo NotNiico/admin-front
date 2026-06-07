@@ -1,91 +1,110 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Alert,
   Box,
-  InputAdornment,
-  TextField,
-  Select,
-  MenuItem,
-  FormControl,
   Button,
+  InputAdornment,
   Paper,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Typography,
-  Alert,
+  TextField,
+  Typography
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import { useSnackbar } from "../hooks/useSnackbar";
+import { useConfirmModal } from "../hooks/useConfirmModal";
+import {
+  approveApproval,
+  getApprovals,
+  rejectApproval,
+  type ApprovalDto
+} from "../services/approvalEndpoints";
+import { getReservations, type ReservationDto } from "../services/reservationEndpoints";
 
-const DATA = [
-  {
-    id: "APR-012",
-    solicitante: "María García",
-    recurso: "Auditorio Principal",
-    fecha: "12/05",
-    horario: "10:00 – 12:00",
-    estado: "Pendiente",
-  },
-  {
-    id: "APR-011",
-    solicitante: "Carlos López",
-    recurso: "Sala de Directorio",
-    fecha: "11/05",
-    horario: "09:00 – 10:30",
-    estado: "Pendiente",
-  },
-  {
-    id: "APR-010",
-    solicitante: "Ana Martínez",
-    recurso: "Sala Coworking 2",
-    fecha: "10/05",
-    horario: "14:00 – 15:00",
-    estado: "Aprobado",
-  },
-  {
-    id: "APR-009",
-    solicitante: "Luis Fernández",
-    recurso: "Proyector Sony",
-    fecha: "09/05",
-    horario: "08:00 – 09:00",
-    estado: "Rechazado",
-  },
-];
+const STATUS_LABEL: Record<string, string> = {
+  Pending: "Pendiente",
+  Approved: "Aprobado",
+  Rejected: "Rechazado",
+};
+
+const formatDate = (iso: string) => {
+  const d = new Date(iso);
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  return `${day}/${month}`;
+};
+
+const formatTime = (iso: string) => {
+  const d = new Date(iso);
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+};
+
+type ApprovalRow = ApprovalDto & { reservation: ReservationDto | null };
 
 export default function Approvals() {
+  const [rows, setRows] = useState<ApprovalRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [filterEstado, setFilterEstado] = useState("Todos");
-  const [rows, setRows] = useState(DATA);
+
+  const snackbar = useSnackbar();
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [approvals, reservations] = await Promise.all([
+        getApprovals(),
+        getReservations(),
+      ]);
+      const reservationMap = new Map(reservations.map((r) => [r.id, r]));
+      setRows(
+        approvals.map((a) => ({
+          ...a,
+          reservation: reservationMap.get(a.reservationId) ?? null,
+        })),
+      );
+    } catch {
+      snackbar.show("Error al cargar las aprobaciones", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const confirmModal = useConfirmModal(snackbar.show);
+
+  const pendientes = rows.filter((r) => r.status === "Pending").length;
 
   const filtered = rows.filter(
     (r) =>
-      (r.solicitante.toLowerCase().includes(search.toLowerCase()) ||
-        r.id.includes(search)) &&
-      (filterEstado === "Todos" || r.estado === filterEstado),
+      r.status === "Pending" &&
+      (r.reservation?.userFullName.toLowerCase().includes(search.toLowerCase()) ||
+        r.reservation?.targetName.toLowerCase().includes(search.toLowerCase()) ||
+        String(r.id).includes(search)),
   );
-
-  const pendientes = rows.filter((r) => r.estado === "Pendiente").length;
-
-  const aprobar = (id: string) =>
-    setRows((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, estado: "Aprobado" } : r)),
-    );
 
   return (
     <AdminLayout>
       <PageHeader
         title="Aprobaciones"
-        subtitle={`${pendientes} solicitudes pendientes de revisión`}
+        subtitle={`${pendientes} solicitud${pendientes !== 1 ? "es" : ""} pendiente${pendientes !== 1 ? "s" : ""} de revisión`}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         {pendientes > 0 && (
           <Alert severity="warning" sx={{ mb: 2, fontSize: 13 }}>
-            Tenés {pendientes} solicitudes pendientes que requieren tu atención.
+            Tenés {pendientes} solicitud{pendientes !== 1 ? "es" : ""} pendiente{pendientes !== 1 ? "s" : ""} que requieren tu atención.
           </Alert>
         )}
 
@@ -117,17 +136,6 @@ export default function Approvals() {
               },
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 120 }}>
-            <Select
-              value={filterEstado}
-              onChange={(e) => setFilterEstado(e.target.value)}
-            >
-              <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Pendiente">Pendiente</MenuItem>
-              <MenuItem value="Aprobado">Aprobado</MenuItem>
-              <MenuItem value="Rechazado">Rechazado</MenuItem>
-            </Select>
-          </FormControl>
         </Paper>
 
         <TableContainer
@@ -162,41 +170,118 @@ export default function Approvals() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {filtered.map((r, i) => (
-                <TableRow key={i} sx={{ "&:last-child td": { border: 0 } }}>
-                  <TableCell sx={{ fontSize: 13, fontWeight: 500 }}>
-                    {r.id}
-                  </TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.solicitante}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.recurso}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.fecha}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{r.horario}</TableCell>
-                  <TableCell>
-                    <StatusBadge label={r.estado} />
-                  </TableCell>
-                  <TableCell>
-                    {r.estado === "Pendiente" ? (
-                      <Button
-                        size="small"
-                        variant="contained"
-                        color="success"
-                        sx={{ fontSize: 12, py: 1 }}
-                        onClick={() => aprobar(r.id)}
-                      >
-                        ✓ Aprobar
-                      </Button>
-                    ) : (
-                      <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
-                        —
-                      </Typography>
-                    )}
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {Array.from({ length: 7 }).map((_, j) => (
+                      <TableCell key={j}>
+                        <Skeleton variant="text" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7}>
+                    <Typography
+                      sx={{
+                        textAlign: "center",
+                        py: 4,
+                        color: "#9CA3AF",
+                        fontSize: 14,
+                      }}
+                    >
+                      No se encontraron solicitudes
+                    </Typography>
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filtered.map((a) => (
+                  <TableRow key={a.id} sx={{ "&:last-child td": { border: 0 } }}>
+                    <TableCell sx={{ fontSize: 13, fontWeight: 500 }}>
+                      APR-{String(a.id).padStart(3, "0")}
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      {a.reservation?.userFullName ?? "—"}
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      {a.reservation?.targetName ?? "—"}
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      {a.reservation ? formatDate(a.reservation.startTime) : "—"}
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      {a.reservation
+                        ? `${formatTime(a.reservation.startTime)} – ${formatTime(a.reservation.endTime)}`
+                        : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge label={STATUS_LABEL[a.status] ?? a.status} />
+                    </TableCell>
+                    <TableCell>
+                      {a.status === "Pending" ? (
+                        <Box sx={{ display: "flex", gap: 1 }}>
+                          <Button
+                            size="small"
+                            variant="contained"
+                            color="success"
+                            onClick={() =>
+                              confirmModal.open({
+                                title: "Aprobar solicitud",
+                                description: `¿Seguro que querés aprobar la solicitud de ${a.reservation?.userFullName ?? "este usuario"} para "${a.reservation?.targetName ?? "este espacio"}"?`,
+                                confirmLabel: "Aprobar",
+                                confirmColor: "primary",
+                                onConfirm: async () => {
+                                  await approveApproval(a.id);
+                                  await fetchData();
+                                },
+                                successMessage: "Solicitud aprobada",
+                                errorMessage: "Error al aprobar la solicitud",
+                              })
+                            }
+                            sx={{ fontSize: 12, py: 1 }}
+                          >
+                            ✓ Aprobar
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color="error"
+                            onClick={() =>
+                              confirmModal.open({
+                                title: "Rechazar solicitud",
+                                description: `¿Seguro que querés rechazar la solicitud de ${a.reservation?.userFullName ?? "este usuario"} para "${a.reservation?.targetName ?? "este espacio"}"?`,
+                                confirmLabel: "Rechazar",
+                                confirmColor: "error",
+                                onConfirm: async () => {
+                                  await rejectApproval(a.id);
+                                  await fetchData();
+                                },
+                                successMessage: "Solicitud rechazada",
+                                errorMessage: "Error al rechazar la solicitud",
+                              })
+                            }
+                            sx={{ fontSize: 12, py: 1 }}
+                          >
+                            ✗ Rechazar
+                          </Button>
+                        </Box>
+                      ) : (
+                        <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
+                          —
+                        </Typography>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </TableContainer>
       </Box>
+
+      {confirmModal.Modal}
+      {snackbar.Snackbar}
     </AdminLayout>
   );
 }

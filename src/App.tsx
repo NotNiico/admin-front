@@ -2,6 +2,11 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AppThemeProvider } from "./theme/ThemeContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import ActivateAccount from "./pages/ActivateAccount";
+import ChangePassword from "./pages/ChangePassword";
+import SuperAdmin from "./pages/SuperAdmin";
 import Dashboard from "./pages/Dashboard";
 import Spaces from "./pages/Spaces";
 import Reservations from "./pages/Reservations";
@@ -11,13 +16,59 @@ import Rates from "./pages/Rates";
 import Resources from "./pages/Resources";
 import type { ReactNode } from "react";
 
-function ProtectedRoute({ children, adminOnly = false }: { children: ReactNode; adminOnly?: boolean }) {
+function ProtectedRoute({
+  children,
+  adminOnly = false,
+}: {
+  children: ReactNode;
+  adminOnly?: boolean;
+}) {
   const { user, isLoading, isAdmin } = useAuth();
 
-  if (isLoading) return null;
-  if (!user) return <Navigate to="/login" replace />;
-  if (adminOnly && !isAdmin()) return <Navigate to="/dashboard" replace />;
+  if (isLoading) {
+    return null;
+  }
 
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user.mustChangePassword) {
+    return <Navigate to="/change-password" replace />;
+  }
+
+  if (adminOnly && !isAdmin()) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <>{children}</>;
+}
+
+function SuperAdminRoute({ children }: { children: ReactNode }) {
+  const { user, isLoading, isSuperAdmin } = useAuth();
+  if (isLoading) {
+    return null;
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (!isSuperAdmin()) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return <>{children}</>;
+}
+
+function ForcePasswordRoute({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth();
+  if (isLoading) {
+    return null;
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (!user.mustChangePassword) {
+    return <Navigate to="/dashboard" replace />;
+  }
   return <>{children}</>;
 }
 
@@ -32,13 +83,96 @@ function AppRoutes() {
         path="/login"
         element={user ? <Navigate to="/dashboard" replace /> : <Login />}
       />
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/espacios" element={<ProtectedRoute><Spaces /></ProtectedRoute>} />
-      <Route path="/recursos" element={<ProtectedRoute><Resources /></ProtectedRoute>} />
-      <Route path="/reservas" element={<ProtectedRoute><Reservations /></ProtectedRoute>} />
-      <Route path="/aprobaciones" element={<ProtectedRoute adminOnly><Approvals /></ProtectedRoute>} />
-      <Route path="/usuarios" element={<ProtectedRoute adminOnly><Users /></ProtectedRoute>} />
-      <Route path="/tarifas" element={<ProtectedRoute adminOnly><Rates /></ProtectedRoute>} />
+      <Route
+        path="/forgot-password"
+        element={
+          user ? <Navigate to="/dashboard" replace /> : <ForgotPassword />
+        }
+      />
+      <Route
+        path="/reset-password"
+        element={
+          user ? <Navigate to="/dashboard" replace /> : <ResetPassword />
+        }
+      />
+      <Route
+        path="/activate"
+        element={
+          user ? <Navigate to="/dashboard" replace /> : <ActivateAccount />
+        }
+      />
+      <Route
+        path="/change-password"
+        element={
+          <ForcePasswordRoute>
+            <ChangePassword />
+          </ForcePasswordRoute>
+        }
+      />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/espacios"
+        element={
+          <ProtectedRoute>
+            <Spaces />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/recursos"
+        element={
+          <ProtectedRoute>
+            <Resources />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reservas"
+        element={
+          <ProtectedRoute>
+            <Reservations />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/aprobaciones"
+        element={
+          <ProtectedRoute adminOnly>
+            <Approvals />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/usuarios"
+        element={
+          <ProtectedRoute adminOnly>
+            <Users />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tarifas"
+        element={
+          <ProtectedRoute adminOnly>
+            <Rates />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/super-admin"
+        element={
+          <SuperAdminRoute>
+            <SuperAdmin />
+          </SuperAdminRoute>
+        }
+      />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );

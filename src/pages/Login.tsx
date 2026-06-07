@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link as RouterLink } from "react-router-dom";
 import {
   Box,
   Typography,
@@ -14,7 +14,7 @@ import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,8 +28,13 @@ export default function Login() {
     setLoading(true);
     setError("");
     try {
-      await login(email, password);
-      navigate("/dashboard");
+      const { mustChangePassword, role } = await login(email, password);
+      if (role === "Empleado" || role === "EmpleadoExterno") {
+        await logout();
+        setError("Debes ingresar desde la App movil de Optimeet para empezar a usar sus funcionalidades.");
+        return;
+      }
+      navigate(mustChangePassword ? "/change-password" : "/dashboard");
     } catch {
       setError("Credenciales incorrectas. Verificá tu email y contraseña.");
     } finally {
@@ -137,7 +142,8 @@ export default function Login() {
 
           <Box sx={{ textAlign: "center", mb: 4 }}>
             <Link
-              href="#"
+              component={RouterLink}
+              to="/forgot-password"
               underline="hover"
               sx={{ fontSize: 14, color: "#2563EB" }}
             >

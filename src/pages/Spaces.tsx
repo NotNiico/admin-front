@@ -46,6 +46,8 @@ const SPACE_FIELDS: FieldDef[] = [
   },
   { type: "number", name: "capacity", label: "Capacidad", required: true, min: 1, max: 10000 },
   { type: "text", name: "description", label: "Descripción", multiline: true, rows: 2 },
+  { type: "checkbox", name: "hasProjector", label: "Tiene proyector" },
+  { type: "checkbox", name: "hasSound", label: "Tiene sonido" },
   { type: "checkbox", name: "isCoworking", label: "Es coworking" },
   { type: "checkbox", name: "requiresApproval", label: "Requiere aprobación" }
 ];
@@ -84,6 +86,8 @@ export default function Spaces() {
         type: String(values.type),
         capacity: Number(values.capacity),
         description: String(values.description),
+        hasProjector: Boolean(values.hasProjector),
+        hasSound: Boolean(values.hasSound),
         isCoworking: Boolean(values.isCoworking),
         requiresApproval: Boolean(values.requiresApproval),
       };
@@ -123,6 +127,8 @@ export default function Spaces() {
         type: s.type,
         capacity: s.capacity,
         description: s.description ?? "",
+        hasProjector: s.hasProjector,
+        hasSound: s.hasSound,
         isCoworking: s.isCoworking,
         requiresApproval: s.requiresApproval,
         isActive: true,
@@ -282,6 +288,8 @@ export default function Spaces() {
                                 type: s.type,
                                 capacity: s.capacity,
                                 description: s.description ?? "",
+                                hasProjector: s.hasProjector,
+                                hasSound: s.hasSound,
                                 isCoworking: s.isCoworking,
                                 requiresApproval: s.requiresApproval,
                               },

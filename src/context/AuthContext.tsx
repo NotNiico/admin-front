@@ -12,15 +12,20 @@ export interface AuthUser {
   fullName: string;
   email: string;
   role: string;
-  organizationId: number;
+  organizationId: number | null;
   isActive: boolean;
+  mustChangePassword: boolean;
+  invitationPending?: boolean;
 }
 
 interface AuthContextType {
   user: AuthUser | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<{ mustChangePassword: boolean; role: string }>;
+  loginFromTokens: (token: string, refreshToken: string) => Promise<{ mustChangePassword: boolean }>;
+  refreshSession: () => Promise<void>;
   logout: () => Promise<void>;
   isAdmin: () => boolean;
+  isSuperAdmin: () => boolean;
   isLoading: boolean;
 }
 
@@ -67,20 +72,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("auth:logout", handleForceLogout);
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const loginFromTokens = async (token: string, refreshToken: string): Promise<{ mustChangePassword: boolean }> => {
+    localStorage.setItem("auth_token", token);
+    localStorage.setItem("auth_refresh_token", refreshToken);
+    const { data: me } = await api.get<AuthUser>("/auth/me");
+    localStorage.setItem("auth_user", JSON.stringify(me));
+    setUser(me);
+    return { mustChangePassword: me.mustChangePassword };
+  };
+
+  const refreshSession = async (): Promise<void> => {
+    const storedRefreshToken = localStorage.getItem("auth_refresh_token");
+    if (!storedRefreshToken) throw new Error("No refresh token available");
+    const { data } = await api.post<{ token: string; refreshToken: string }>(
+      "/auth/refresh",
+      { refreshToken: storedRefreshToken }
+    );
+    await loginFromTokens(data.token, data.refreshToken);
+  };
+
+  const login = async (email: string, password: string): Promise<{ mustChangePassword: boolean; role: string }> => {
     const { data } = await api.post("/auth/login", { email, password });
     localStorage.setItem("auth_token", data.token);
     localStorage.setItem("auth_refresh_token", data.refreshToken);
-    const userData: AuthUser = {
-      id: data.userId,
-      fullName: data.fullName,
-      email: data.email,
-      role: data.role,
-      organizationId: 0,
-      isActive: true,
-    };
-    localStorage.setItem("auth_user", JSON.stringify(userData));
-    setUser(userData);
+    const { data: me } = await api.get<AuthUser>("/auth/me");
+    localStorage.setItem("auth_user", JSON.stringify(me));
+    setUser(me);
+    return { mustChangePassword: me.mustChangePassword, role: me.role };
   };
 
   const logout = async () => {
@@ -96,9 +114,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const isAdmin = () => user?.role === "Administrador";
+  const isSuperAdmin = () => user?.role === "SuperAdmin";
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAdmin, isLoading }}>
+    <AuthContext.Provider value={{ user, login, loginFromTokens, refreshSession, logout, isAdmin, isSuperAdmin, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

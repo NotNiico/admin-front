@@ -1,20 +1,13 @@
 import { useEffect, useState } from "react";
 import {
-  Alert,
   Box,
   Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   FormControl,
   InputAdornment,
   MenuItem,
   Paper,
   Select,
   Skeleton,
-  Snackbar,
   Table,
   TableBody,
   TableCell,
@@ -29,11 +22,15 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import { useAuth } from "../context/AuthContext";
+import { useSnackbar } from "../hooks/useSnackbar";
+import { useFormModal } from "../hooks/useFormModal";
 import {
   activateUser,
   changeUserRole,
   deactivateUser,
   getUsers,
+  inviteUser,
+  resendInvite,
   type UserDto,
 } from "../services/userEndpoints";
 
@@ -47,6 +44,7 @@ const ROLE_TO_NUM: Record<string, 1 | 2 | 3> = {
 
 export default function Users() {
   const { user: currentUser } = useAuth();
+  const { show: showSnackbar, Snackbar } = useSnackbar();
 
   const [users, setUsers] = useState<UserDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,22 +55,7 @@ export default function Users() {
   const [filterRol, setFilterRol] = useState("Todos");
   const [filterEstado, setFilterEstado] = useState("Todos");
 
-  const [roleDialog, setRoleDialog] = useState<{
-    open: boolean;
-    userId: number | null;
-    currentRole: string;
-  }>({ open: false, userId: null, currentRole: "" });
-  const [newRole, setNewRole] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: "success" | "error";
-  }>({ open: false, message: "", severity: "success" });
-
-  const showSnackbar = (message: string, severity: "success" | "error") =>
-    setSnackbar({ open: true, message, severity });
+  const [resendingId, setResendingId] = useState<number | null>(null);
 
   const fetchUsers = async (p = page) => {
     setLoading(true);
@@ -91,13 +74,58 @@ export default function Users() {
     fetchUsers(page);
   }, [page]);
 
+  const roleModal = useFormModal<UserDto>({
+    fields: [
+      {
+        type: "select",
+        name: "role",
+        label: "Rol",
+        options: [
+          { value: "Administrador", label: "Administrador" },
+          { value: "Empleado", label: "Empleado" },
+          { value: "EmpleadoExterno", label: "Empleado Externo" },
+        ],
+      },
+    ],
+    createTitle: "Cambiar rol",
+    editTitle: "Cambiar rol",
+    onSubmit: async (values, _, original) => {
+      if (!original) return;
+      const roleNum = ROLE_TO_NUM[String(values.role)];
+      if (!roleNum) return;
+      await changeUserRole(original.id, roleNum);
+      await fetchUsers(page);
+    },
+    onFeedback: showSnackbar,
+    successMessages: { edit: "Rol actualizado correctamente" },
+    errorMessages: { edit: "Error al cambiar el rol" },
+  });
+
+  const inviteModal = useFormModal({
+    fields: [
+      { type: "text", name: "fullName", label: "Nombre completo", required: true },
+      { type: "text", name: "email", label: "Email", required: true },
+    ],
+    createTitle: "Invitar usuario",
+    editTitle: "Invitar usuario",
+    onSubmit: async (values) => {
+      await inviteUser(String(values.fullName), String(values.email), 2);
+      await fetchUsers(page);
+    },
+    onFeedback: showSnackbar,
+    successMessages: { create: "Invitación enviada correctamente" },
+    errorMessages: { create: "Error al enviar la invitación. El email puede ya estar registrado." },
+  });
+
   const filtered = users.filter(
     (u) =>
       (u.fullName.toLowerCase().includes(search.toLowerCase()) ||
         u.email.toLowerCase().includes(search.toLowerCase())) &&
       (filterRol === "Todos" || u.role === filterRol) &&
       (filterEstado === "Todos" ||
-        (filterEstado === "Activo" ? u.isActive : !u.isActive)),
+        (filterEstado === "Activo" && u.isActive) ||
+        (filterEstado === "Inactivo" && !u.isActive && !u.invitationPending) ||
+        (filterEstado === "Invitación pendiente" && u.invitationPending)),
   );
 
   const handleToggleActive = async (u: UserDto) => {
@@ -115,28 +143,15 @@ export default function Users() {
     }
   };
 
-  const openRoleDialog = (u: UserDto) => {
-    setRoleDialog({ open: true, userId: u.id, currentRole: u.role });
-    setNewRole(u.role);
-  };
-
-  const closeRoleDialog = () =>
-    setRoleDialog({ open: false, userId: null, currentRole: "" });
-
-  const handleRoleChange = async () => {
-    if (!roleDialog.userId || !newRole) return;
-    const roleNum = ROLE_TO_NUM[newRole];
-    if (!roleNum) return;
-    setSaving(true);
+  const handleResendInvite = async (u: UserDto) => {
+    setResendingId(u.id);
     try {
-      await changeUserRole(roleDialog.userId, roleNum);
-      showSnackbar("Rol actualizado correctamente", "success");
-      closeRoleDialog();
-      await fetchUsers(page);
+      await resendInvite(u.id);
+      showSnackbar(`Invitación reenviada a ${u.email}`, "success");
     } catch {
-      showSnackbar("Error al cambiar el rol", "error");
+      showSnackbar("Error al reenviar la invitación", "error");
     } finally {
-      setSaving(false);
+      setResendingId(null);
     }
   };
 
@@ -145,7 +160,7 @@ export default function Users() {
       <PageHeader
         title="Usuarios"
         subtitle="Gestioná los usuarios de tu organización"
-        action={{ label: "+ Invitar Usuario", onClick: () => {} }}
+        action={{ label: "+ Invitar Usuario", onClick: () => inviteModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <Paper
@@ -184,6 +199,7 @@ export default function Users() {
               <MenuItem value="Todos">Estado</MenuItem>
               <MenuItem value="Activo">Activo</MenuItem>
               <MenuItem value="Inactivo">Inactivo</MenuItem>
+              <MenuItem value="Invitación pendiente">Invitación pendiente</MenuItem>
             </Select>
           </FormControl>
           <FormControl size="small" sx={{ minWidth: 140 }}>
@@ -211,12 +227,7 @@ export default function Users() {
                   (col) => (
                     <TableCell
                       key={col}
-                      sx={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color: "#374151",
-                        py: 2,
-                      }}
+                      sx={{ fontSize: 12, fontWeight: 600, color: "#374151", py: 2 }}
                     >
                       {col}
                     </TableCell>
@@ -249,10 +260,7 @@ export default function Users() {
                 filtered.map((u) => {
                   const isSelf = u.id === currentUser?.id;
                   return (
-                    <TableRow
-                      key={u.id}
-                      sx={{ "&:last-child td": { border: 0 } }}
-                    >
+                    <TableRow key={u.id} sx={{ "&:last-child td": { border: 0 } }}>
                       <TableCell sx={{ fontSize: 13 }}>{u.fullName}</TableCell>
                       <TableCell sx={{ fontSize: 13, color: "#4B5563" }}>
                         {u.email}
@@ -262,7 +270,13 @@ export default function Users() {
                       </TableCell>
                       <TableCell>
                         <StatusBadge
-                          label={u.isActive ? "Activo" : "Inactivo"}
+                          label={
+                            u.invitationPending
+                              ? "Invitación pendiente"
+                              : u.isActive
+                              ? "Activo"
+                              : "Inactivo"
+                          }
                         />
                       </TableCell>
                       <TableCell sx={{ fontSize: 13 }}>
@@ -274,21 +288,33 @@ export default function Users() {
                             size="small"
                             variant="outlined"
                             disabled={isSelf}
-                            onClick={() => openRoleDialog(u)}
+                            onClick={() => roleModal.open({ role: u.role }, u)}
                             sx={{ fontSize: 12, py: 1, minWidth: 60 }}
                           >
                             Editar
                           </Button>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            color={u.isActive ? "error" : "success"}
-                            disabled={isSelf}
-                            onClick={() => handleToggleActive(u)}
-                            sx={{ fontSize: 12, py: 1, minWidth: 80 }}
-                          >
-                            {u.isActive ? "Desactivar" : "Activar"}
-                          </Button>
+                          {u.invitationPending ? (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              disabled={resendingId === u.id}
+                              onClick={() => handleResendInvite(u)}
+                              sx={{ fontSize: 12, py: 1, minWidth: 80 }}
+                            >
+                              {resendingId === u.id ? "Enviando..." : "Reenviar"}
+                            </Button>
+                          ) : (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color={u.isActive ? "error" : "success"}
+                              disabled={isSelf}
+                              onClick={() => handleToggleActive(u)}
+                              sx={{ fontSize: 12, py: 1, minWidth: 80 }}
+                            >
+                              {u.isActive ? "Desactivar" : "Activar"}
+                            </Button>
+                          )}
                         </Box>
                       </TableCell>
                     </TableRow>
@@ -304,64 +330,14 @@ export default function Users() {
             rowsPerPage={PAGE_SIZE}
             rowsPerPageOptions={[PAGE_SIZE]}
             onPageChange={(_, newPage) => setPage(newPage + 1)}
-            labelDisplayedRows={({ from, to, count }) =>
-              `${from}–${to} de ${count}`
-            }
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
           />
         </TableContainer>
       </Box>
 
-      <Dialog
-        open={roleDialog.open}
-        onClose={closeRoleDialog}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle sx={{ fontSize: 15, fontWeight: 600 }}>
-          Cambiar rol
-        </DialogTitle>
-        <DialogContent>
-          <FormControl fullWidth size="small" sx={{ mt: 1 }}>
-            <Select
-              value={newRole}
-              onChange={(e) => setNewRole(e.target.value)}
-            >
-              <MenuItem value="Administrador">Administrador</MenuItem>
-              <MenuItem value="Empleado">Empleado</MenuItem>
-              <MenuItem value="EmpleadoExterno">Empleado Externo</MenuItem>
-            </Select>
-          </FormControl>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button size="small" onClick={closeRoleDialog}>
-            Cancelar
-          </Button>
-          <Button
-            size="small"
-            variant="contained"
-            disabled={saving || newRole === roleDialog.currentRole}
-            onClick={handleRoleChange}
-            startIcon={saving ? <CircularProgress size={14} /> : null}
-          >
-            Guardar
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={3000}
-        onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert
-          severity={snackbar.severity}
-          onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
-          sx={{ width: "100%" }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+      {roleModal.Modal}
+      {inviteModal.Modal}
+      {Snackbar}
     </AdminLayout>
   );
 }
