@@ -39,6 +39,8 @@ import {
 } from "../services/coworkingRatesEndpoints";
 import { getSpaces, type SpaceDto } from "../services/spaceEndpoints";
 
+const VALID_PERIODS = ["Hora", "Día", "Semana", "Mes"];
+
 export default function Rates() {
   const [rates, setRates] = useState<CoworkingRateDto[]>([]);
   const [coworkingSpaces, setCoworkingSpaces] = useState<SpaceDto[]>([]);
@@ -94,7 +96,7 @@ export default function Rates() {
   const handleCreate = async () => {
     const errors: Record<string, string> = {};
     if (!cSpaceId) errors.spaceId = "Requerido";
-    if (!cPeriod.trim()) errors.period = "Requerido";
+    if (!cPeriod) errors.period = "Requerido";
     const priceNum = parseFloat(cPrice);
     if (!cPrice || isNaN(priceNum) || priceNum <= 0) errors.price = "Debe ser mayor a 0";
     if (!cCurrency.trim()) errors.currency = "Requerido";
@@ -106,7 +108,7 @@ export default function Rates() {
     try {
       await createCoworkingRate({
         spaceId: Number(cSpaceId),
-        period: cPeriod.trim(),
+        period: cPeriod,
         price: priceNum,
         currency: cCurrency.trim()
       });
@@ -132,7 +134,7 @@ export default function Rates() {
 
   const handleEdit = async () => {
     const errors: Record<string, string> = {};
-    if (!ePeriod.trim()) errors.period = "Requerido";
+    if (!ePeriod) errors.period = "Requerido";
     const priceNum = parseFloat(ePrice);
     if (!ePrice || isNaN(priceNum) || priceNum <= 0) errors.price = "Debe ser mayor a 0";
     if (!eCurrency.trim()) errors.currency = "Requerido";
@@ -143,7 +145,7 @@ export default function Rates() {
     setESaving(true);
     try {
       await updateCoworkingRate(editTarget!.id, {
-        period: ePeriod.trim(),
+        period: ePeriod,
         price: priceNum,
         currency: eCurrency.trim(),
         isActive: eIsActive
@@ -319,16 +321,23 @@ export default function Rates() {
                 </Typography>
               )}
             </FormControl>
-            <TextField
-              label="Período"
-              size="small"
-              fullWidth
-              placeholder="ej: Hora, Día, Medio día"
-              value={cPeriod}
-              onChange={(e) => setCPeriod(e.target.value)}
-              error={!!cErrors.period}
-              helperText={cErrors.period}
-            />
+            <FormControl size="small" fullWidth error={!!cErrors.period}>
+              <Select
+                value={cPeriod}
+                onChange={(e) => setCPeriod(e.target.value)}
+                displayEmpty
+              >
+                <MenuItem value="" disabled>Seleccioná un período</MenuItem>
+                {VALID_PERIODS.map((p) => (
+                  <MenuItem key={p} value={p}>{p}</MenuItem>
+                ))}
+              </Select>
+              {cErrors.period && (
+                <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
+                  {cErrors.period}
+                </Typography>
+              )}
+            </FormControl>
             <TextField
               label="Precio"
               type="number"
@@ -379,15 +388,22 @@ export default function Rates() {
         </DialogTitle>
         <DialogContent>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
-            <TextField
-              label="Período"
-              size="small"
-              fullWidth
-              value={ePeriod}
-              onChange={(e) => setEPeriod(e.target.value)}
-              error={!!eErrors.period}
-              helperText={eErrors.period}
-            />
+            <FormControl size="small" fullWidth error={!!eErrors.period}>
+              <Select
+                value={ePeriod}
+                onChange={(e) => setEPeriod(e.target.value)}
+                displayEmpty
+              >
+                {VALID_PERIODS.map((p) => (
+                  <MenuItem key={p} value={p}>{p}</MenuItem>
+                ))}
+              </Select>
+              {eErrors.period && (
+                <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
+                  {eErrors.period}
+                </Typography>
+              )}
+            </FormControl>
             <TextField
               label="Precio"
               type="number"
