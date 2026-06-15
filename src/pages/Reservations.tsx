@@ -57,6 +57,8 @@ const formatTime = (iso: string) => {
 
 const CANCELLABLE = ["Pending", "Confirmed"];
 
+const isResource = (type: string) => type === "Resource";
+
 export default function Reservations() {
   const [reservations, setReservations] = useState<ReservationDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -216,10 +218,18 @@ export default function Reservations() {
                     </TableCell>
                     <TableCell sx={{ fontSize: 13 }}>{r.targetName}</TableCell>
                     <TableCell sx={{ fontSize: 13 }}>
-                      {formatDate(r.startTime)}
+                      {isResource(r.type)
+                        ? `${formatDate(r.startTime)} – ${formatDate(r.endTime)}`
+                        : formatDate(r.startTime)}
                     </TableCell>
                     <TableCell sx={{ fontSize: 13 }}>
-                      {formatTime(r.startTime)} – {formatTime(r.endTime)}
+                      {isResource(r.type) ? (
+                        <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
+                          —
+                        </Typography>
+                      ) : (
+                        `${formatTime(r.startTime)} – ${formatTime(r.endTime)}`
+                      )}
                     </TableCell>
                     <TableCell>
                       <StatusBadge label={STATUS_LABEL[r.status] ?? r.status} />

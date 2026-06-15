@@ -49,6 +49,8 @@ const formatTime = (iso: string) => {
   return `${h}:${m}`;
 };
 
+const isResource = (type: string) => type === "Resource";
+
 type ApprovalRow = ApprovalDto & { reservation: ReservationDto | null };
 
 export default function Approvals() {
@@ -208,12 +210,20 @@ export default function Approvals() {
                       {a.reservation?.targetName ?? "—"}
                     </TableCell>
                     <TableCell sx={{ fontSize: 13 }}>
-                      {a.reservation ? formatDate(a.reservation.startTime) : "—"}
+                      {a.reservation
+                        ? isResource(a.reservation.type)
+                          ? `${formatDate(a.reservation.startTime)} – ${formatDate(a.reservation.endTime)}`
+                          : formatDate(a.reservation.startTime)
+                        : "—"}
                     </TableCell>
                     <TableCell sx={{ fontSize: 13 }}>
-                      {a.reservation
-                        ? `${formatTime(a.reservation.startTime)} – ${formatTime(a.reservation.endTime)}`
-                        : "—"}
+                      {a.reservation && !isResource(a.reservation.type) ? (
+                        `${formatTime(a.reservation.startTime)} – ${formatTime(a.reservation.endTime)}`
+                      ) : (
+                        <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
+                          —
+                        </Typography>
+                      )}
                     </TableCell>
                     <TableCell>
                       <StatusBadge label={STATUS_LABEL[a.status] ?? a.status} />
