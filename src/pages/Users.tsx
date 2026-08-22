@@ -36,10 +36,9 @@ import {
 
 const PAGE_SIZE = 20;
 
-const ROLE_TO_NUM: Record<string, 1 | 2 | 3> = {
+const ROLE_TO_NUM: Record<string, 1 | 2> = {
   Administrador: 1,
   Empleado: 2,
-  EmpleadoExterno: 3,
 };
 
 export default function Users() {
@@ -83,7 +82,6 @@ export default function Users() {
         options: [
           { value: "Administrador", label: "Administrador" },
           { value: "Empleado", label: "Empleado" },
-          { value: "EmpleadoExterno", label: "Empleado Externo" },
         ],
       },
     ],
@@ -210,7 +208,6 @@ export default function Users() {
               <MenuItem value="Todos">Rol</MenuItem>
               <MenuItem value="Empleado">Empleado</MenuItem>
               <MenuItem value="Administrador">Administrador</MenuItem>
-              <MenuItem value="EmpleadoExterno">Empleado Externo</MenuItem>
             </Select>
           </FormControl>
         </Paper>
