@@ -8,9 +8,17 @@ import {
   Link,
   Avatar,
   Alert,
+  Stack,
 } from "@mui/material";
 import AMRLoginWeb from "../assets/AMRLoginWeb.webp";
 import { useAuth } from "../context/AuthContext";
+
+// Accesos rápidos solo para desarrollo
+const DEV_ACCOUNTS = [
+  { label: "SuperAdmin", email: "superadmin@optimeet.com", password: "12345678" },
+  { label: "Admin Optimeet", email: "admin@optimeet.com", password: "123456" },
+  { label: "Admin Bookly", email: "admin@bookly.com", password: "123456" },
+];
 
 export default function Login() {
   const navigate = useNavigate();
@@ -20,26 +28,34 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async () => {
-    if (!email || !password) {
-      setError("Completá todos los campos.");
-      return;
-    }
+  const performLogin = async (loginEmail: string, loginPassword: string) => {
     setLoading(true);
     setError("");
     try {
-      const { mustChangePassword, role } = await login(email, password);
+      const { mustChangePassword, role } = await login(loginEmail, loginPassword);
       if (role === "Empleado" || role === "EmpleadoExterno") {
         await logout();
         setError("Debes ingresar desde la App movil de Optimeet para empezar a usar sus funcionalidades.");
         return;
       }
-      navigate(mustChangePassword ? "/change-password" : "/dashboard");
+      if (mustChangePassword) {
+        navigate("/change-password");
+        return;
+      }
+      navigate(role === "SuperAdmin" ? "/super-admin" : "/dashboard");
     } catch {
       setError("Credenciales incorrectas. Verificá tu email y contraseña.");
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleLogin = () => {
+    if (!email || !password) {
+      setError("Completá todos los campos.");
+      return;
+    }
+    performLogin(email, password);
   };
 
   // TODO: hacer responsive
@@ -150,6 +166,46 @@ export default function Login() {
               ¿Olvidaste tu contraseña?
             </Link>
           </Box>
+
+          {import.meta.env.DEV && (
+            <Box
+              sx={{
+                mb: 3,
+                p: 2,
+                border: "1px dashed #F59E0B",
+                borderRadius: 1,
+                bgcolor: "#FFFBEB",
+              }}
+            >
+              <Typography
+                sx={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: "#B45309",
+                  mb: 1,
+                  textTransform: "uppercase",
+                  letterSpacing: 0.5,
+                }}
+              >
+                Acceso rápido · solo desarrollo
+              </Typography>
+              <Stack direction="row" spacing={1}>
+                {DEV_ACCOUNTS.map((account) => (
+                  <Button
+                    key={account.email}
+                    size="small"
+                    variant="outlined"
+                    color="warning"
+                    disabled={loading}
+                    onClick={() => performLogin(account.email, account.password)}
+                    sx={{ fontSize: 12, flex: 1, whiteSpace: "nowrap" }}
+                  >
+                    {account.label}
+                  </Button>
+                ))}
+              </Stack>
+            </Box>
+          )}
 
           <Box sx={{ borderBottom: "1px solid #E5E7EB", mb: 2 }} />
           <Typography
