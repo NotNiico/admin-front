@@ -53,6 +53,7 @@ export default function SuperAdmin() {
       { type: "text", name: "name", label: "Nombre", required: true, maxLength: 150 },
       { type: "text", name: "type", label: "Tipo", required: true, maxLength: 50 },
       { type: "checkbox", name: "coworkingPublicEnabled", label: "Coworking público habilitado" },
+      { type: "checkbox", name: "checkinEnabled", label: "Check-in habilitado (QR + kiosk en cada espacio)" },
     ],
     createTitle: "Nueva organización",
     editTitle: "Editar organización",
@@ -64,7 +65,8 @@ export default function SuperAdmin() {
           original!.id,
           String(values.name),
           String(values.type),
-          Boolean(values.coworkingPublicEnabled)
+          Boolean(values.coworkingPublicEnabled),
+          Boolean(values.checkinEnabled)
         );
       }
       await fetchOrgs();
@@ -135,6 +137,7 @@ export default function SuperAdmin() {
                   "Estado",
                   "Usuarios activos",
                   "Coworking público",
+                  "Check-in",
                   "Fecha de alta",
                   "Acciones",
                 ].map((col) => (
@@ -151,7 +154,7 @@ export default function SuperAdmin() {
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <TableRow key={i}>
-                    {Array.from({ length: 7 }).map((_, j) => (
+                    {Array.from({ length: 8 }).map((_, j) => (
                       <TableCell key={j}>
                         <Skeleton variant="text" />
                       </TableCell>
@@ -161,7 +164,7 @@ export default function SuperAdmin() {
               ) : orgs.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={7}
+                    colSpan={8}
                     align="center"
                     sx={{ py: 4, color: "#9CA3AF", fontSize: 13 }}
                   >
@@ -180,6 +183,9 @@ export default function SuperAdmin() {
                     <TableCell>
                       <StatusBadge label={org.coworkingPublicEnabled ? "Sí" : "No"} />
                     </TableCell>
+                    <TableCell>
+                      <StatusBadge label={org.checkinEnabled ? "Sí" : "No"} />
+                    </TableCell>
                     <TableCell sx={{ fontSize: 13 }}>
                       {new Date(org.createdAt).toLocaleDateString("es-AR")}
                     </TableCell>
@@ -194,6 +200,7 @@ export default function SuperAdmin() {
                                 name: org.name,
                                 type: org.type,
                                 coworkingPublicEnabled: org.coworkingPublicEnabled,
+                                checkinEnabled: org.checkinEnabled,
                               },
                               org
                             )

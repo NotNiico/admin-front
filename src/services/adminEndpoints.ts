@@ -6,6 +6,7 @@ export interface OrganizationDto {
   type: string;
   isActive: boolean;
   coworkingPublicEnabled: boolean;
+  checkinEnabled: boolean;
   createdAt: string;
   userCount: number;
 }
@@ -20,9 +21,12 @@ export const updateOrganization = (
   id: number,
   name: string,
   type: string,
-  coworkingPublicEnabled: boolean
+  coworkingPublicEnabled: boolean,
+  checkinEnabled: boolean
 ) =>
-  api.put(`/admin/organizations/${id}`, { name, type, coworkingPublicEnabled }).then((r) => r.data);
+  api
+    .put(`/admin/organizations/${id}`, { name, type, coworkingPublicEnabled, checkinEnabled })
+    .then((r) => r.data);
 
 export const deactivateOrganization = (id: number) =>
   api.put(`/admin/organizations/${id}/deactivate`).then((r) => r.data);

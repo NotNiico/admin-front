@@ -16,6 +16,11 @@ import Rates from "./pages/Rates";
 import Resources from "./pages/Resources";
 import type { ReactNode } from "react";
 
+function HomeRedirect() {
+  const { isSuperAdmin } = useAuth();
+  return <Navigate to={isSuperAdmin() ? "/super-admin" : "/dashboard"} replace />;
+}
+
 function ProtectedRoute({
   children,
   adminOnly = false,
@@ -23,7 +28,7 @@ function ProtectedRoute({
   children: ReactNode;
   adminOnly?: boolean;
 }) {
-  const { user, isLoading, isAdmin } = useAuth();
+  const { user, isLoading, isAdmin, isSuperAdmin } = useAuth();
 
   if (isLoading) {
     return null;
@@ -37,8 +42,12 @@ function ProtectedRoute({
     return <Navigate to="/change-password" replace />;
   }
 
+  if (isSuperAdmin()) {
+    return <Navigate to="/super-admin" replace />;
+  }
+
   if (adminOnly && !isAdmin()) {
-    return <Navigate to="/dashboard" replace />;
+    return <HomeRedirect />;
   }
 
   return <>{children}</>;
@@ -67,7 +76,7 @@ function ForcePasswordRoute({ children }: { children: ReactNode }) {
     return <Navigate to="/login" replace />;
   }
   if (!user.mustChangePassword) {
-    return <Navigate to="/dashboard" replace />;
+    return <HomeRedirect />;
   }
   return <>{children}</>;
 }
@@ -81,25 +90,19 @@ function AppRoutes() {
     <Routes>
       <Route
         path="/login"
-        element={user ? <Navigate to="/dashboard" replace /> : <Login />}
+        element={user ? <HomeRedirect /> : <Login />}
       />
       <Route
         path="/forgot-password"
-        element={
-          user ? <Navigate to="/dashboard" replace /> : <ForgotPassword />
-        }
+        element={user ? <HomeRedirect /> : <ForgotPassword />}
       />
       <Route
         path="/reset-password"
-        element={
-          user ? <Navigate to="/dashboard" replace /> : <ResetPassword />
-        }
+        element={user ? <HomeRedirect /> : <ResetPassword />}
       />
       <Route
         path="/activate"
-        element={
-          user ? <Navigate to="/dashboard" replace /> : <ActivateAccount />
-        }
+        element={user ? <HomeRedirect /> : <ActivateAccount />}
       />
       <Route
         path="/change-password"
@@ -175,11 +178,7 @@ function AppRoutes() {
       />
       <Route
         path="*"
-        element={
-          user
-            ? <Navigate to="/dashboard" replace />
-            : <Navigate to="/login" replace />
-        }
+        element={user ? <HomeRedirect /> : <Navigate to="/login" replace />}
       />
     </Routes>
   );

@@ -40,8 +40,6 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Tarifas", path: "/tarifas", Icon: SellRoundedIcon },
 ];
 
-// TODO: aalizar si el super admin deberia poder ver la lista de todos los users independientemente de la organizacion
-// o solo ver/crear/eliminar organizaciones
 const SUPER_ADMIN_ITEMS: NavItem[] = [
   { label: "Organizaciones", path: "/super-admin", Icon: CorporateFareRoundedIcon },
 ];
