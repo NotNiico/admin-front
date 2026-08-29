@@ -20,6 +20,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Typography
@@ -41,11 +42,14 @@ import { getSpaces, type SpaceDto } from "../services/spaceEndpoints";
 
 const VALID_PERIODS = ["Hora", "Día", "Semana", "Mes"];
 
+const PAGE_SIZE = 10;
+
 export default function Rates() {
   const [rates, setRates] = useState<CoworkingRateDto[]>([]);
   const [coworkingSpaces, setCoworkingSpaces] = useState<SpaceDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [cSpaceId, setCSpaceId] = useState<number | "">("");
@@ -166,6 +170,12 @@ export default function Rates() {
       r.period.toLowerCase().includes(search.toLowerCase())
   );
 
+  // El endpoint devuelve todas las tarifas: la búsqueda aplica sobre el total
+  // y la paginación es solo de presentación.
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
   return (
     <AdminLayout>
       <PageHeader
@@ -188,7 +198,10 @@ export default function Rates() {
             size="small"
             placeholder="Buscar por espacio o período..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             sx={{ flex: 1 }}
             slotProps={{
               input: {
@@ -242,7 +255,7 @@ export default function Rates() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((rate) => (
+                paginated.map((rate) => (
                   <TableRow key={rate.id} sx={{ "&:last-child td": { border: 0 } }}>
                     <TableCell sx={{ fontSize: 13 }}>{rate.spaceName}</TableCell>
                     <TableCell sx={{ fontSize: 13 }}>{rate.period}</TableCell>
@@ -291,6 +304,15 @@ export default function Rates() {
               )}
             </TableBody>
           </Table>
+          <TablePagination
+            component="div"
+            count={filtered.length}
+            page={currentPage - 1}
+            rowsPerPage={PAGE_SIZE}
+            rowsPerPageOptions={[PAGE_SIZE]}
+            onPageChange={(_, newPage) => setPage(newPage + 1)}
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+          />
         </TableContainer>
       </Box>
 

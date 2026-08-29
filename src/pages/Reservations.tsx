@@ -13,6 +13,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Typography
@@ -57,6 +58,8 @@ const formatTime = (iso: string) => {
 
 const CANCELLABLE = ["Pending", "Confirmed"];
 
+const PAGE_SIZE = 10;
+
 const isResource = (type: string) => type === "Resource";
 
 export default function Reservations() {
@@ -65,13 +68,28 @@ export default function Reservations() {
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("Todos");
   const [filterStatus, setFilterStatus] = useState("Todos");
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
   const snackbar = useSnackbar();
 
-  const fetchReservations = async () => {
+  // El estado y el tipo los filtra el backend (así el filtro aplica sobre todas
+  // las reservas, no solo sobre la página cargada).
+  const fetchReservations = async (targetPage = page) => {
     setLoading(true);
     try {
-      setReservations(await getReservations());
+      const data = await getReservations({
+        page: targetPage,
+        pageSize: PAGE_SIZE,
+        status: filterStatus === "Todos" ? undefined : filterStatus,
+        type: filterType === "Todos" ? undefined : filterType,
+      });
+      if (data.items.length === 0 && targetPage > 1) {
+        setPage(targetPage - 1);
+        return;
+      }
+      setReservations(data.items);
+      setTotalCount(data.totalCount);
     } catch {
       snackbar.show("Error al cargar las reservas", "error");
     } finally {
@@ -80,17 +98,22 @@ export default function Reservations() {
   };
 
   useEffect(() => {
-    fetchReservations();
-  }, []);
+    fetchReservations(page);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, filterStatus, filterType]);
+
+  // Al cambiar un filtro volvemos a la primera página
+  const handleFilterChange = (setter: (v: string) => void) => (value: string) => {
+    setter(value);
+    setPage(1);
+  };
 
   const confirmModal = useConfirmModal(snackbar.show);
 
   const filtered = reservations.filter(
     (r) =>
-      (r.userFullName.toLowerCase().includes(search.toLowerCase()) ||
-        r.targetName.toLowerCase().includes(search.toLowerCase())) &&
-      (filterType === "Todos" || r.type === filterType) &&
-      (filterStatus === "Todos" || r.status === filterStatus),
+      r.userFullName.toLowerCase().includes(search.toLowerCase()) ||
+      r.targetName.toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
@@ -114,7 +137,7 @@ export default function Reservations() {
         >
           <TextField
             size="small"
-            placeholder="Buscar..."
+            placeholder="Buscar en esta página..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             sx={{ flex: 1, minWidth: { xs: "100%", sm: 0 } }}
@@ -131,7 +154,7 @@ export default function Reservations() {
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <Select
               value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
+              onChange={(e) => handleFilterChange(setFilterType)(e.target.value)}
             >
               <MenuItem value="Todos">Tipo</MenuItem>
               <MenuItem value="Space">Espacio</MenuItem>
@@ -141,7 +164,7 @@ export default function Reservations() {
           <FormControl size="small" sx={{ minWidth: 140 }}>
             <Select
               value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
+              onChange={(e) => handleFilterChange(setFilterStatus)(e.target.value)}
             >
               <MenuItem value="Todos">Estado</MenuItem>
               <MenuItem value="Pending">Pendiente</MenuItem>
@@ -268,6 +291,15 @@ export default function Reservations() {
               )}
             </TableBody>
           </Table>
+          <TablePagination
+            component="div"
+            count={totalCount}
+            page={page - 1}
+            rowsPerPage={PAGE_SIZE}
+            rowsPerPageOptions={[PAGE_SIZE]}
+            onPageChange={(_, newPage) => setPage(newPage + 1)}
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+          />
         </TableContainer>
       </Box>
 

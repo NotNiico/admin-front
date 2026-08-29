@@ -15,7 +15,7 @@ export interface ReservationDto {
   createdAt: string;
 }
 
-interface PaginatedReservations {
+export interface PaginatedReservations {
   page: number;
   pageSize: number;
   totalCount: number;
@@ -23,8 +23,15 @@ interface PaginatedReservations {
   items: ReservationDto[];
 }
 
-export const getReservations = () =>
-  api.get<PaginatedReservations>("/reservations").then((r) => r.data.items);
+export interface ReservationQuery {
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  type?: string;
+}
+
+export const getReservations = (params: ReservationQuery = {}) =>
+  api.get<PaginatedReservations>("/reservations", { params }).then((r) => r.data);
 
 export const cancelReservation = (id: number) =>
   api.delete(`/reservations/${id}`);

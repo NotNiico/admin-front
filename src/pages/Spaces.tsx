@@ -13,6 +13,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Typography
@@ -34,6 +35,8 @@ import {
 } from "../services/spaceEndpoints";
 
 const SPACE_TYPES = ["Sala", "Auditorio", "Escritorio"];
+
+const PAGE_SIZE = 10;
 
 const SPACE_FIELDS: FieldDef[] = [
   { type: "text", name: "name", label: "Nombre", required: true, maxLength: 100 },
@@ -58,6 +61,7 @@ export default function Spaces() {
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("Todos");
   const [filterEstado, setFilterEstado] = useState("Todos");
+  const [page, setPage] = useState(1);
 
   const snackbar = useSnackbar();
 
@@ -120,6 +124,17 @@ export default function Spaces() {
         (filterEstado === "Activo" ? s.isActive : !s.isActive)),
   );
 
+  // El endpoint devuelve todos los espacios: la búsqueda y los filtros aplican
+  // sobre el total y la paginación es solo de presentación.
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const resetPage = <T,>(setter: (v: T) => void) => (value: T) => {
+    setter(value);
+    setPage(1);
+  };
+
   const handleActivate = async (s: SpaceDto) => {
     try {
       await updateSpace(s.id, {
@@ -164,7 +179,7 @@ export default function Spaces() {
             size="small"
             placeholder="Buscar..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => resetPage(setSearch)(e.target.value)}
             sx={{ flex: 1, minWidth: { xs: "100%", sm: 0 } }}
             slotProps={{
               input: {
@@ -179,7 +194,7 @@ export default function Spaces() {
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <Select
               value={filterEstado}
-              onChange={(e) => setFilterEstado(e.target.value)}
+              onChange={(e) => resetPage(setFilterEstado)(e.target.value)}
             >
               <MenuItem value="Todos">Estado</MenuItem>
               <MenuItem value="Activo">Activo</MenuItem>
@@ -189,7 +204,7 @@ export default function Spaces() {
           <FormControl size="small" sx={{ minWidth: 140 }}>
             <Select
               value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
+              onChange={(e) => resetPage(setFilterType)(e.target.value)}
             >
               <MenuItem value="Todos">Tipo</MenuItem>
               {SPACE_TYPES.map((t) => (
@@ -259,7 +274,7 @@ export default function Spaces() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((s) => (
+                paginated.map((s) => (
                   <TableRow
                     key={s.id}
                     sx={{ "&:last-child td": { border: 0 } }}
@@ -329,6 +344,15 @@ export default function Spaces() {
               )}
             </TableBody>
           </Table>
+          <TablePagination
+            component="div"
+            count={filtered.length}
+            page={currentPage - 1}
+            rowsPerPage={PAGE_SIZE}
+            rowsPerPageOptions={[PAGE_SIZE]}
+            onPageChange={(_, newPage) => setPage(newPage + 1)}
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+          />
         </TableContainer>
       </Box>
 

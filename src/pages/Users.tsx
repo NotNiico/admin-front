@@ -34,7 +34,7 @@ import {
   type UserDto,
 } from "../services/userEndpoints";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const ROLE_TO_NUM: Record<string, 1 | 2> = {
   Administrador: 1,
@@ -48,7 +48,7 @@ export default function Users() {
   const [users, setUsers] = useState<UserDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
   const [search, setSearch] = useState("");
   const [filterRol, setFilterRol] = useState("Todos");
@@ -60,8 +60,13 @@ export default function Users() {
     setLoading(true);
     try {
       const data = await getUsers(p, PAGE_SIZE);
+      // Si la página quedó vacía (p. ej. tras desactivar el último), retrocedemos una.
+      if (data.items.length === 0 && p > 1) {
+        setPage(p - 1);
+        return;
+      }
       setUsers(data.items);
-      setTotalPages(data.totalPages);
+      setTotalCount(data.totalCount);
     } catch {
       showSnackbar("Error al cargar los usuarios", "error");
     } finally {
@@ -322,7 +327,7 @@ export default function Users() {
           </Table>
           <TablePagination
             component="div"
-            count={totalPages * PAGE_SIZE}
+            count={totalCount}
             page={page - 1}
             rowsPerPage={PAGE_SIZE}
             rowsPerPageOptions={[PAGE_SIZE]}

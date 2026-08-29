@@ -13,6 +13,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Typography
@@ -70,12 +71,15 @@ const RESOURCE_FIELDS = [
   },
 ];
 
+const PAGE_SIZE = 10;
+
 export default function Resources() {
   const [resources, setResources] = useState<ResourceDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("Todos");
   const [filterEstado, setFilterEstado] = useState("Todos");
+  const [page, setPage] = useState(1);
 
   const snackbar = useSnackbar();
 
@@ -139,6 +143,17 @@ export default function Resources() {
         (filterEstado === "Activo" ? r.isActive : !r.isActive)),
   );
 
+  // El endpoint devuelve todos los recursos: la búsqueda y los filtros aplican
+  // sobre el total y la paginación es solo de presentación.
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const resetPage = <T,>(setter: (v: T) => void) => (value: T) => {
+    setter(value);
+    setPage(1);
+  };
+
   const handleActivate = async (r: ResourceDto) => {
     try {
       await updateResource(r.id, {
@@ -180,7 +195,7 @@ export default function Resources() {
             size="small"
             placeholder="Buscar..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => resetPage(setSearch)(e.target.value)}
             sx={{ flex: 1, minWidth: { xs: "100%", sm: 0 } }}
             slotProps={{
               input: {
@@ -195,7 +210,7 @@ export default function Resources() {
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <Select
               value={filterEstado}
-              onChange={(e) => setFilterEstado(e.target.value)}
+              onChange={(e) => resetPage(setFilterEstado)(e.target.value)}
             >
               <MenuItem value="Todos">Estado</MenuItem>
               <MenuItem value="Activo">Activo</MenuItem>
@@ -205,7 +220,7 @@ export default function Resources() {
           <FormControl size="small" sx={{ minWidth: 140 }}>
             <Select
               value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value)}
+              onChange={(e) => resetPage(setFilterCategory)(e.target.value)}
             >
               <MenuItem value="Todos">Categoría</MenuItem>
               {categories.map((c) => (
@@ -274,7 +289,7 @@ export default function Resources() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((r) => (
+                paginated.map((r) => (
                   <TableRow
                     key={r.id}
                     sx={{ "&:last-child td": { border: 0 } }}
@@ -338,6 +353,15 @@ export default function Resources() {
               )}
             </TableBody>
           </Table>
+          <TablePagination
+            component="div"
+            count={filtered.length}
+            page={currentPage - 1}
+            rowsPerPage={PAGE_SIZE}
+            rowsPerPageOptions={[PAGE_SIZE]}
+            onPageChange={(_, newPage) => setPage(newPage + 1)}
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+          />
         </TableContainer>
       </Box>
 
