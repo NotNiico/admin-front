@@ -8,7 +8,7 @@ import {
   Avatar,
   alpha,
 } from "@mui/material";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import MeetingRoomRoundedIcon from "@mui/icons-material/MeetingRoomRounded";
 import WidgetsRoundedIcon from "@mui/icons-material/WidgetsRounded";

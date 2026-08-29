@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -73,34 +73,47 @@ export default function Reservations() {
 
   const snackbar = useSnackbar();
 
+  const { show } = snackbar;
+
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
   // El estado y el tipo los filtra el backend (así el filtro aplica sobre todas
   // las reservas, no solo sobre la página cargada).
-  const fetchReservations = async (targetPage = page) => {
-    setLoading(true);
-    try {
-      const data = await getReservations({
-        page: targetPage,
-        pageSize: PAGE_SIZE,
-        status: filterStatus === "Todos" ? undefined : filterStatus,
-        type: filterType === "Todos" ? undefined : filterType,
-      });
-      if (data.items.length === 0 && targetPage > 1) {
-        setPage(targetPage - 1);
-        return;
-      }
-      setReservations(data.items);
-      setTotalCount(data.totalCount);
-    } catch {
-      snackbar.show("Error al cargar las reservas", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchReservations(page);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, filterStatus, filterType]);
+    let ignore = false;
+
+    const load = async () => {
+      try {
+        const data = await getReservations({
+          page,
+          pageSize: PAGE_SIZE,
+          status: filterStatus === "Todos" ? undefined : filterStatus,
+          type: filterType === "Todos" ? undefined : filterType,
+        });
+
+        if (ignore) return;
+
+        if (data.items.length === 0 && page > 1) {
+          setPage(page - 1);
+          return;
+        }
+
+        setReservations(data.items);
+        setTotalCount(data.totalCount);
+      } catch {
+        if (!ignore) show("Error al cargar las reservas", "error");
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    load();
+    
+    return () => {
+      ignore = true;
+    };
+  }, [page, filterStatus, filterType, reloadKey, show]);
 
   // Al cambiar un filtro volvemos a la primera página
   const handleFilterChange = (setter: (v: string) => void) => (value: string) => {
@@ -270,7 +283,7 @@ export default function Reservations() {
                               confirmLabel: "Cancelar reserva",
                               onConfirm: async () => {
                                 await cancelReservation(r.id);
-                                await fetchReservations();
+                                reload();
                               },
                               successMessage: "Reserva cancelada",
                               errorMessage: "Error al cancelar la reserva",

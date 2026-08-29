@@ -2,7 +2,7 @@ import { Box, Typography, Button, Divider, IconButton, Tooltip } from "@mui/mate
 import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
 import type { ReactNode } from "react";
-import { useThemeMode } from "../theme/ThemeContext";
+import { useThemeMode } from "../theme/themeMode";
 
 interface PageHeaderProps {
   title: string;

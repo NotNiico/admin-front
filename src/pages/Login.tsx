@@ -11,7 +11,7 @@ import {
   Stack,
 } from "@mui/material";
 import AMRLoginWeb from "../assets/AMRLoginWeb.webp";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 
 // Accesos rápidos solo para desarrollo
 const DEV_ACCOUNTS = [

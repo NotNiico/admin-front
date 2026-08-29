@@ -129,13 +129,27 @@ export default function Dashboard() {
   const [data, setData] = useState<DashboardDto | null>(null);
   const [loading, setLoading] = useState(true);
   const snackbar = useSnackbar();
+  const { show } = snackbar;
 
   useEffect(() => {
-    getDashboard()
-      .then(setData)
-      .catch(() => snackbar.show("Error al cargar el dashboard", "error"))
-      .finally(() => setLoading(false));
-  }, []);
+    let ignore = false;
+
+    const load = async () => {
+      try {
+        const dashboard = await getDashboard();
+        if (!ignore) setData(dashboard);
+      } catch {
+        if (!ignore) show("Error al cargar el dashboard", "error");
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, [show]);
 
   const confirmedPct = data
     ? Math.round((data.today.confirmed / (data.today.total || 1)) * 100)

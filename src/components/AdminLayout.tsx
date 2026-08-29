@@ -16,7 +16,7 @@ import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
 import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import type { ReactNode } from "react";
 import Sidebar from "./Sidebar";
-import { useThemeMode } from "../theme/ThemeContext";
+import { useThemeMode } from "../theme/themeMode";
 
 const SIDEBAR_WIDTH = 350;
 const MOBILE_APPBAR_HEIGHT = 56;

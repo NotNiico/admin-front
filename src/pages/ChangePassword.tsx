@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Box, Typography, TextField, Button, Avatar, Alert } from "@mui/material";
 import AMRLoginWeb from "../assets/AMRLoginWeb.webp";
 import { changeMyPassword } from "../services/userEndpoints";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import axios from "axios";
 
 export default function ChangePassword() {

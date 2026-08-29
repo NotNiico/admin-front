@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Alert, Snackbar as MuiSnackbar } from "@mui/material";
 
 export function useSnackbar() {
@@ -8,10 +8,13 @@ export function useSnackbar() {
     severity: "success" | "error";
   }>({ open: false, message: "", severity: "success" });
 
-  const show = (message: string, severity: "success" | "error") =>
-    setState({ open: true, message, severity });
+  const show = useCallback(
+    (message: string, severity: "success" | "error") =>
+      setState({ open: true, message, severity }),
+    [],
+  );
 
-  const close = () => setState((s) => ({ ...s, open: false }));
+  const close = useCallback(() => setState((s) => ({ ...s, open: false })), []);
 
   const Snackbar = (
     <MuiSnackbar

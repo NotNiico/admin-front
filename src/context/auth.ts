@@ -1,0 +1,31 @@
+import { createContext, useContext } from "react";
+
+export interface AuthUser {
+  id: number;
+  fullName: string;
+  email: string;
+  role: string;
+  organizationId: number | null;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  invitationPending?: boolean;
+}
+
+export interface AuthContextType {
+  user: AuthUser | null;
+  login: (email: string, password: string) => Promise<{ mustChangePassword: boolean; role: string }>;
+  loginFromTokens: (token: string, refreshToken: string) => Promise<{ mustChangePassword: boolean }>;
+  refreshSession: () => Promise<void>;
+  logout: () => Promise<void>;
+  isAdmin: () => boolean;
+  isSuperAdmin: () => boolean;
+  isLoading: boolean;
+}
+
+export const AuthContext = createContext<AuthContextType | null>(null);
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
+}

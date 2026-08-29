@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -32,21 +32,28 @@ export default function SuperAdmin() {
   const [orgs, setOrgs] = useState<OrganizationDto[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchOrgs = async () => {
-    setLoading(true);
-    try {
-      const data = await getOrganizations();
-      setOrgs(data);
-    } catch {
-      showSnackbar("Error al cargar las organizaciones", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [reloadKey, setReloadKey] = useState(0);
+  const fetchOrgs = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
-    fetchOrgs();
-  }, []);
+    let ignore = false;
+
+    const load = async () => {
+      try {
+        const data = await getOrganizations();
+        if (!ignore) setOrgs(data);
+      } catch {
+        if (!ignore) showSnackbar("Error al cargar las organizaciones", "error");
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey, showSnackbar]);
 
   const orgModal = useFormModal<OrganizationDto>({
     fields: [
@@ -69,7 +76,7 @@ export default function SuperAdmin() {
           Boolean(values.checkinEnabled)
         );
       }
-      await fetchOrgs();
+      fetchOrgs();
     },
     onFeedback: showSnackbar,
     successMessages: {
@@ -108,7 +115,7 @@ export default function SuperAdmin() {
       confirmColor: "error",
       onConfirm: async () => {
         await deactivateOrganization(org.id);
-        await fetchOrgs();
+        fetchOrgs();
       },
       successMessage: "Organización desactivada correctamente",
       errorMessage: "Error al desactivar la organización",
