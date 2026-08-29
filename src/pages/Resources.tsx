@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -83,20 +83,30 @@ export default function Resources() {
 
   const snackbar = useSnackbar();
 
-  const fetchResources = async () => {
-    setLoading(true);
-    try {
-      setResources(await getResources());
-    } catch {
-      snackbar.show("Error al cargar los recursos", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { show } = snackbar;
+
+  const [reloadKey, setReloadKey] = useState(0);
+  const fetchResources = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
-    fetchResources();
-  }, []);
+    let ignore = false;
+
+    const load = async () => {
+      try {
+        const data = await getResources();
+        if (!ignore) setResources(data);
+      } catch {
+        if (!ignore) show("Error al cargar los recursos", "error");
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey, show]);
 
   const formModal = useFormModal<ResourceDto>({
     fields: RESOURCE_FIELDS,

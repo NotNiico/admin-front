@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -21,7 +21,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal } from "../hooks/useFormModal";
 import {
@@ -56,27 +56,34 @@ export default function Users() {
 
   const [resendingId, setResendingId] = useState<number | null>(null);
 
-  const fetchUsers = async (p = page) => {
-    setLoading(true);
-    try {
-      const data = await getUsers(p, PAGE_SIZE);
-      // Si la página quedó vacía (p. ej. tras desactivar el último), retrocedemos una.
-      if (data.items.length === 0 && p > 1) {
-        setPage(p - 1);
-        return;
-      }
-      setUsers(data.items);
-      setTotalCount(data.totalCount);
-    } catch {
-      showSnackbar("Error al cargar los usuarios", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [reloadKey, setReloadKey] = useState(0);
+  const fetchUsers = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
-    fetchUsers(page);
-  }, [page]);
+    let ignore = false;
+
+    const load = async () => {
+      try {
+        const data = await getUsers(page, PAGE_SIZE);
+        if (ignore) return;
+        if (data.items.length === 0 && page > 1) {
+          setPage(page - 1);
+          return;
+        }
+        setUsers(data.items);
+        setTotalCount(data.totalCount);
+      } catch {
+        if (!ignore) showSnackbar("Error al cargar los usuarios", "error");
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, [page, reloadKey, showSnackbar]);
 
   const roleModal = useFormModal<UserDto>({
     fields: [
@@ -97,7 +104,7 @@ export default function Users() {
       const roleNum = ROLE_TO_NUM[String(values.role)];
       if (!roleNum) return;
       await changeUserRole(original.id, roleNum);
-      await fetchUsers(page);
+      fetchUsers();
     },
     onFeedback: showSnackbar,
     successMessages: { edit: "Rol actualizado correctamente" },
@@ -113,7 +120,7 @@ export default function Users() {
     editTitle: "Invitar usuario",
     onSubmit: async (values) => {
       await inviteUser(String(values.fullName), String(values.email), 2);
-      await fetchUsers(page);
+      fetchUsers();
     },
     onFeedback: showSnackbar,
     successMessages: { create: "Invitación enviada correctamente" },
@@ -140,7 +147,7 @@ export default function Users() {
         await activateUser(u.id);
         showSnackbar("Usuario activado", "success");
       }
-      await fetchUsers(page);
+      fetchUsers();
     } catch {
       showSnackbar("Error al actualizar el estado del usuario", "error");
     }

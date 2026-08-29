@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -65,20 +65,30 @@ export default function Spaces() {
 
   const snackbar = useSnackbar();
 
-  const fetchSpaces = async () => {
-    setLoading(true);
-    try {
-      setSpaces(await getSpaces());
-    } catch {
-      snackbar.show("Error al cargar los espacios", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { show } = snackbar;
+
+  const [reloadKey, setReloadKey] = useState(0);
+  const fetchSpaces = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
-    fetchSpaces();
-  }, []);
+    let ignore = false;
+
+    const load = async () => {
+      try {
+        const data = await getSpaces();
+        if (!ignore) setSpaces(data);
+      } catch {
+        if (!ignore) show("Error al cargar los espacios", "error");
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey, show]);
 
   const formModal = useFormModal<SpaceDto>({
     fields: SPACE_FIELDS,

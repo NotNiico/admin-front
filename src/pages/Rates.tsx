@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -71,22 +71,32 @@ export default function Rates() {
   const snackbar = useSnackbar();
   const confirmModal = useConfirmModal(snackbar.show);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [ratesData, spacesData] = await Promise.all([getCoworkingRates(), getSpaces()]);
-      setRates(ratesData);
-      setCoworkingSpaces(spacesData.filter((s) => s.isCoworking && s.isActive));
-    } catch {
-      snackbar.show("Error al cargar las tarifas", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { show } = snackbar;
+
+  const [reloadKey, setReloadKey] = useState(0);
+  const fetchData = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    let ignore = false;
+
+    const load = async () => {
+      try {
+        const [ratesData, spacesData] = await Promise.all([getCoworkingRates(), getSpaces()]);
+        if (ignore) return;
+        setRates(ratesData);
+        setCoworkingSpaces(spacesData.filter((s) => s.isCoworking && s.isActive));
+      } catch {
+        if (!ignore) show("Error al cargar las tarifas", "error");
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey, show]);
 
   const openCreate = () => {
     setCSpaceId("");
