@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AppThemeProvider } from "./theme/ThemeContext";
 import { AuthProvider } from "./context/AuthContext";
+import { PendingApprovalsProvider } from "./context/PendingApprovalsProvider";
 import { useAuth } from "./context/auth";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -189,9 +190,11 @@ export default function App() {
   return (
     <AppThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
+        <PendingApprovalsProvider>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </PendingApprovalsProvider>
       </AuthProvider>
     </AppThemeProvider>
   );

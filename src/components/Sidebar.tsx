@@ -9,6 +9,7 @@ import {
   alpha,
 } from "@mui/material";
 import { useAuth } from "../context/auth";
+import { usePendingApprovals } from "../context/pendingApprovals";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import MeetingRoomRoundedIcon from "@mui/icons-material/MeetingRoomRounded";
 import WidgetsRoundedIcon from "@mui/icons-material/WidgetsRounded";
@@ -57,6 +58,7 @@ export default function Sidebar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user, logout, isSuperAdmin } = useAuth();
+  const { count: pendingApprovals } = usePendingApprovals();
   const navItems = isSuperAdmin() ? SUPER_ADMIN_ITEMS : NAV_ITEMS;
 
   const handleLogout = async () => {
@@ -197,17 +199,28 @@ export default function Sidebar() {
                 >
                   {label}
                 </Typography>
-                {badge && (
+                {badge && pendingApprovals > 0 && (
                   <Box
+                    aria-label={`${pendingApprovals} solicitud${pendingApprovals !== 1 ? "es" : ""} pendiente${pendingApprovals !== 1 ? "s" : ""}`}
                     sx={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: "50%",
+                      minWidth: 18,
+                      height: 18,
+                      px: 0.5,
+                      borderRadius: "9px",
                       bgcolor: "#EF4444",
                       boxShadow: "0 0 6px rgba(239,68,68,0.7)",
+                      color: "#fff",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      lineHeight: 1,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
                       flexShrink: 0,
                     }}
-                  />
+                  >
+                    {pendingApprovals > 99 ? "99+" : pendingApprovals}
+                  </Box>
                 )}
               </Box>
             </ListItemButton>

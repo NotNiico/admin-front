@@ -27,6 +27,7 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import DetailDrawer from "../components/DetailDrawer";
+import { usePendingApprovals } from "../context/pendingApprovals";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
@@ -80,6 +81,7 @@ export default function Approvals() {
   const [selected, setSelected] = useState<ApprovalDto | null>(null);
 
   const snackbar = useSnackbar();
+  const { refresh: refreshPendingBadge } = usePendingApprovals();
 
   const { show } = snackbar;
 
@@ -145,6 +147,7 @@ export default function Approvals() {
         await approveApproval(a.id, comments);
         setSelected(null);
         reload();
+        refreshPendingBadge();
       },
       successMessage: "Solicitud aprobada",
       errorMessage: "Error al aprobar la solicitud",
@@ -167,6 +170,7 @@ export default function Approvals() {
         await rejectApproval(a.id, comments);
         setSelected(null);
         reload();
+        refreshPendingBadge();
       },
       successMessage: "Solicitud rechazada",
       errorMessage: "Error al rechazar la solicitud",
