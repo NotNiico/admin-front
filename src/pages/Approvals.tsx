@@ -253,8 +253,15 @@ export default function Approvals() {
                                 description: `¿Seguro que querés aprobar la solicitud de ${a.requesterName ?? "este usuario"} para "${a.targetName ?? "este espacio"}"?`,
                                 confirmLabel: "Aprobar",
                                 confirmColor: "primary",
-                                onConfirm: async () => {
-                                  await approveApproval(a.id);
+                                input: {
+                                  label: "Comentario (opcional)",
+                                  placeholder: "Nota para el solicitante",
+                                  maxLength: 500,
+                                  multiline: true,
+                                  rows: 2,
+                                },
+                                onConfirm: async (comments) => {
+                                  await approveApproval(a.id, comments);
                                   reload();
                                 },
                                 successMessage: "Solicitud aprobada",
@@ -275,8 +282,15 @@ export default function Approvals() {
                                 description: `¿Seguro que querés rechazar la solicitud de ${a.requesterName ?? "este usuario"} para "${a.targetName ?? "este espacio"}"?`,
                                 confirmLabel: "Rechazar",
                                 confirmColor: "error",
-                                onConfirm: async () => {
-                                  await rejectApproval(a.id);
+                                input: {
+                                  label: "Motivo (opcional)",
+                                  placeholder: "Por qué se rechaza la solicitud",
+                                  maxLength: 500,
+                                  multiline: true,
+                                  rows: 2,
+                                },
+                                onConfirm: async (comments) => {
+                                  await rejectApproval(a.id, comments);
                                   reload();
                                 },
                                 successMessage: "Solicitud rechazada",

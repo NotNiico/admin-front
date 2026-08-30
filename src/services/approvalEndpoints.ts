@@ -34,8 +34,8 @@ export interface ApprovalQuery {
 export const getApprovals = (params: ApprovalQuery = { status: "Pending" }) =>
   api.get<PaginatedApprovals>("/approvals", { params }).then((r) => r.data);
 
-export const approveApproval = (id: number) =>
-  api.post(`/approvals/${id}/approve`, {});
+export const approveApproval = (id: number, comments?: string) =>
+  api.post(`/approvals/${id}/approve`, { comments });
 
-export const rejectApproval = (id: number) =>
-  api.post(`/approvals/${id}/reject`, {});
+export const rejectApproval = (id: number, comments?: string) =>
+  api.post(`/approvals/${id}/reject`, { comments });
