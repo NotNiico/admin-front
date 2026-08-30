@@ -3,8 +3,12 @@ import {
   Alert,
   Box,
   Button,
+  FormControl,
+  IconButton,
   InputAdornment,
+  MenuItem,
   Paper,
+  Select,
   Skeleton,
   Table,
   TableBody,
@@ -14,12 +18,15 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Tooltip,
   Typography
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import DetailDrawer from "../components/DetailDrawer";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
@@ -53,12 +60,24 @@ const isResource = (type: string) => type === "Resource";
 
 const PAGE_SIZE = 10;
 
+const formatDateTime = (iso: string) => {
+  const d = new Date(iso);
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()} ${formatTime(iso)}`;
+};
+
+const formatReservationRange = (a: ApprovalDto) =>
+  isResource(a.reservationType)
+    ? `${formatDate(a.startTime)} – ${formatDate(a.endTime)}`
+    : `${formatDate(a.startTime)} · ${formatTime(a.startTime)} – ${formatTime(a.endTime)}`;
+
 export default function Approvals() {
   const [rows, setRows] = useState<ApprovalDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [filterStatus, setFilterStatus] = useState("Pending");
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [selected, setSelected] = useState<ApprovalDto | null>(null);
 
   const snackbar = useSnackbar();
 
@@ -75,7 +94,7 @@ export default function Approvals() {
     const load = async () => {
       try {
         const data = await getApprovals({
-          status: "Pending",
+          status: filterStatus === "Todas" ? undefined : filterStatus,
           page,
           pageSize: PAGE_SIZE,
         });
@@ -98,11 +117,60 @@ export default function Approvals() {
     return () => {
       ignore = true;
     };
-  }, [page, reloadKey, show]);
+  }, [page, filterStatus, reloadKey, show]);
 
   const confirmModal = useConfirmModal(snackbar.show);
 
-  const pendientes = totalCount;
+  const pendientes = filterStatus === "Pending" ? totalCount : 0;
+
+  const handleFilterChange = (value: string) => {
+    setFilterStatus(value);
+    setPage(1);
+  };
+
+  const openApprove = (a: ApprovalDto) =>
+    confirmModal.open({
+      title: "Aprobar solicitud",
+      description: `¿Seguro que querés aprobar la solicitud de ${a.requesterName ?? "este usuario"} para "${a.targetName ?? "este espacio"}"?`,
+      confirmLabel: "Aprobar",
+      confirmColor: "primary",
+      input: {
+        label: "Comentario (opcional)",
+        placeholder: "Nota para el solicitante",
+        maxLength: 500,
+        multiline: true,
+        rows: 2,
+      },
+      onConfirm: async (comments) => {
+        await approveApproval(a.id, comments);
+        setSelected(null);
+        reload();
+      },
+      successMessage: "Solicitud aprobada",
+      errorMessage: "Error al aprobar la solicitud",
+    });
+
+  const openReject = (a: ApprovalDto) =>
+    confirmModal.open({
+      title: "Rechazar solicitud",
+      description: `¿Seguro que querés rechazar la solicitud de ${a.requesterName ?? "este usuario"} para "${a.targetName ?? "este espacio"}"?`,
+      confirmLabel: "Rechazar",
+      confirmColor: "error",
+      input: {
+        label: "Motivo (opcional)",
+        placeholder: "Por qué se rechaza la solicitud",
+        maxLength: 500,
+        multiline: true,
+        rows: 2,
+      },
+      onConfirm: async (comments) => {
+        await rejectApproval(a.id, comments);
+        setSelected(null);
+        reload();
+      },
+      successMessage: "Solicitud rechazada",
+      errorMessage: "Error al rechazar la solicitud",
+    });
 
   const filtered = rows.filter(
     (r) =>
@@ -152,6 +220,17 @@ export default function Approvals() {
               },
             }}
           />
+          <FormControl size="small" sx={{ minWidth: 160 }}>
+            <Select
+              value={filterStatus}
+              onChange={(e) => handleFilterChange(e.target.value)}
+            >
+              <MenuItem value="Pending">Pendientes</MenuItem>
+              <MenuItem value="Approved">Aprobadas</MenuItem>
+              <MenuItem value="Rejected">Rechazadas</MenuItem>
+              <MenuItem value="Todas">Todas</MenuItem>
+            </Select>
+          </FormControl>
         </Paper>
 
         <TableContainer
@@ -213,7 +292,12 @@ export default function Approvals() {
                 </TableRow>
               ) : (
                 filtered.map((a) => (
-                  <TableRow key={a.id} sx={{ "&:last-child td": { border: 0 } }}>
+                  <TableRow
+                    key={a.id}
+                    hover
+                    onClick={() => setSelected(a)}
+                    sx={{ "&:last-child td": { border: 0 }, cursor: "pointer" }}
+                  >
                     <TableCell sx={{ fontSize: 13, fontWeight: 500 }}>
                       APR-{String(a.id).padStart(3, "0")}
                     </TableCell>
@@ -240,73 +324,41 @@ export default function Approvals() {
                     <TableCell>
                       <StatusBadge label={STATUS_LABEL[a.status] ?? a.status} />
                     </TableCell>
-                    <TableCell>
-                      {a.status === "Pending" ? (
-                        <Box sx={{ display: "flex", gap: 1 }}>
-                          <Button
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+                        <Tooltip title="Ver detalle">
+                          <IconButton
                             size="small"
-                            variant="contained"
-                            color="success"
-                            onClick={() =>
-                              confirmModal.open({
-                                title: "Aprobar solicitud",
-                                description: `¿Seguro que querés aprobar la solicitud de ${a.requesterName ?? "este usuario"} para "${a.targetName ?? "este espacio"}"?`,
-                                confirmLabel: "Aprobar",
-                                confirmColor: "primary",
-                                input: {
-                                  label: "Comentario (opcional)",
-                                  placeholder: "Nota para el solicitante",
-                                  maxLength: 500,
-                                  multiline: true,
-                                  rows: 2,
-                                },
-                                onConfirm: async (comments) => {
-                                  await approveApproval(a.id, comments);
-                                  reload();
-                                },
-                                successMessage: "Solicitud aprobada",
-                                errorMessage: "Error al aprobar la solicitud",
-                              })
-                            }
-                            sx={{ fontSize: 12, py: 1 }}
+                            aria-label={`Ver detalle de la solicitud APR-${String(a.id).padStart(3, "0")}`}
+                            onClick={() => setSelected(a)}
+                            sx={{ color: "text.secondary" }}
                           >
-                            ✓ Aprobar
-                          </Button>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            color="error"
-                            onClick={() =>
-                              confirmModal.open({
-                                title: "Rechazar solicitud",
-                                description: `¿Seguro que querés rechazar la solicitud de ${a.requesterName ?? "este usuario"} para "${a.targetName ?? "este espacio"}"?`,
-                                confirmLabel: "Rechazar",
-                                confirmColor: "error",
-                                input: {
-                                  label: "Motivo (opcional)",
-                                  placeholder: "Por qué se rechaza la solicitud",
-                                  maxLength: 500,
-                                  multiline: true,
-                                  rows: 2,
-                                },
-                                onConfirm: async (comments) => {
-                                  await rejectApproval(a.id, comments);
-                                  reload();
-                                },
-                                successMessage: "Solicitud rechazada",
-                                errorMessage: "Error al rechazar la solicitud",
-                              })
-                            }
-                            sx={{ fontSize: 12, py: 1 }}
-                          >
-                            ✗ Rechazar
-                          </Button>
-                        </Box>
-                      ) : (
-                        <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
-                          —
-                        </Typography>
-                      )}
+                            <VisibilityRoundedIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        {a.status === "Pending" && (
+                          <>
+                            <Button
+                              size="small"
+                              variant="contained"
+                              color="success"
+                              onClick={() => openApprove(a)}
+                              sx={{ fontSize: 12, py: 1 }}
+                            >
+                              ✓ Aprobar
+                            </Button>
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color="error"
+                              onClick={() => openReject(a)}
+                              sx={{ fontSize: 12, py: 1 }}
+                            >
+                              ✗ Rechazar
+                            </Button>
+                          </>
+                        )}
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))
@@ -324,6 +376,78 @@ export default function Approvals() {
           />
         </TableContainer>
       </Box>
+
+      <DetailDrawer
+        open={selected !== null}
+        onClose={() => setSelected(null)}
+        title={selected ? `APR-${String(selected.id).padStart(3, "0")}` : ""}
+        subtitle="Solicitud de aprobación"
+        statusLabel={
+          selected ? STATUS_LABEL[selected.status] ?? selected.status : undefined
+        }
+        sections={
+          selected
+            ? [
+                {
+                  title: "Reserva",
+                  rows: [
+                    { label: "Solicitante", value: selected.requesterName },
+                    {
+                      label: "Tipo",
+                      value: (
+                        <StatusBadge
+                          label={isResource(selected.reservationType) ? "Recurso" : "Espacio"}
+                        />
+                      ),
+                    },
+                    {
+                      label: isResource(selected.reservationType) ? "Recurso" : "Espacio",
+                      value: selected.targetName,
+                    },
+                    ...(isResource(selected.reservationType)
+                      ? [{ label: "Cantidad", value: selected.quantity }]
+                      : []),
+                    { label: "Período", value: formatReservationRange(selected) },
+                    { label: "Solicitada el", value: formatDateTime(selected.createdAt) },
+                  ],
+                },
+                {
+                  title: "Decisión",
+                  rows: [
+                    { label: "Decidida por", value: selected.approverName },
+                    {
+                      label: "Fecha de decisión",
+                      value: selected.decidedAt ? formatDateTime(selected.decidedAt) : null,
+                    },
+                    { label: "Comentario", value: selected.comments },
+                  ],
+                },
+              ]
+            : []
+        }
+        actions={
+          selected?.status === "Pending" ? (
+            <>
+              <Button
+                size="small"
+                variant="outlined"
+                color="error"
+                onClick={() => openReject(selected)}
+              >
+                ✗ Rechazar
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                color="success"
+                onClick={() => openApprove(selected)}
+              >
+                ✓ Aprobar
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       {confirmModal.Modal}
       {snackbar.Snackbar}
