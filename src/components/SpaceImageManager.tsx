@@ -16,9 +16,7 @@ import {
   uploadSpaceImage,
   type SpaceImageDto,
 } from "../services/spaceEndpoints";
-
-const ACCEPTED = "image/jpeg,image/png,image/webp";
-const MAX_SIZE_BYTES = 5 * 1024 * 1024;
+import { ACCEPTED_IMAGE_TYPES, validateImageFile } from "../utils/imageValidation";
 
 interface Props {
   spaceId: number;
@@ -49,12 +47,9 @@ export default function SpaceImageManager({
 
     if (!file) return;
 
-    if (file.size > MAX_SIZE_BYTES) {
-      onFeedback("La imagen supera el máximo de 5 MB.", "error");
-      return;
-    }
-    if (!ACCEPTED.split(",").includes(file.type)) {
-      onFeedback("Formato no permitido. Usá JPG, PNG o WEBP.", "error");
+    const error = validateImageFile(file);
+    if (error) {
+      onFeedback(error, "error");
       return;
     }
 
@@ -89,7 +84,7 @@ export default function SpaceImageManager({
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPTED}
+        accept={ACCEPTED_IMAGE_TYPES}
         onChange={handleFile}
         style={{ display: "none" }}
       />

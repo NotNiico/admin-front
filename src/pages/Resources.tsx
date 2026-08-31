@@ -19,9 +19,12 @@ import {
   Typography
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import DetailDrawer from "../components/DetailDrawer";
+import ResourceImageManager from "../components/ResourceImageManager";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
@@ -80,6 +83,7 @@ export default function Resources() {
   const [filterCategory, setFilterCategory] = useState("Todos");
   const [filterEstado, setFilterEstado] = useState("Todos");
   const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const snackbar = useSnackbar();
 
@@ -163,6 +167,8 @@ export default function Resources() {
     setter(value);
     setPage(1);
   };
+
+  const selected = resources.find((r) => r.id === selectedId) ?? null;
 
   const handleActivate = async (r: ResourceDto) => {
     try {
@@ -251,20 +257,22 @@ export default function Resources() {
             <TableHead>
               <TableRow sx={{ bgcolor: "#F9FAFB" }}>
                 {[
+                  "",
                   "Nombre",
                   "Categoría",
                   "Cantidad",
                   "Req. Aprobación",
                   "Estado",
                   "Acciones",
-                ].map((col) => (
+                ].map((col, i) => (
                   <TableCell
-                    key={col}
+                    key={col || `col-${i}`}
                     sx={{
                       fontSize: 12,
                       fontWeight: 600,
                       color: "#374151",
                       py: 2,
+                      width: col === "" ? 64 : undefined,
                     }}
                   >
                     {col}
@@ -276,7 +284,7 @@ export default function Resources() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
-                    {Array.from({ length: 6 }).map((_, j) => (
+                    {Array.from({ length: 7 }).map((_, j) => (
                       <TableCell key={j}>
                         <Skeleton variant="text" />
                       </TableCell>
@@ -285,7 +293,7 @@ export default function Resources() {
                 ))
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6}>
+                  <TableCell colSpan={7}>
                     <Typography
                       sx={{
                         textAlign: "center",
@@ -302,8 +310,44 @@ export default function Resources() {
                 paginated.map((r) => (
                   <TableRow
                     key={r.id}
-                    sx={{ "&:last-child td": { border: 0 } }}
+                    hover
+                    onClick={() => setSelectedId(r.id)}
+                    sx={{ "&:last-child td": { border: 0 }, cursor: "pointer" }}
                   >
+                    <TableCell>
+                      {r.imageUrl ? (
+                        <Box
+                          component="img"
+                          src={r.imageUrl}
+                          alt={`Imagen de ${r.name}`}
+                          sx={{
+                            width: 44,
+                            height: 44,
+                            objectFit: "cover",
+                            borderRadius: 1.5,
+                            display: "block",
+                            border: "1px solid",
+                            borderColor: "divider",
+                          }}
+                        />
+                      ) : (
+                        <Box
+                          sx={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 1.5,
+                            bgcolor: "action.hover",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <Inventory2RoundedIcon
+                            sx={{ fontSize: 18, color: "text.disabled" }}
+                          />
+                        </Box>
+                      )}
+                    </TableCell>
                     <TableCell sx={{ fontSize: 13 }}>{r.name}</TableCell>
                     <TableCell sx={{ fontSize: 13 }}>{r.category}</TableCell>
                     <TableCell sx={{ fontSize: 13 }}>{r.quantity}</TableCell>
@@ -313,7 +357,7 @@ export default function Resources() {
                     <TableCell>
                       <StatusBadge label={r.isActive ? "Activo" : "Inactivo"} />
                     </TableCell>
-                    <TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
                       <Box sx={{ display: "flex", gap: 1 }}>
                         <Button
                           size="small"
@@ -374,6 +418,65 @@ export default function Resources() {
           />
         </TableContainer>
       </Box>
+
+      <DetailDrawer
+        open={selected !== null}
+        onClose={() => setSelectedId(null)}
+        title={selected?.name ?? ""}
+        subtitle={selected?.category}
+        statusLabel={selected ? (selected.isActive ? "Activo" : "Inactivo") : undefined}
+        media={
+          selected && (
+            <ResourceImageManager
+              resourceId={selected.id}
+              resourceName={selected.name}
+              imageUrl={selected.imageUrl}
+              onChange={fetchResources}
+              onFeedback={snackbar.show}
+            />
+          )
+        }
+        sections={
+          selected
+            ? [
+                {
+                  title: "Detalle",
+                  rows: [
+                    { label: "Descripción", value: selected.description },
+                    { label: "Categoría", value: selected.category },
+                    { label: "Cantidad", value: `${selected.quantity} unidades` },
+                    {
+                      label: "Requiere aprobación",
+                      value: <StatusBadge label={selected.requiresApproval ? "Sí" : "No"} />,
+                    },
+                  ],
+                },
+              ]
+            : []
+        }
+        actions={
+          selected && (
+            <Button
+              size="small"
+              variant="contained"
+              onClick={() =>
+                formModal.open(
+                  {
+                    name: selected.name,
+                    category: selected.category,
+                    description: selected.description ?? "",
+                    quantity: selected.quantity,
+                    requiresApproval: selected.requiresApproval,
+                  },
+                  selected,
+                )
+              }
+            >
+              Editar datos
+            </Button>
+          )
+        }
+      />
 
       {formModal.Modal}
       {confirmModal.Modal}

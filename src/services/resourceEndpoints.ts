@@ -6,6 +6,7 @@ export interface ResourceDto {
   category: string;
   description: string;
   quantity: number;
+  imageUrl: string | null;
   requiresApproval: boolean;
   isActive: boolean;
   createdAt: string;
@@ -32,3 +33,14 @@ export const updateResource = (
 
 export const deleteResource = (id: number) =>
   api.delete(`/resources/${id}`);
+
+export const uploadResourceImage = (resourceId: number, file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return api
+    .post<{ imageUrl: string }>(`/resources/${resourceId}/image`, form)
+    .then((r) => r.data.imageUrl);
+};
+
+export const deleteResourceImage = (resourceId: number) =>
+  api.delete(`/resources/${resourceId}/image`);
