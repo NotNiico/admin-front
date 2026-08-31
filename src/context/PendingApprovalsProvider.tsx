@@ -26,6 +26,7 @@ export function PendingApprovalsProvider({ children }: { children: ReactNode }) 
         const data = await getApprovals({ status: "Pending", page: 1, pageSize: 1 });
         if (!ignore) setCount(data.totalCount);
       } catch {
+        // Silencioso a propósito para q el badge no rompa la navegación.
       }
     };
 

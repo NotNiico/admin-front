@@ -19,9 +19,12 @@ import {
   Typography
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import ImageRoundedIcon from "@mui/icons-material/ImageRounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import DetailDrawer from "../components/DetailDrawer";
+import SpaceImageManager from "../components/SpaceImageManager";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
@@ -62,6 +65,7 @@ export default function Spaces() {
   const [filterType, setFilterType] = useState("Todos");
   const [filterEstado, setFilterEstado] = useState("Todos");
   const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const snackbar = useSnackbar();
 
@@ -144,6 +148,8 @@ export default function Spaces() {
     setter(value);
     setPage(1);
   };
+
+  const selected = spaces.find((s) => s.id === selectedId) ?? null;
 
   const handleActivate = async (s: SpaceDto) => {
     try {
@@ -235,6 +241,7 @@ export default function Spaces() {
             <TableHead>
               <TableRow sx={{ bgcolor: "#F9FAFB" }}>
                 {[
+                  "",
                   "Nombre",
                   "Tipo",
                   "Capacidad",
@@ -242,14 +249,15 @@ export default function Spaces() {
                   "Req. Aprobación",
                   "Estado",
                   "Acciones",
-                ].map((col) => (
+                ].map((col, i) => (
                   <TableCell
-                    key={col}
+                    key={col || `col-${i}`}
                     sx={{
                       fontSize: 12,
                       fontWeight: 600,
                       color: "#374151",
                       py: 2,
+                      width: col === "" ? 64 : undefined,
                     }}
                   >
                     {col}
@@ -261,7 +269,7 @@ export default function Spaces() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
-                    {Array.from({ length: 7 }).map((_, j) => (
+                    {Array.from({ length: 8 }).map((_, j) => (
                       <TableCell key={j}>
                         <Skeleton variant="text" />
                       </TableCell>
@@ -270,7 +278,7 @@ export default function Spaces() {
                 ))
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7}>
+                  <TableCell colSpan={8}>
                     <Typography
                       sx={{
                         textAlign: "center",
@@ -287,8 +295,44 @@ export default function Spaces() {
                 paginated.map((s) => (
                   <TableRow
                     key={s.id}
-                    sx={{ "&:last-child td": { border: 0 } }}
+                    hover
+                    onClick={() => setSelectedId(s.id)}
+                    sx={{ "&:last-child td": { border: 0 }, cursor: "pointer" }}
                   >
+                    <TableCell>
+                      {s.images.length > 0 ? (
+                        <Box
+                          component="img"
+                          src={s.images[0].url}
+                          alt={`Imagen de ${s.name}`}
+                          sx={{
+                            width: 44,
+                            height: 44,
+                            objectFit: "cover",
+                            borderRadius: 1.5,
+                            display: "block",
+                            border: "1px solid",
+                            borderColor: "divider",
+                          }}
+                        />
+                      ) : (
+                        <Box
+                          sx={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 1.5,
+                            bgcolor: "action.hover",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <ImageRoundedIcon
+                            sx={{ fontSize: 18, color: "text.disabled" }}
+                          />
+                        </Box>
+                      )}
+                    </TableCell>
                     <TableCell sx={{ fontSize: 13 }}>{s.name}</TableCell>
                     <TableCell sx={{ fontSize: 13 }}>{s.type}</TableCell>
                     <TableCell sx={{ fontSize: 13 }}>{s.capacity}</TableCell>
@@ -301,7 +345,7 @@ export default function Spaces() {
                     <TableCell>
                       <StatusBadge label={s.isActive ? "Activo" : "Inactivo"} />
                     </TableCell>
-                    <TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
                       <Box sx={{ display: "flex", gap: 1 }}>
                         <Button
                           size="small"
@@ -365,6 +409,85 @@ export default function Spaces() {
           />
         </TableContainer>
       </Box>
+
+      <DetailDrawer
+        open={selected !== null}
+        onClose={() => setSelectedId(null)}
+        title={selected?.name ?? ""}
+        subtitle={selected?.type}
+        statusLabel={selected ? (selected.isActive ? "Activo" : "Inactivo") : undefined}
+        media={
+          selected && (
+            <SpaceImageManager
+              spaceId={selected.id}
+              spaceName={selected.name}
+              images={selected.images}
+              onChange={fetchSpaces}
+              onFeedback={snackbar.show}
+            />
+          )
+        }
+        sections={
+          selected
+            ? [
+                {
+                  title: "Detalle",
+                  rows: [
+                    { label: "Descripción", value: selected.description },
+                    { label: "Capacidad", value: `${selected.capacity} personas` },
+                    { label: "Tipo", value: selected.type },
+                  ],
+                },
+                {
+                  title: "Configuración",
+                  rows: [
+                    {
+                      label: "Proyector",
+                      value: <StatusBadge label={selected.hasProjector ? "Sí" : "No"} />,
+                    },
+                    {
+                      label: "Sonido",
+                      value: <StatusBadge label={selected.hasSound ? "Sí" : "No"} />,
+                    },
+                    {
+                      label: "Coworking",
+                      value: <StatusBadge label={selected.isCoworking ? "Sí" : "No"} />,
+                    },
+                    {
+                      label: "Requiere aprobación",
+                      value: <StatusBadge label={selected.requiresApproval ? "Sí" : "No"} />,
+                    },
+                  ],
+                },
+              ]
+            : []
+        }
+        actions={
+          selected && (
+            <Button
+              size="small"
+              variant="contained"
+              onClick={() =>
+                formModal.open(
+                  {
+                    name: selected.name,
+                    type: selected.type,
+                    capacity: selected.capacity,
+                    description: selected.description ?? "",
+                    hasProjector: selected.hasProjector,
+                    hasSound: selected.hasSound,
+                    isCoworking: selected.isCoworking,
+                    requiresApproval: selected.requiresApproval,
+                  },
+                  selected,
+                )
+              }
+            >
+              Editar datos
+            </Button>
+          )
+        }
+      />
 
       {formModal.Modal}
       {confirmModal.Modal}

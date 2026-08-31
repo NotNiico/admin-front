@@ -1,5 +1,13 @@
 import api from "./api";
 
+export const MAX_SPACE_IMAGES = 6;
+
+export interface SpaceImageDto {
+  id: number;
+  url: string;
+  sortOrder: number;
+}
+
 export interface SpaceDto {
   id: number;
   name: string;
@@ -12,6 +20,7 @@ export interface SpaceDto {
   requiresApproval: boolean;
   isActive: boolean;
   createdAt: string;
+  images: SpaceImageDto[];
 }
 
 export interface SpaceBody {
@@ -38,3 +47,14 @@ export const updateSpace = (
 
 export const deleteSpace = (id: number) =>
   api.delete(`/spaces/${id}`);
+
+export const uploadSpaceImage = (spaceId: number, file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return api
+    .post<SpaceImageDto>(`/spaces/${spaceId}/images`, form)
+    .then((r) => r.data);
+};
+
+export const deleteSpaceImage = (spaceId: number, imageId: number) =>
+  api.delete(`/spaces/${spaceId}/images/${imageId}`);
