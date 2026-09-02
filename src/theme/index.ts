@@ -1,124 +1,288 @@
 import { createTheme, alpha } from "@mui/material/styles";
+import type { Theme, TypographyVariantsOptions } from "@mui/material/styles";
+import type { BrandPalette } from "./augmentations";
+import {
+  amber,
+  blue,
+  common,
+  gradients,
+  green,
+  indigo,
+  navy,
+  red,
+  shadows,
+  slate,
+  teal,
+  violet,
+} from "./primitives";
 
+/**
+ * @deprecated Use `theme.palette`. 
+ */
 export const BRAND = {
-  primary: "#359492", // links, elementos interactivos
-  primaryDark: "#357D99", // sidebar accent
-  secondary: "#35629E", // sidebar fondo
-  accent: "#3643A3", // elementos secundarios
-  cta: "#4A36A8", // botones primarios / CTA
+  primary: teal[500],
+  primaryDark: blue[400],
+  secondary: blue[600],
+  accent: indigo[500],
+  cta: violet[500],
 };
+
+const brand: BrandPalette = {
+  institutional: blue[600],
+  accent: indigo[500],
+  gradient: gradients.brandVertical,
+  gradientHover: gradients.brandVerticalHover,
+  logoGradient: gradients.logo,
+  logoShadow: shadows.logo,
+};
+
+function surfaces(isLight: boolean) {
+  return isLight
+    ? {
+        bgDefault: slate[150],
+        bgPaper: common.white,
+        textPrimary: slate[900],
+        textSecondary: slate[600],
+        textDisabled: slate[400],
+        divider: slate[200],
+        border: slate[300],
+        tableHeadBg: slate[50],
+        tableHeadText: slate[500],
+        tableCellBorder: slate[100],
+        rowHover: 0.04,
+      }
+    : {
+        bgDefault: navy[900],
+        bgPaper: navy[800],
+        textPrimary: navy[50],
+        textSecondary: navy[300],
+        textDisabled: navy[500],
+        divider: navy[700],
+        border: navy[600],
+        tableHeadBg: navy[900],
+        tableHeadText: navy[300],
+        tableCellBorder: navy[750],
+        rowHover: 0.07,
+      };
+}
+
+const typography: TypographyVariantsOptions = {
+  fontFamily:
+    '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  h1: { fontSize: 32, lineHeight: "38px", fontWeight: 700, letterSpacing: -1 },
+  h2: { fontSize: 24, lineHeight: "30px", fontWeight: 700 },
+  h3: { fontSize: 20, lineHeight: "26px", fontWeight: 600 },
+  h4: { fontSize: 18, lineHeight: "24px", fontWeight: 600 },
+  h5: { fontSize: 16, lineHeight: "22px", fontWeight: 600 },
+  h6: { fontSize: 14, lineHeight: "20px", fontWeight: 600 },
+  subtitle1: { fontSize: 16, lineHeight: "24px", fontWeight: 400 },
+  subtitle2: { fontSize: 14, lineHeight: "20px", fontWeight: 500 },
+  body1: { fontSize: 14, lineHeight: "22px" },
+  body2: { fontSize: 13, lineHeight: "21px" },
+  caption: { fontSize: 12, lineHeight: "18px" },
+  button: { fontSize: 13, fontWeight: 600, textTransform: "none" },
+  overline: {
+    fontSize: 11,
+    lineHeight: "16px",
+    fontWeight: 600,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+
+  pageTitle: { fontSize: 22, lineHeight: "28px", fontWeight: 700 },
+  sectionLabel: {
+    fontSize: 11,
+    lineHeight: "15px",
+    fontWeight: 700,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  metaText: { fontSize: 12, lineHeight: "18px" },
+};
+
+const VARIANT_MAPPING = {
+  h1: "h1",
+  h2: "h2",
+  h3: "h3",
+  h4: "h4",
+  h5: "h5",
+  h6: "h6",
+  subtitle1: "h6",
+  subtitle2: "h6",
+  body1: "p",
+  body2: "p",
+  inherit: "p",
+  pageTitle: "h1",
+  sectionLabel: "h3",
+  metaText: "span",
+} as const;
+
+const SOFT_COLORS = [
+  "primary",
+  "secondary",
+  "success",
+  "error",
+  "warning",
+  "info",
+] as const;
+
+const softButtonVariants = SOFT_COLORS.map((color) => ({
+  props: { variant: "soft" as const, color },
+  style: ({ theme }: { theme: Theme }) => ({
+    backgroundColor: alpha(theme.palette[color].main, 0.12),
+    color: theme.palette[color].main,
+    border: `1px solid ${alpha(theme.palette[color].main, 0.22)}`,
+    boxShadow: "none",
+    "&:hover": {
+      backgroundColor: alpha(theme.palette[color].main, 0.2),
+      borderColor: alpha(theme.palette[color].main, 0.35),
+      boxShadow: "none",
+    },
+    "&.Mui-disabled": {
+      backgroundColor: alpha(theme.palette[color].main, 0.06),
+      color: alpha(theme.palette[color].main, 0.4),
+      borderColor: alpha(theme.palette[color].main, 0.12),
+    },
+  }),
+}));
 
 export function buildTheme(mode: "light" | "dark") {
   const isLight = mode === "light";
+  const s = surfaces(isLight);
 
   return createTheme({
     palette: {
       mode,
       primary: {
-        main: BRAND.cta,
-        light: "#6B5BCC",
-        dark: "#372989",
-        contrastText: "#fff",
+        main: violet[500],
+        light: violet[400],
+        dark: violet[600],
+        contrastText: common.white,
       },
       secondary: {
-        main: BRAND.primary,
-        light: "#5BB8B6",
-        dark: "#25706E",
-        contrastText: "#fff",
+        main: teal[500],
+        light: teal[300],
+        dark: teal[700],
+        contrastText: common.white,
       },
-      background: {
-        default: isLight ? "#F0F4F8" : "#0D1B2A",
-        paper: isLight ? "#FFFFFF" : "#122032",
-      },
+      background: { default: s.bgDefault, paper: s.bgPaper },
       text: {
-        primary: isLight ? "#0F172A" : "#E2EAF4",
-        secondary: isLight ? "#475569" : "#8BA7C0",
-        disabled: isLight ? "#94A3B8" : "#4A6580",
+        primary: s.textPrimary,
+        secondary: s.textSecondary,
+        disabled: s.textDisabled,
       },
-      divider: isLight ? "#E2E8F0" : "#1E3347",
-      error: { main: "#E53E3E" },
-      warning: { main: "#D97706" },
-      success: { main: "#16A34A" },
-      info: { main: BRAND.primaryDark },
+      divider: s.divider,
+      error: { main: red[500] },
+      warning: { main: amber[500] },
+      success: { main: green[500] },
+      info: { main: blue[400] },
+      brand,
     },
 
-    typography: {
-      fontFamily:
-        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      h1: {
-        fontSize: "2rem",
-        fontWeight: 700,
-        lineHeight: 1.2,
-        letterSpacing: "-0.02em",
-      },
-      h2: {
-        fontSize: "1.5rem",
-        fontWeight: 700,
-        lineHeight: 1.25,
-        letterSpacing: "-0.01em",
-      },
-      h3: { fontSize: "1.25rem", fontWeight: 600, lineHeight: 1.3 },
-      h4: { fontSize: "1.125rem", fontWeight: 600, lineHeight: 1.35 },
-      h5: { fontSize: "1rem", fontWeight: 600, lineHeight: 1.4 },
-      h6: { fontSize: "0.875rem", fontWeight: 600, lineHeight: 1.4 },
-      body1: { fontSize: "0.875rem", lineHeight: 1.6 },
-      body2: { fontSize: "0.8125rem", lineHeight: 1.6 },
-      caption: {
-        fontSize: "0.75rem",
-        lineHeight: 1.5,
-        letterSpacing: "0.01em",
-      },
-      button: {
-        fontSize: "0.8125rem",
-        fontWeight: 600,
-        textTransform: "none",
-        letterSpacing: "0.01em",
-      },
-      overline: {
-        fontSize: "0.6875rem",
-        fontWeight: 600,
-        letterSpacing: "0.08em",
-        textTransform: "uppercase",
-      },
-    },
+    typography,
 
     shape: { borderRadius: 8 },
     spacing: 8,
 
-    // repensar: quizas no se usen las cards, hay que repensar el summary del dashboard
     shadows: [
       "none",
-      "0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04)", // 1 - card default
-      "0 4px 6px rgba(15,23,42,0.07), 0 2px 4px rgba(15,23,42,0.05)", // 2 - card hover
-      "0 10px 15px rgba(15,23,42,0.08), 0 4px 6px rgba(15,23,42,0.05)", // 3 - elevated
-      "0 20px 25px rgba(15,23,42,0.1), 0 10px 10px rgba(15,23,42,0.04)", // 4 - modal
+      shadows.card,
+      shadows.cardHover,
+      shadows.elevated,
+      shadows.modal,
       ...Array(20).fill("none"),
-    ] as import("@mui/material/styles").Theme["shadows"],
+    ] as Theme["shadows"],
 
     components: {
+      MuiTypography: {
+        defaultProps: { variantMapping: VARIANT_MAPPING },
+        variants: [
+          {
+            props: { variant: "sectionLabel" },
+            style: ({ theme }) => ({ color: theme.palette.text.secondary }),
+          },
+          {
+            props: { variant: "metaText" },
+            style: ({ theme }) => ({ color: theme.palette.text.secondary }),
+          },
+        ],
+      },
+
       MuiButton: {
+        defaultProps: { size: "small" },
         styleOverrides: {
           root: {
             borderRadius: 6,
             padding: "7px 16px",
             fontWeight: 600,
-            fontSize: "0.8125rem",
+            fontSize: 13,
             transition: "all 150ms ease",
             "&:hover": { transform: "translateY(-1px)" },
             "&:active": { transform: "translateY(0)" },
           },
           contained: {
-            boxShadow: "0 1px 3px rgba(15,23,42,0.15)",
-            "&:hover": { boxShadow: "0 4px 12px rgba(74,54,168,0.35)" },
+            boxShadow: shadows.button,
+            "&:hover": { boxShadow: shadows.buttonHover },
           },
           outlined: {
-            borderColor: isLight ? "#CBD5E1" : "#2A4560",
+            borderColor: s.border,
             "&:hover": {
-              borderColor: BRAND.cta,
-              background: alpha(BRAND.cta, 0.04),
+              borderColor: violet[500],
+              background: alpha(violet[500], 0.04),
             },
           },
         },
+        variants: [
+          {
+            props: { variant: "danger" },
+            style: {
+              color: red[500],
+              backgroundColor: "transparent",
+              border: `1px solid ${alpha(red[500], 0.5)}`,
+              "&:hover": {
+                borderColor: red[500],
+                backgroundColor: alpha(red[500], 0.08),
+              },
+              "&.Mui-disabled": {
+                color: alpha(red[500], 0.4),
+                borderColor: alpha(red[500], 0.2),
+              },
+            },
+          },
+          {
+            props: { variant: "gradient" },
+            style: {
+              background: gradients.brandVertical,
+              color: common.white,
+              border: "none",
+              boxShadow: shadows.button,
+              "&:hover": {
+                background: gradients.brandVerticalHover,
+                boxShadow: shadows.buttonHover,
+              },
+              "&.Mui-disabled": {
+                background: alpha(indigo[700], 0.4),
+                color: alpha(common.white, 0.6),
+              },
+            },
+          },
+          ...softButtonVariants,
+        ],
+      },
+
+      MuiIconButton: {
+        variants: [
+          {
+            props: { variant: "soft" },
+            style: ({ theme }) => ({
+              color: theme.palette.text.secondary,
+              backgroundColor: theme.palette.action.hover,
+              borderRadius: 16,
+              transition: "background-color 200ms ease",
+              "&:hover": { backgroundColor: theme.palette.action.selected },
+            }),
+          },
+        ],
       },
 
       MuiChip: {
@@ -126,7 +290,7 @@ export function buildTheme(mode: "light" | "dark") {
           root: {
             borderRadius: 5,
             fontWeight: 500,
-            fontSize: "0.75rem",
+            fontSize: 12,
             height: 22,
           },
         },
@@ -136,31 +300,33 @@ export function buildTheme(mode: "light" | "dark") {
         styleOverrides: {
           root: {
             backgroundImage: "none",
-            border: `1px solid ${isLight ? "#E2E8F0" : "#1E3347"}`,
-            boxShadow:
-              "0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04)",
+            border: `1px solid ${s.divider}`,
+            boxShadow: shadows.card,
             transition: "box-shadow 200ms ease, transform 200ms ease",
           },
           elevation1: {
-            "&:hover": {
-              boxShadow:
-                "0 4px 6px rgba(15,23,42,0.07), 0 2px 4px rgba(15,23,42,0.05)",
-            },
+            "&:hover": { boxShadow: shadows.cardHover },
           },
         },
+        variants: [
+          {
+            props: { variant: "flat" },
+            style: { border: "none", boxShadow: "none" },
+          },
+        ],
       },
 
       MuiTableHead: {
         styleOverrides: {
           root: {
             "& .MuiTableCell-head": {
-              backgroundColor: isLight ? "#F8FAFC" : "#0D1B2A",
-              color: isLight ? "#64748B" : "#8BA7C0",
+              backgroundColor: s.tableHeadBg,
+              color: s.tableHeadText,
               fontWeight: 600,
-              fontSize: "0.75rem",
-              letterSpacing: "0.05em",
+              fontSize: 12,
+              letterSpacing: 1,
               textTransform: "uppercase",
-              borderBottom: `1px solid ${isLight ? "#E2E8F0" : "#1E3347"}`,
+              borderBottom: `1px solid ${s.divider}`,
             },
           },
         },
@@ -169,19 +335,15 @@ export function buildTheme(mode: "light" | "dark") {
         styleOverrides: {
           root: {
             transition: "background 150ms ease",
-            "&:hover": {
-              backgroundColor: isLight
-                ? alpha(BRAND.primary, 0.04)
-                : alpha(BRAND.primary, 0.07),
-            },
+            "&:hover": { backgroundColor: alpha(teal[500], s.rowHover) },
           },
         },
       },
       MuiTableCell: {
         styleOverrides: {
           root: {
-            borderBottom: `1px solid ${isLight ? "#F1F5F9" : "#1A2F42"}`,
-            fontSize: "0.8125rem",
+            borderBottom: `1px solid ${s.tableCellBorder}`,
+            fontSize: 13,
             padding: "10px 14px",
           },
         },
@@ -191,15 +353,13 @@ export function buildTheme(mode: "light" | "dark") {
         styleOverrides: {
           root: {
             borderRadius: 7,
-            fontSize: "0.8125rem",
-            "& .MuiOutlinedInput-notchedOutline": {
-              borderColor: isLight ? "#CBD5E1" : "#2A4560",
-            },
+            fontSize: 13,
+            "& .MuiOutlinedInput-notchedOutline": { borderColor: s.border },
             "&:hover .MuiOutlinedInput-notchedOutline": {
-              borderColor: BRAND.primary,
+              borderColor: teal[500],
             },
             "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-              borderColor: BRAND.cta,
+              borderColor: violet[500],
             },
           },
         },
@@ -207,32 +367,56 @@ export function buildTheme(mode: "light" | "dark") {
 
       MuiSelect: {
         styleOverrides: {
-          select: { fontSize: "0.8125rem", padding: "7px 14px" },
+          select: { fontSize: 13, padding: "7px 14px" },
         },
       },
 
       MuiAppBar: {
-        styleOverrides: {
-          root: { backgroundImage: "none" },
-        },
+        styleOverrides: { root: { backgroundImage: "none" } },
       },
 
       MuiAlert: {
-        styleOverrides: {
-          root: { borderRadius: 8, fontSize: "0.8125rem" },
-        },
+        styleOverrides: { root: { borderRadius: 8, fontSize: 13 } },
       },
 
       MuiDivider: {
-        styleOverrides: {
-          root: { borderColor: isLight ? "#E2E8F0" : "#1E3347" },
-        },
+        styleOverrides: { root: { borderColor: s.divider } },
+        variants: [
+          {
+            props: { variant: "onDark" },
+            style: { borderColor: alpha(common.white, 0.1) },
+          },
+        ],
       },
 
       MuiListItemButton: {
-        styleOverrides: {
-          root: { borderRadius: 7, transition: "all 150ms ease" },
-        },
+        styleOverrides: { root: { borderRadius: 7, transition: "all 150ms ease" } },
+        variants: [
+          {
+            props: { variant: "sidebar" },
+            style: {
+              borderRadius: 12,
+              marginBottom: 4,
+              padding: "12px 24px",
+              fontSize: 16,
+              borderLeft: "2px solid transparent",
+              color: alpha(common.white, 0.58),
+              "& .MuiSvgIcon-root": {
+                fontSize: 18,
+                color: alpha(common.white, 0.45),
+              },
+              "&:hover": { backgroundColor: alpha(common.white, 0.06) },
+              "&.Mui-selected": {
+                backgroundColor: alpha(common.white, 0.12),
+                borderLeftColor: violet[500],
+                color: common.white,
+                fontWeight: 600,
+                "& .MuiSvgIcon-root": { color: blue[200] },
+                "&:hover": { backgroundColor: alpha(common.white, 0.12) },
+              },
+            },
+          },
+        ],
       },
     },
   });
