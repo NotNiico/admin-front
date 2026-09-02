@@ -19,7 +19,7 @@ import Sidebar from "./Sidebar";
 import BrandLogo from "./BrandLogo";
 import { useThemeMode } from "../theme/themeMode";
 
-const SIDEBAR_WIDTH = 350;
+const SIDEBAR_WIDTH = 260;
 const MOBILE_APPBAR_HEIGHT = 56;
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

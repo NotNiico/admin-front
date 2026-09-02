@@ -145,14 +145,14 @@ export default function Sidebar() {
 
       <Box sx={{ px: 2, pb: 2.5 }}>
         <Divider variant="onDark" sx={{ mb: 2 }} />
-        <ListItemButton variant="sidebar" onClick={handleLogout}>
+        <ListItemButton variant="sidebar" onClick={handleLogout} sx={{ py: 2 }}>
           <Avatar
             sx={(theme) => ({
-              width: 32,
-              height: 32,
+              width: 40,
+              height: 40,
               mr: 1.5,
               background: theme.palette.brand.logoGradient,
-              fontSize: "13px",
+              fontSize: "16px",
               fontWeight: 700,
               flexShrink: 0,
             })}
@@ -161,7 +161,8 @@ export default function Sidebar() {
           </Avatar>
           <Box component="span" sx={{ minWidth: 0 }}>
             <Typography
-              variant="metaText"
+              variant="body1"
+              component="span"
               noWrap
               sx={{ color: "inherit", fontWeight: 600, display: "block" }}
             >
