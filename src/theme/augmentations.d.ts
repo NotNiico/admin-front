@@ -78,7 +78,7 @@ declare module "@mui/material/Paper" {
 declare module "@mui/material/IconButton" {
   interface IconButtonOwnProps {
     /** `soft`: `action.hover` background and large radius (drawer close, theme toggle). */
-    variant?: "soft";
+    variant?: "soft" | "overlay";
   }
 }
 

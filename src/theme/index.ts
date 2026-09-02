@@ -302,6 +302,16 @@ export function buildTheme(mode: "light" | "dark") {
               "&:hover": { backgroundColor: theme.palette.action.selected },
             }),
           },
+          {
+            props: { variant: "overlay" },
+            style: ({ theme }) => ({
+              backgroundColor: alpha(theme.palette.common.black, 0.6),
+              color: theme.palette.common.white,
+              "&:hover": {
+                backgroundColor: alpha(theme.palette.error.main, 0.9),
+              },
+            }),
+          },
         ],
       },
 
