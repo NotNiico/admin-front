@@ -397,6 +397,14 @@ export function buildTheme(mode: "light" | "dark") {
         styleOverrides: { root: { backgroundImage: "none" } },
       },
 
+      MuiDialogTitle: {
+        styleOverrides: { root: { fontSize: 15, fontWeight: 600 } },
+      },
+
+      MuiDialogActions: {
+        styleOverrides: { root: { padding: "8px 24px 16px" } },
+      },
+
       MuiAlert: {
         styleOverrides: { root: { borderRadius: 8, fontSize: 13 } },
       },

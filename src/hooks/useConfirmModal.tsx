@@ -1,16 +1,14 @@
 import { useState } from "react";
 import {
   Button,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   TextField,
-  Typography
+  Typography,
 } from "@mui/material";
 
-/** Campo de texto opcional dentro del diálogo (ej: comentario de una aprobación). */
 export type ConfirmInputConfig = {
   label: string;
   placeholder?: string;
@@ -25,7 +23,6 @@ export type ConfirmConfig = {
   confirmLabel?: string;
   confirmColor?: "error" | "warning" | "primary";
   input?: ConfirmInputConfig;
-  /** Recibe el texto ingresado cuando el diálogo define `input`. */
   onConfirm: (inputValue?: string) => Promise<void>;
   successMessage?: string;
   errorMessage?: string;
@@ -69,11 +66,9 @@ export function useConfirmModal(
 
   const Modal = (
     <Dialog open={isOpen} onClose={close} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ fontSize: 15, fontWeight: 600 }}>
-        {config?.title}
-      </DialogTitle>
+      <DialogTitle>{config?.title}</DialogTitle>
       <DialogContent>
-        <Typography sx={{ fontSize: 13, color: "#4B5563" }}>
+        <Typography variant="body2" color="text.secondary">
           {config?.description}
         </Typography>
         {config?.input && (
@@ -92,17 +87,15 @@ export function useConfirmModal(
           />
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button size="small" onClick={close} disabled={loading}>
+      <DialogActions>
+        <Button onClick={close} disabled={loading}>
           Cancelar
         </Button>
         <Button
-          size="small"
           variant="contained"
           color={config?.confirmColor ?? "error"}
-          disabled={loading}
+          loading={loading}
           onClick={handleConfirm}
-          startIcon={loading ? <CircularProgress size={14} /> : null}
         >
           {config?.confirmLabel ?? "Confirmar"}
         </Button>

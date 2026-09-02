@@ -25,14 +25,14 @@ interface DetailDrawerProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
-  /** Chip de estado junto al título (usa los colores de StatusBadge). */
+  /** Status chip next to the title */
   statusLabel?: string;
-  /** Contenido destacado arriba de los datos: imágenes, galería, descripción. */
+  /** Featured content above the data rows: images, gallery, description. */
   media?: ReactNode;
   sections?: DetailSection[];
-  /** Contenido libre debajo de las secciones. */
+  /** Free-form content below the sections. */
   children?: ReactNode;
-  /** Botones del pie (se fijan abajo). */
+  /** Footer buttons, pinned to the bottom. */
   actions?: ReactNode;
   width?: number;
 }
@@ -61,8 +61,6 @@ export default function DetailDrawer({
         paper: {
           sx: {
             width: { xs: "100%", sm: width },
-            bgcolor: "background.paper",
-            backgroundImage: "none",
             display: "flex",
             flexDirection: "column",
           },
@@ -84,18 +82,13 @@ export default function DetailDrawer({
           <Box
             sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}
           >
-            <Typography
-              component="h2"
-              sx={{ fontSize: 17, fontWeight: 700, color: "text.primary" }}
-            >
+            <Typography variant="h5" component="h2">
               {title}
             </Typography>
             {statusLabel && <StatusBadge label={statusLabel} />}
           </Box>
           {subtitle && (
-            <Typography
-              sx={{ fontSize: 12.5, color: "text.secondary", mt: 0.5 }}
-            >
+            <Typography variant="metaText" sx={{ mt: 0.5, display: "block" }}>
               {subtitle}
             </Typography>
           )}
@@ -105,14 +98,9 @@ export default function DetailDrawer({
           <IconButton
             onClick={onClose}
             size="small"
+            variant="soft"
             aria-label="Cerrar panel de detalle"
-            sx={{
-              color: "text.secondary",
-              bgcolor: "action.hover",
-              borderRadius: 2,
-              flexShrink: 0,
-              transition: "background-color 200ms ease",
-            }}
+            sx={{ flexShrink: 0 }}
           >
             <CloseRoundedIcon fontSize="small" />
           </IconButton>
@@ -128,14 +116,8 @@ export default function DetailDrawer({
           <Box key={section.title ?? index} sx={{ mb: 3, "&:last-of-type": { mb: 0 } }}>
             {section.title && (
               <Typography
-                sx={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
-                  color: "text.secondary",
-                  mb: 1.5,
-                }}
+                variant="sectionLabel"
+                sx={{ display: "block", mb: 1.5 }}
               >
                 {section.title}
               </Typography>
@@ -164,28 +146,30 @@ export default function DetailDrawer({
                   }}
                 >
                   <Typography
-                    sx={{ fontSize: 13, color: "text.secondary", flexShrink: 0 }}
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ flexShrink: 0 }}
                   >
                     {row.label}
                   </Typography>
-                  <Box
+                  <Typography
+                    variant="body2"
+                    component="div"
                     sx={{
-                      fontSize: 13,
                       fontWeight: 500,
-                      color: "text.primary",
                       textAlign: "right",
                       minWidth: 0,
                       wordBreak: "break-word",
                     }}
                   >
                     {isEmpty(row.value) ? (
-                      <Typography sx={{ fontSize: 13, color: "text.disabled" }}>
+                      <Typography variant="body2" color="text.disabled">
                         —
                       </Typography>
                     ) : (
                       row.value
                     )}
-                  </Box>
+                  </Typography>
                 </Box>
               ))}
             </Box>

@@ -3,17 +3,17 @@ import {
   Box,
   Button,
   Checkbox,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   MenuItem,
   Select,
   TextField,
-  Typography
+  Typography,
 } from "@mui/material";
 
 type TextFieldDef = {
@@ -180,9 +180,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
 
   const Modal = (
     <Dialog open={isOpen} onClose={close} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ fontSize: 15, fontWeight: 600 }}>
-        {mode === "create" ? createTitle : editTitle}
-      </DialogTitle>
+      <DialogTitle>{mode === "create" ? createTitle : editTitle}</DialogTitle>
       <DialogContent>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
           {fields.map((field) => {
@@ -238,7 +236,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
                     />
                   }
                   label={
-                    <Typography sx={{ fontSize: 13 }}>{field.label}</Typography>
+                    <Typography variant="body2">{field.label}</Typography>
                   }
                 />
               );
@@ -263,13 +261,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
                     ))}
                   </Select>
                   {errors[field.name] && (
-                    <Typography
-                      variant="caption"
-                      color="error"
-                      sx={{ mt: 1, ml: 2 }}
-                    >
-                      {errors[field.name]}
-                    </Typography>
+                    <FormHelperText>{errors[field.name]}</FormHelperText>
                   )}
                 </FormControl>
               );
@@ -278,16 +270,13 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
           })}
         </Box>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button size="small" onClick={close}>
-          Cancelar
-        </Button>
+      <DialogActions>
+        <Button onClick={close}>Cancelar</Button>
         <Button
-          size="small"
           variant="contained"
-          disabled={saving || (mode === "edit" && !hasChanges)}
+          disabled={mode === "edit" && !hasChanges}
+          loading={saving}
           onClick={handleSubmit}
-          startIcon={saving ? <CircularProgress size={14} /> : null}
         >
           {mode === "create" ? "Crear" : "Guardar"}
         </Button>
