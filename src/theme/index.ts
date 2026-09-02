@@ -371,6 +371,14 @@ export function buildTheme(mode: "light" | "dark") {
           },
         },
       },
+      MuiTableBody: {
+        styleOverrides: {
+          root: { "& tr:last-child td": { borderBottom: 0 } },
+        },
+      },
+      MuiTableContainer: {
+        styleOverrides: { root: { overflowX: "auto" } },
+      },
       MuiTableCell: {
         styleOverrides: {
           root: {
