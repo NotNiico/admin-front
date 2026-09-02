@@ -66,7 +66,8 @@ export default function Sidebar() {
     <Box
       sx={(theme) => ({
         width: "100%",
-        minHeight: "100vh",
+        flex: 1,
+        minHeight: 0,
         background: theme.palette.brand.gradient,
         color: "common.white",
         display: "flex",
@@ -98,7 +99,7 @@ export default function Sidebar() {
 
       <Divider variant="onDark" sx={{ mx: 2, mb: 1.5 }} />
 
-      <List sx={{ px: 1.5, flexGrow: 1, py: 0 }}>
+      <List sx={{ px: 1.5, py: 0, flexGrow: 1, minHeight: 0, overflowY: "auto" }}>
         <Typography
           variant="sectionLabel"
           sx={{ color: "inherit", opacity: TEXT_FAINT, display: "block", px: 1.5, pb: 1 }}

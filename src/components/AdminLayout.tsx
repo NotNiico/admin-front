@@ -89,6 +89,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             width: SIDEBAR_WIDTH,
             boxSizing: "border-box",
             border: "none",
+            display: "flex",
+            flexDirection: "column",
           },
         }}
       >
@@ -127,6 +129,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             width: { md: `${SIDEBAR_WIDTH}px !important` },
             maxWidth: { md: `${SIDEBAR_WIDTH}px !important` },
             flexBasis: { md: `${SIDEBAR_WIDTH}px !important` },
+            position: "sticky",
+            top: 0,
+            alignSelf: "flex-start",
+            height: "100vh",
           }}
         >
           <Sidebar />
