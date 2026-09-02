@@ -38,7 +38,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         sx={{
           display: { xs: "flex", md: "none" },
           background: theme.palette.brand.gradientHorizontal,
-          zIndex: theme.zIndex.drawer + 1,
           height: MOBILE_APPBAR_HEIGHT,
         }}
       >
