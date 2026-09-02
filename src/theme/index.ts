@@ -74,7 +74,7 @@ const typography: TypographyVariantsOptions = {
   h2: { fontSize: 24, lineHeight: "30px", fontWeight: 700 },
   h3: { fontSize: 20, lineHeight: "26px", fontWeight: 600 },
   h4: { fontSize: 18, lineHeight: "24px", fontWeight: 600 },
-  h5: { fontSize: 16, lineHeight: "22px", fontWeight: 600 },
+  h5: { fontSize: 16, lineHeight: "22px", fontWeight: 700 },
   h6: { fontSize: 14, lineHeight: "20px", fontWeight: 600 },
   subtitle1: { fontSize: 16, lineHeight: "24px", fontWeight: 400 },
   subtitle2: { fontSize: 14, lineHeight: "20px", fontWeight: 500 },
@@ -126,6 +126,25 @@ const SOFT_COLORS = [
   "warning",
   "info",
 ] as const;
+
+const softChipVariants = [
+  ...SOFT_COLORS.map((color) => ({
+    props: { variant: "soft" as const, color },
+    style: ({ theme }: { theme: Theme }) => ({
+      backgroundColor: alpha(theme.palette[color].main, 0.12),
+      color: theme.palette[color].main,
+      border: `1px solid ${alpha(theme.palette[color].main, 0.2)}`,
+    }),
+  })),
+  {
+    props: { variant: "soft" as const, color: "default" as const },
+    style: ({ theme }: { theme: Theme }) => ({
+      backgroundColor: alpha(theme.palette.text.secondary, 0.1),
+      color: theme.palette.text.secondary,
+      border: `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
+    }),
+  },
+];
 
 const softButtonVariants = SOFT_COLORS.map((color) => ({
   props: { variant: "soft" as const, color },
@@ -290,11 +309,13 @@ export function buildTheme(mode: "light" | "dark") {
         styleOverrides: {
           root: {
             borderRadius: 5,
-            fontWeight: 500,
+            fontWeight: 600,
             fontSize: 12,
             height: 22,
+            "& .MuiChip-label": { paddingLeft: 8, paddingRight: 8 },
           },
         },
+        variants: softChipVariants,
       },
 
       MuiPaper: {

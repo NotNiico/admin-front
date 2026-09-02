@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   Box,
-  Grid,
+  Stack,
   Drawer,
   AppBar,
   Toolbar,
@@ -112,23 +112,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <Sidebar />
       </Drawer>
 
-      {/*  Main Grid  */}
-      <Grid
-        container
-        sx={{
-          width: "100%",
-          minHeight: "100vh",
-          flexWrap: { xs: "wrap", md: "nowrap" },
-        }}
-      >
-        <Grid
-          size={{ xs: 12, md: 2 }}
+      <Stack direction="row" sx={{ width: "100%", minHeight: "100vh" }}>
+        <Box
+          component="aside"
           sx={{
             display: { xs: "none", md: "flex" },
+            width: SIDEBAR_WIDTH,
             flexShrink: 0,
-            width: { md: `${SIDEBAR_WIDTH}px !important` },
-            maxWidth: { md: `${SIDEBAR_WIDTH}px !important` },
-            flexBasis: { md: `${SIDEBAR_WIDTH}px !important` },
             position: "sticky",
             top: 0,
             alignSelf: "flex-start",
@@ -136,10 +126,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           }}
         >
           <Sidebar />
-        </Grid>
+        </Box>
 
-        <Grid
-          size={{ xs: 12, md: 10 }}
+        <Box
+          component="main"
           sx={{
             display: "flex",
             flexDirection: "column",
@@ -149,8 +139,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           }}
         >
           {children}
-        </Grid>
-      </Grid>
+        </Box>
+      </Stack>
     </Box>
   );
 }
