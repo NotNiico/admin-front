@@ -69,6 +69,7 @@ export const red = { 400: "#EF4444", 500: "#E53E3E" } as const;
 export const gradients = {
   brandVertical: `linear-gradient(180deg, ${blue[600]} 0%, ${indigo[700]} 100%)`,
   brandVerticalHover: `linear-gradient(180deg, ${indigo[700]} 0%, ${indigo[800]} 100%)`,
+  brandHorizontal: `linear-gradient(90deg, ${blue[600]} 0%, ${indigo[700]} 100%)`,
   logo: `linear-gradient(135deg, ${violet[500]} 0%, ${teal[500]} 100%)`,
 } as const;
 

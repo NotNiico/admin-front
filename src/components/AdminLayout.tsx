@@ -16,6 +16,7 @@ import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
 import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import type { ReactNode } from "react";
 import Sidebar from "./Sidebar";
+import BrandLogo from "./BrandLogo";
 import { useThemeMode } from "../theme/themeMode";
 
 const SIDEBAR_WIDTH = 350;
@@ -31,14 +32,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     <Box
       sx={{ width: "100%", minHeight: "100vh", bgcolor: "background.default" }}
     >
-      {/*  Mobile AppBar  */}
       <AppBar
         position="fixed"
         elevation={0}
         sx={{
           display: { xs: "flex", md: "none" },
-          background: "linear-gradient(90deg, #35629E 0%, #2C3699 100%)",
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
+          background: theme.palette.brand.gradientHorizontal,
           zIndex: theme.zIndex.drawer + 1,
           height: MOBILE_APPBAR_HEIGHT,
         }}
@@ -53,34 +52,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <IconButton
               onClick={() => setDrawerOpen(true)}
-              sx={{ color: "#fff", p: 1 }}
+              sx={{ color: "common.white", p: 1 }}
               aria-label="Abrir menú"
             >
               <MenuRoundedIcon />
             </IconButton>
-            <Box
-              sx={{
-                width: 28,
-                height: 28,
-                borderRadius: 1.5,
-                background: "linear-gradient(135deg, #4A36A8 0%, #359492 100%)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Typography sx={{ color: "#fff", fontWeight: 800, fontSize: 13 }}>
-                O
-              </Typography>
-            </Box>
-            <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: 15 }}>
+            <BrandLogo size={28} />
+            <Typography variant="h5" sx={{ color: "common.white" }}>
               Optimeet
             </Typography>
           </Box>
           <Tooltip title={isLight ? "Modo oscuro" : "Modo claro"}>
             <IconButton
               onClick={toggle}
-              sx={{ color: "rgba(255,255,255,0.75)" }}
+              sx={{ color: "common.white", opacity: 0.75 }}
             >
               {isLight ? (
                 <DarkModeRoundedIcon fontSize="small" />
@@ -112,12 +97,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             display: "flex",
             justifyContent: "flex-end",
             p: 0.5,
-            bgcolor: "#35629E",
+            bgcolor: "brand.institutional",
           }}
         >
           <IconButton
             onClick={() => setDrawerOpen(false)}
-            sx={{ color: "rgba(255,255,255,0.6)" }}
+            sx={{ color: "common.white", opacity: 0.6 }}
           >
             <CloseRoundedIcon fontSize="small" />
           </IconButton>
@@ -147,7 +132,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <Sidebar />
         </Grid>
 
-        {/* Contenido */}
         <Grid
           size={{ xs: 12, md: 10 }}
           sx={{

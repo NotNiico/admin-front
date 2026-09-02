@@ -12,6 +12,8 @@ export interface BrandPalette {
   gradient: string;
   /** Hover state of the brand gradient. */
   gradientHover: string;
+  /** Horizontal brand gradient (mobile app bar). */
+  gradientHorizontal: string;
   /** Diagonal gradient of the logo and brand avatars. */
   logoGradient: string;
   /** Shadow cast by the logo tile. */

@@ -32,6 +32,7 @@ const brand: BrandPalette = {
   accent: indigo[500],
   gradient: gradients.brandVertical,
   gradientHover: gradients.brandVerticalHover,
+  gradientHorizontal: gradients.brandHorizontal,
   logoGradient: gradients.logo,
   logoShadow: shadows.logo,
 };
