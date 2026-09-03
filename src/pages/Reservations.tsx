@@ -3,11 +3,9 @@ import {
   Box,
   Button,
   FormControl,
-  InputAdornment,
   MenuItem,
   Paper,
   Select,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -15,13 +13,13 @@ import {
   TableHead,
   TablePagination,
   TableRow,
-  TextField,
-  Typography
+  Typography,
 } from "@mui/material";
-import SearchIcon from "@mui/icons-material/Search";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import FilterBar from "../components/FilterBar";
+import TableState from "../components/TableState";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
@@ -60,6 +58,16 @@ const CANCELLABLE = ["Pending", "Confirmed"];
 
 const PAGE_SIZE = 10;
 
+const COLUMNS = [
+  "Usuario",
+  "Tipo",
+  "Espacio / Recurso",
+  "Fecha",
+  "Horario",
+  "Estado",
+  "Acciones",
+];
+
 const isResource = (type: string) => type === "Resource";
 
 export default function Reservations() {
@@ -78,8 +86,6 @@ export default function Reservations() {
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
-  // El estado y el tipo los filtra el backend (así el filtro aplica sobre todas
-  // las reservas, no solo sobre la página cargada).
   useEffect(() => {
     let ignore = false;
 
@@ -115,7 +121,6 @@ export default function Reservations() {
     };
   }, [page, filterStatus, filterType, reloadKey, show]);
 
-  // Al cambiar un filtro volvemos a la primera página
   const handleFilterChange = (setter: (v: string) => void) => (value: string) => {
     setter(value);
     setPage(1);
@@ -136,34 +141,11 @@ export default function Reservations() {
         subtitle="Todas las reservas de la organización"
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <Paper
-          elevation={0}
-          sx={{
-            border: "1px solid #E5E7EB",
-            p: 2,
-            mb: 2,
-            display: "flex",
-            flexWrap: { xs: "wrap", sm: "nowrap" },
-            gap: 2,
-            alignItems: "center",
-          }}
+        <FilterBar
+          search={search}
+          onSearchChange={setSearch}
+          placeholder="Buscar en esta página..."
         >
-          <TextField
-            size="small"
-            placeholder="Buscar en esta página..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            sx={{ flex: 1, minWidth: { xs: "100%", sm: 0 } }}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ fontSize: 16, color: "#9CA3AF" }} />
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <Select
               value={filterType}
@@ -186,81 +168,39 @@ export default function Reservations() {
               <MenuItem value="Rejected">Rechazado</MenuItem>
             </Select>
           </FormControl>
-        </Paper>
+        </FilterBar>
 
-        <TableContainer
-          component={Paper}
-          elevation={0}
-          sx={{ border: "1px solid #E5E7EB", overflowX: "auto" }}
-        >
+        <TableContainer component={Paper}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: "#F9FAFB" }}>
-                {[
-                  "Usuario",
-                  "Tipo",
-                  "Espacio / Recurso",
-                  "Fecha",
-                  "Horario",
-                  "Estado",
-                  "Acciones",
-                ].map((col) => (
-                  <TableCell
-                    key={col}
-                    sx={{
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: "#374151",
-                      py: 2,
-                    }}
-                  >
-                    {col}
-                  </TableCell>
+              <TableRow>
+                {COLUMNS.map((col) => (
+                  <TableCell key={col}>{col}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 7 }).map((_, j) => (
-                      <TableCell key={j}>
-                        <Skeleton variant="text" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7}>
-                    <Typography
-                      sx={{
-                        textAlign: "center",
-                        py: 4,
-                        color: "#9CA3AF",
-                        fontSize: 14,
-                      }}
-                    >
-                      No se encontraron reservas
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filtered.map((r) => (
-                  <TableRow key={r.id} sx={{ "&:last-child td": { border: 0 } }}>
-                    <TableCell sx={{ fontSize: 13 }}>{r.userFullName}</TableCell>
+              <TableState
+                loading={loading}
+                isEmpty={filtered.length === 0}
+                columns={COLUMNS.length}
+                emptyMessage="No se encontraron reservas"
+              >
+                {filtered.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>{r.userFullName}</TableCell>
                     <TableCell>
                       <StatusBadge label={TYPE_LABEL[r.type] ?? r.type} />
                     </TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{r.targetName}</TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>
+                    <TableCell>{r.targetName}</TableCell>
+                    <TableCell>
                       {isResource(r.type)
                         ? `${formatDate(r.startTime)} – ${formatDate(r.endTime)}`
                         : formatDate(r.startTime)}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>
+                    <TableCell>
                       {isResource(r.type) ? (
-                        <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
+                        <Typography variant="body2" color="text.disabled">
                           —
                         </Typography>
                       ) : (
@@ -273,9 +213,7 @@ export default function Reservations() {
                     <TableCell>
                       {CANCELLABLE.includes(r.status) ? (
                         <Button
-                          size="small"
-                          variant="outlined"
-                          color="error"
+                          variant="danger"
                           onClick={() =>
                             confirmModal.open({
                               title: "Cancelar reserva",
@@ -289,19 +227,18 @@ export default function Reservations() {
                               errorMessage: "Error al cancelar la reserva",
                             })
                           }
-                          sx={{ fontSize: 12, py: 1 }}
                         >
                           Cancelar
                         </Button>
                       ) : (
-                        <Typography sx={{ fontSize: 13, color: "#9CA3AF" }}>
+                        <Typography variant="body2" color="text.disabled">
                           —
                         </Typography>
                       )}
                     </TableCell>
                   </TableRow>
-                ))
-              )}
+                ))}
+              </TableState>
             </TableBody>
           </Table>
           <TablePagination
