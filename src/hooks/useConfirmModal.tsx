@@ -17,6 +17,13 @@ export type ConfirmInputConfig = {
   rows?: number;
 };
 
+export type ConfirmSecondaryAction = {
+  label: string;
+  onAction: (inputValue?: string) => Promise<void>;
+  successMessage?: string;
+  errorMessage?: string;
+};
+
 export type ConfirmConfig = {
   title: string;
   description: string;
@@ -26,6 +33,7 @@ export type ConfirmConfig = {
   onConfirm: (inputValue?: string) => Promise<void>;
   successMessage?: string;
   errorMessage?: string;
+  secondaryAction?: ConfirmSecondaryAction;
 };
 
 export function useConfirmModal(
@@ -47,21 +55,32 @@ export function useConfirmModal(
     setLoading(false);
   };
 
-  const handleConfirm = async () => {
-    if (!config) return;
+  const run = async (
+    action: (inputValue?: string) => Promise<void>,
+    successMessage: string | undefined,
+    errorMessage: string | undefined,
+  ) => {
     setLoading(true);
     try {
       const trimmed = inputValue.trim();
-      await config.onConfirm(trimmed === "" ? undefined : trimmed);
-      onFeedback?.(config.successMessage ?? "Acción completada", "success");
+      await action(trimmed === "" ? undefined : trimmed);
+      onFeedback?.(successMessage ?? "Acción completada", "success");
       close();
     } catch {
-      onFeedback?.(
-        config.errorMessage ?? "Error al ejecutar la acción",
-        "error",
-      );
+      onFeedback?.(errorMessage ?? "Error al ejecutar la acción", "error");
       setLoading(false);
     }
+  };
+
+  const handleConfirm = () => {
+    if (!config) return;
+    run(config.onConfirm, config.successMessage, config.errorMessage);
+  };
+
+  const handleSecondary = () => {
+    const secondary = config?.secondaryAction;
+    if (!secondary) return;
+    run(secondary.onAction, secondary.successMessage, secondary.errorMessage);
   };
 
   const Modal = (
@@ -91,6 +110,11 @@ export function useConfirmModal(
         <Button onClick={close} disabled={loading}>
           Cancelar
         </Button>
+        {config?.secondaryAction && (
+          <Button variant="danger" disabled={loading} onClick={handleSecondary}>
+            {config.secondaryAction.label}
+          </Button>
+        )}
         <Button
           variant="contained"
           color={config?.confirmColor ?? "error"}

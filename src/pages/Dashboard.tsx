@@ -1,118 +1,50 @@
-import { useEffect, useState } from "react";
-import {
-  Box,
-  Grid,
-  Paper,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-  alpha,
-  useTheme,
-} from "@mui/material";
-import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
-import HourglassEmptyRoundedIcon from "@mui/icons-material/HourglassEmptyRounded";
-import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
-import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
-import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
+import { Box, Button, Skeleton, Typography } from "@mui/material";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
-import StatusBadge from "../components/Badge";
-import TableState from "../components/TableState";
+import DayTimeline from "../components/DayTimeline";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { useConfirmModal } from "../hooks/useConfirmModal";
+import { approveApproval, rejectApproval } from "../services/approvalEndpoints";
 import { getDashboard, type DashboardDto } from "../services/dashboardEndpoints";
 
-const TYPE_LABEL: Record<string, string> = { Space: "Espacio", Resource: "Recurso" };
-const STATUS_LABEL: Record<string, string> = {
-  Pending: "Pendiente",
-  Confirmed: "Confirmado",
-  Cancelled: "Cancelado",
-  Rejected: "Rechazado",
-};
-
-const COLUMNS = ["Tipo", "Espacio / Recurso", "Usuario", "Horario", "Estado"];
-
-const formatTime = (iso: string) => {
-  const d = new Date(iso);
-  const h = String(d.getHours()).padStart(2, "0");
-  const m = String(d.getMinutes()).padStart(2, "0");
-  return `${h}:${m}`;
-};
-
-const todayDate = new Date();
-const todayLabel = `${String(todayDate.getDate()).padStart(2, "0")}/${String(todayDate.getMonth() + 1).padStart(2, "0")}/${todayDate.getFullYear()}`;
-
-type StatColor = "primary" | "secondary" | "success" | "warning" | "error" | "info";
-
-interface Stat {
-  label: string;
-  value: string;
-  sub: string;
-  Icon: typeof TrendingUpRoundedIcon;
-  color: StatColor;
-}
-
-function StatCard({ label, value, sub, Icon, color }: Stat) {
-  const theme = useTheme();
-  const tint = theme.palette[color].main;
-
+function Num({ color, children }: { color?: string; children: ReactNode }) {
   return (
-    <Paper
-      elevation={1}
-      sx={{
-        p: 3,
-        height: "100%",
-        cursor: "default",
-        transition: "all 200ms ease",
-        "&:hover": {
-          transform: "translateY(-2px)",
-          boxShadow: `0 8px 24px ${alpha(tint, 0.18)}`,
-          borderColor: alpha(tint, 0.3),
-        },
-      }}
-    >
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          mb: 2,
-        }}
-      >
-        <Typography variant="sectionLabel">{label}</Typography>
-        <Box
-          sx={{
-            width: 34,
-            height: 34,
-            borderRadius: 2,
-            bgcolor: alpha(tint, theme.palette.mode === "light" ? 0.1 : 0.15),
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Icon sx={{ fontSize: 18, color: tint }} />
-        </Box>
-      </Box>
-
-      <Typography variant="h1" sx={{ mb: 1 }}>
-        {value}
-      </Typography>
-      <Typography variant="metaText">{sub}</Typography>
-    </Paper>
+    <Box component="strong" sx={{ fontWeight: 700, color: color ?? "text.primary" }}>
+      {children}
+    </Box>
   );
 }
 
+function joinEs(parts: ReactNode[]): ReactNode[] {
+  return parts.flatMap((part, i) => {
+    if (i === 0) return [part];
+    const sep = i === parts.length - 1 ? " y " : ", ";
+    return [sep, part];
+  });
+}
+
+const todayTitle = () => {
+  const label = new Date().toLocaleDateString("es-AR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
+
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [data, setData] = useState<DashboardDto | null>(null);
   const [loading, setLoading] = useState(true);
   const snackbar = useSnackbar();
   const { show } = snackbar;
+  const confirmModal = useConfirmModal(show);
+
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
     let ignore = false;
@@ -132,99 +64,131 @@ export default function Dashboard() {
     return () => {
       ignore = true;
     };
-  }, [show]);
+  }, [reloadKey, show]);
 
-  const confirmedPct = data
-    ? Math.round((data.today.confirmed / (data.today.total || 1)) * 100)
-    : 0;
+  const decideOnBoard = (approvalId: number, user: string, timeLabel: string) =>
+    confirmModal.open({
+      title: "Decidir solicitud",
+      description: `${user} pidió reservar de ${timeLabel}. Aprobala, o rechazala con el botón de abajo.`,
+      confirmLabel: "Aprobar",
+      confirmColor: "primary",
+      input: { label: "Comentario (opcional)", multiline: true, rows: 2, maxLength: 300 },
+      onConfirm: async (comments) => {
+        await approveApproval(approvalId, comments);
+        reload();
+      },
+      successMessage: "Solicitud aprobada",
+      errorMessage: "Error al aprobar la solicitud",
+      secondaryAction: {
+        label: "Rechazar",
+        onAction: async (comments) => {
+          await rejectApproval(approvalId, comments);
+          reload();
+        },
+        successMessage: "Solicitud rechazada",
+        errorMessage: "Error al rechazar la solicitud",
+      },
+    });
 
-  const todayStats: Stat[] = [
-    { label: "Reservas hoy", value: String(data?.today.total ?? "—"), sub: "Total del día", Icon: TrendingUpRoundedIcon, color: "secondary" },
-    { label: "Confirmadas", value: String(data?.today.confirmed ?? "—"), sub: `${confirmedPct}% del total`, Icon: CheckCircleRoundedIcon, color: "success" },
-    { label: "Pendientes", value: String(data?.today.pending ?? "—"), sub: "Requieren acción", Icon: HourglassEmptyRoundedIcon, color: "warning" },
-    { label: "Canceladas", value: String(data?.today.cancelled ?? "—"), sub: "Liberadas", Icon: CancelRoundedIcon, color: "error" },
-  ];
+  const today = data?.today;
+  const pendingApprovals = data?.pendingApprovals ?? 0;
 
-  const orgStats: Stat[] = [
-    { label: "Sin decisión", value: String(data?.pendingApprovals ?? "—"), sub: "Esperando decisión", Icon: HelpOutlineRoundedIcon, color: "primary" },
-    { label: "Usuarios activos", value: String(data?.activeUsers ?? "—"), sub: "En la organización", Icon: PeopleRoundedIcon, color: "info" },
-  ];
+  const fragments: ReactNode[] = [];
+  if (today) {
+    if (today.confirmed > 0)
+      fragments.push(
+        <Fragment key="confirmed">
+          <Num color="success.main">{today.confirmed}</Num>
+          {today.confirmed === 1 ? " confirmada" : " confirmadas"}
+        </Fragment>,
+      );
+    if (today.pending > 0)
+      fragments.push(
+        <Fragment key="pending">
+          <Num color="warning.main">{today.pending}</Num>
+          {today.pending === 1 ? " espera tu decisión" : " esperan tu decisión"}
+        </Fragment>,
+      );
+    if (today.cancelled > 0)
+      fragments.push(
+        <Fragment key="cancelled">
+          <Num>{today.cancelled}</Num>
+          {today.cancelled === 1 ? " se canceló" : " se cancelaron"}
+        </Fragment>,
+      );
+    if (today.rejected > 0)
+      fragments.push(
+        <Fragment key="rejected">
+          <Num>{today.rejected}</Num>
+          {today.rejected === 1 ? " se rechazó" : " se rechazaron"}
+        </Fragment>,
+      );
+  }
 
-  const renderStats = (stats: Stat[], columns: number) => (
-    <Grid container spacing={2}>
-      {stats.map((stat) => (
-        <Grid key={stat.label} size={{ xs: 12, sm: 6, md: 12 / columns }}>
-          {loading ? (
-            <Skeleton variant="rounded" height={120} />
-          ) : (
-            <StatCard {...stat} />
-          )}
-        </Grid>
-      ))}
-    </Grid>
-  );
+  const nothingStands = !!today && today.total > 0 && today.confirmed + today.pending === 0;
 
   return (
     <AdminLayout>
-      <PageHeader title="Dashboard" subtitle={`Resumen del día · ${todayLabel}`} />
+      <PageHeader title="Dashboard" />
 
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <Box sx={{ mb: 2 }}>{renderStats(todayStats, 4)}</Box>
-        <Box sx={{ mb: 4 }}>{renderStats(orgStats, 2)}</Box>
+        <Box sx={{ mb: 4, maxWidth: 720 }}>
+          <Typography variant="h2" sx={{ mb: 1 }}>
+            {todayTitle()}
+          </Typography>
 
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            mb: 2,
-          }}
-        >
-          <Typography variant="h6">Próximas Reservas</Typography>
-          {!loading && (
-            <Typography variant="metaText">
-              Hoy · {data?.upcomingReservations.length ?? 0} reservas
-            </Typography>
+          {loading || !today ? (
+            <>
+              <Skeleton variant="text" width={420} />
+              <Skeleton variant="text" width={280} />
+            </>
+          ) : (
+            <>
+              <Typography sx={{ mb: 0.5 }}>
+                {today.total === 0 ? (
+                  "La agenda de hoy está vacía."
+                ) : nothingStands ? (
+                  <>La agenda de hoy quedó sin reservas en pie: {joinEs(fragments)}.</>
+                ) : (
+                  <>
+                    La agenda de hoy tiene <Num>{today.total}</Num>
+                    {today.total === 1 ? " reserva" : " reservas"}
+                    {fragments.length > 0 && <>: {joinEs(fragments)}</>}.
+                  </>
+                )}
+              </Typography>
+              <Typography variant="metaText" sx={{ display: "block" }}>
+                {data.activeUsers === 1
+                  ? "1 persona está activa en la organización."
+                  : `${data.activeUsers} personas están activas en la organización.`}
+              </Typography>
+
+              {pendingApprovals > 0 && (
+                <Button
+                  variant="soft"
+                  color="warning"
+                  onClick={() => navigate("/aprobaciones")}
+                  sx={{ mt: 2 }}
+                >
+                  Revisar {pendingApprovals}{" "}
+                  {pendingApprovals === 1 ? "solicitud pendiente" : "solicitudes pendientes"}
+                </Button>
+              )}
+            </>
           )}
         </Box>
 
-        <TableContainer component={Paper} elevation={1}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                {COLUMNS.map((col) => (
-                  <TableCell key={col}>{col}</TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              <TableState
-                loading={loading}
-                isEmpty={(data?.upcomingReservations.length ?? 0) === 0}
-                columns={COLUMNS.length}
-                emptyMessage="No hay reservas próximas"
-              >
-                {data?.upcomingReservations.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <StatusBadge label={TYPE_LABEL[r.type] ?? r.type} />
-                    </TableCell>
-                    <TableCell>{r.targetName}</TableCell>
-                    <TableCell>{r.userFullName}</TableCell>
-                    <TableCell sx={{ fontFamily: "monospace" }}>
-                      {formatTime(r.startTime)} – {formatTime(r.endTime)}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge label={STATUS_LABEL[r.status] ?? r.status} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableState>
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <DayTimeline
+          reservations={data?.todayReservations ?? []}
+          spaces={data?.spaces ?? []}
+          loading={loading}
+          todayScheduled={(today?.confirmed ?? 0) + (today?.pending ?? 0)}
+          nextReservationStart={data?.nextReservationStart ?? null}
+          onDecide={decideOnBoard}
+        />
       </Box>
 
+      {confirmModal.Modal}
       {snackbar.Snackbar}
     </AdminLayout>
   );

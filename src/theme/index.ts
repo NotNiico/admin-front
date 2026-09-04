@@ -228,8 +228,6 @@ export function buildTheme(mode: "light" | "dark") {
             fontWeight: 600,
             fontSize: 13,
             transition: "all 150ms ease",
-            "&:hover": { transform: "translateY(-1px)" },
-            "&:active": { transform: "translateY(0)" },
           },
           contained: {
             boxShadow: shadows.button,
@@ -321,14 +319,13 @@ export function buildTheme(mode: "light" | "dark") {
 
       MuiPaper: {
         styleOverrides: {
+          // No hover reaction: every Paper here is a static surface (filter
+          // bars, tables, the day board), and lifting one on hover suggests it
+          // is clickable when it is not.
           root: {
             backgroundImage: "none",
             border: `1px solid ${s.divider}`,
             boxShadow: shadows.card,
-            transition: "box-shadow 200ms ease, transform 200ms ease",
-          },
-          elevation1: {
-            "&:hover": { boxShadow: shadows.cardHover },
           },
         },
         variants: [

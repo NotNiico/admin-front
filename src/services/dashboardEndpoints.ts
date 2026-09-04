@@ -1,6 +1,6 @@
 import api from "./api";
 
-export interface UpcomingReservation {
+export interface DayReservation {
   id: number;
   type: string;
   targetName: string;
@@ -8,6 +8,12 @@ export interface UpcomingReservation {
   endTime: string;
   status: string;
   userFullName: string;
+  approvalId: number | null;
+}
+
+export interface SpaceRow {
+  id: number;
+  name: string;
 }
 
 export interface DashboardDto {
@@ -16,10 +22,13 @@ export interface DashboardDto {
     confirmed: number;
     pending: number;
     cancelled: number;
+    rejected: number;
   };
   pendingApprovals: number;
   activeUsers: number;
-  upcomingReservations: UpcomingReservation[];
+  todayReservations: DayReservation[];
+  spaces: SpaceRow[];
+  nextReservationStart: string | null;
 }
 
 export const getDashboard = () =>
