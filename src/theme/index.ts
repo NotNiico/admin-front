@@ -99,6 +99,7 @@ const typography: TypographyVariantsOptions = {
     textTransform: "uppercase",
   },
   metaText: { fontSize: 12, lineHeight: "18px" },
+  fieldLabel: { fontSize: 12, lineHeight: "16px", fontWeight: 500 },
 };
 
 const VARIANT_MAPPING = {
@@ -116,6 +117,7 @@ const VARIANT_MAPPING = {
   pageTitle: "h1",
   sectionLabel: "h3",
   metaText: "span",
+  fieldLabel: "span",
 } as const;
 
 const SOFT_COLORS = [
@@ -413,6 +415,11 @@ export function buildTheme(mode: "light" | "dark") {
 
       MuiAppBar: {
         styleOverrides: { root: { backgroundImage: "none" } },
+      },
+
+      MuiLink: {
+        defaultProps: { underline: "hover" },
+        styleOverrides: { root: { fontSize: 14 } },
       },
 
       MuiDialogTitle: {

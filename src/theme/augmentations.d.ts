@@ -35,11 +35,14 @@ declare module "@mui/material/styles" {
     sectionLabel: CSSProperties;
     /** 12 secondary - supporting text, counters, timestamps. */
     metaText: CSSProperties;
+    /** 12/500 - form field label. */
+    fieldLabel: CSSProperties;
   }
   interface TypographyVariantsOptions {
     pageTitle?: CSSProperties;
     sectionLabel?: CSSProperties;
     metaText?: CSSProperties;
+    fieldLabel?: CSSProperties;
   }
 }
 
@@ -48,6 +51,7 @@ declare module "@mui/material/Typography" {
     pageTitle: true;
     sectionLabel: true;
     metaText: true;
+    fieldLabel: true;
   }
 }
 

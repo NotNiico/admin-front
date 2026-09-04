@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, Typography, TextField, Button, Avatar, Alert } from "@mui/material";
-import AMRLoginWeb from "../assets/AMRLoginWeb.webp";
+import { Alert, Button, Typography } from "@mui/material";
+import AuthLayout from "../components/AuthLayout";
+import LabeledField from "../components/LabeledField";
 import { changeMyPassword } from "../services/userEndpoints";
 import { useAuth } from "../context/auth";
 import axios from "axios";
@@ -47,104 +48,53 @@ export default function ChangePassword() {
   };
 
   return (
-    <Box sx={{ display: "flex", height: "100vh", bgcolor: "#F1F5F9" }}>
-      <Box
-        sx={{
-          flex: "0 0 57%",
-          backgroundImage: `url(${AMRLoginWeb})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
+    <AuthLayout>
+      <Typography variant="h5" sx={{ mb: 1 }}>
+        Cambiá tu contraseña temporal
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        Por seguridad, debés establecer una contraseña personal antes de continuar.
+      </Typography>
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
+
+      <LabeledField
+        label="Contraseña temporal"
+        type="password"
+        placeholder="••••••••••"
+        value={currentPassword}
+        onChange={(e) => setCurrentPassword(e.target.value)}
       />
-      <Box
-        sx={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexDirection: "column",
-        }}
+
+      <LabeledField
+        label="Nueva contraseña"
+        type="password"
+        placeholder="••••••••••"
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+      />
+
+      <LabeledField
+        label="Confirmar nueva contraseña"
+        type="password"
+        placeholder="••••••••••"
+        value={confirmPassword}
+        onChange={(e) => setConfirmPassword(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+      />
+
+      <Button
+        fullWidth
+        variant="contained"
+        onClick={handleSubmit}
+        loading={loading}
       >
-        <Box sx={{ width: 364 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 4 }}>
-            <Avatar sx={{ width: 36, height: 36, bgcolor: "#2563EB", fontSize: 16, fontWeight: 700 }}>
-              O
-            </Avatar>
-            <Typography sx={{ fontWeight: 700, fontSize: 22 }}>Optimeet</Typography>
-          </Box>
-
-          <Box sx={{ borderBottom: "1px solid #E5E7EB", mb: 3 }} />
-
-          <Typography sx={{ fontSize: 15, color: "#374151", mb: 1, fontWeight: 600 }}>
-            Cambiá tu contraseña temporal
-          </Typography>
-          <Typography sx={{ fontSize: 13, color: "#6B7280", mb: 3 }}>
-            Por seguridad, debés establecer una contraseña personal antes de continuar.
-          </Typography>
-
-          {error && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {error}
-            </Alert>
-          )}
-
-          <Typography sx={{ fontSize: 12, color: "#374151", mb: 1, fontWeight: 500 }}>
-            Contraseña temporal
-          </Typography>
-          <TextField
-            fullWidth
-            size="small"
-            type="password"
-            placeholder="••••••••••"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            sx={{ mb: 3 }}
-          />
-
-          <Typography sx={{ fontSize: 12, color: "#374151", mb: 1, fontWeight: 500 }}>
-            Nueva contraseña
-          </Typography>
-          <TextField
-            fullWidth
-            size="small"
-            type="password"
-            placeholder="••••••••••"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            sx={{ mb: 3 }}
-          />
-
-          <Typography sx={{ fontSize: 12, color: "#374151", mb: 1, fontWeight: 500 }}>
-            Confirmar nueva contraseña
-          </Typography>
-          <TextField
-            fullWidth
-            size="small"
-            type="password"
-            placeholder="••••••••••"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-            sx={{ mb: 3 }}
-          />
-
-          <Button
-            fullWidth
-            variant="contained"
-            size="medium"
-            onClick={handleSubmit}
-            disabled={loading}
-            sx={{ mb: 2, py: 1 }}
-          >
-            {loading ? "Guardando..." : "Guardar contraseña"}
-          </Button>
-
-          <Box sx={{ borderBottom: "1px solid #E5E7EB", mb: 2 }} />
-          <Typography sx={{ fontSize: 13, color: "#9CA3AF", textAlign: "center" }}>
-            © 2025 Optimeet · Todos los derechos reservados
-          </Typography>
-        </Box>
-      </Box>
-    </Box>
+        Guardar contraseña
+      </Button>
+    </AuthLayout>
   );
 }
