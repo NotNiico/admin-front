@@ -3,7 +3,7 @@ import {
   Box,
   Button,
   Paper,
-  Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -14,6 +14,7 @@ import {
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import TableState from "../components/TableState";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
@@ -25,6 +26,17 @@ import {
   createOrganizationAdmin,
   type OrganizationDto,
 } from "../services/adminEndpoints";
+
+const COLUMNS = [
+  "Nombre",
+  "Tipo",
+  "Estado",
+  "Usuarios activos",
+  "Coworking público",
+  "Check-in",
+  "Fecha de alta",
+  "Acciones",
+];
 
 export default function SuperAdmin() {
   const { show: showSnackbar, Snackbar } = useSnackbar();
@@ -130,76 +142,43 @@ export default function SuperAdmin() {
         action={{ label: "+ Nueva organización", onClick: () => orgModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
-        <TableContainer
-          component={Paper}
-          elevation={0}
-          sx={{ border: "1px solid #E5E7EB", overflowX: "auto" }}
-        >
+        <TableContainer component={Paper}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: "#F9FAFB" }}>
-                {[
-                  "Nombre",
-                  "Tipo",
-                  "Estado",
-                  "Usuarios activos",
-                  "Coworking público",
-                  "Check-in",
-                  "Fecha de alta",
-                  "Acciones",
-                ].map((col) => (
-                  <TableCell
-                    key={col}
-                    sx={{ fontSize: 12, fontWeight: 600, color: "#374151", py: 2 }}
-                  >
-                    {col}
-                  </TableCell>
+              <TableRow>
+                {COLUMNS.map((col) => (
+                  <TableCell key={col}>{col}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {loading ? (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 8 }).map((_, j) => (
-                      <TableCell key={j}>
-                        <Skeleton variant="text" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : orgs.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={8}
-                    align="center"
-                    sx={{ py: 4, color: "#9CA3AF", fontSize: 13 }}
-                  >
-                    No hay organizaciones registradas
-                  </TableCell>
-                </TableRow>
-              ) : (
-                orgs.map((org) => (
-                  <TableRow key={org.id} sx={{ "&:last-child td": { border: 0 } }}>
-                    <TableCell sx={{ fontSize: 13, fontWeight: 500 }}>{org.name}</TableCell>
-                    <TableCell sx={{ fontSize: 13, color: "#4B5563" }}>{org.type}</TableCell>
+              <TableState
+                loading={loading}
+                isEmpty={orgs.length === 0}
+                columns={COLUMNS.length}
+                emptyMessage="No hay organizaciones registradas"
+                skeletonRows={4}
+              >
+                {orgs.map((org) => (
+                  <TableRow key={org.id}>
+                    <TableCell>{org.name}</TableCell>
+                    <TableCell sx={{ color: "text.secondary" }}>{org.type}</TableCell>
                     <TableCell>
                       <StatusBadge label={org.isActive ? "Activo" : "Inactivo"} />
                     </TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{org.userCount}</TableCell>
+                    <TableCell>{org.userCount}</TableCell>
                     <TableCell>
                       <StatusBadge label={org.coworkingPublicEnabled ? "Sí" : "No"} />
                     </TableCell>
                     <TableCell>
                       <StatusBadge label={org.checkinEnabled ? "Sí" : "No"} />
                     </TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>
+                    <TableCell>
                       {new Date(org.createdAt).toLocaleDateString("es-AR")}
                     </TableCell>
                     <TableCell>
-                      <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                      <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
                         <Button
-                          size="small"
                           variant="outlined"
                           onClick={() =>
                             orgModal.open(
@@ -212,36 +191,30 @@ export default function SuperAdmin() {
                               org
                             )
                           }
-                          sx={{ fontSize: 12, py: 1 }}
                         >
                           Editar
                         </Button>
                         {org.isActive && (
                           <>
                             <Button
-                              size="small"
                               variant="outlined"
                               onClick={() => adminModal.open(undefined, org)}
-                              sx={{ fontSize: 12, py: 1 }}
                             >
                               Crear admin
                             </Button>
                             <Button
-                              size="small"
-                              variant="outlined"
-                              color="error"
+                              variant="danger"
                               onClick={() => handleDeactivate(org)}
-                              sx={{ fontSize: 12, py: 1 }}
                             >
                               Desactivar
                             </Button>
                           </>
                         )}
-                      </Box>
+                      </Stack>
                     </TableCell>
                   </TableRow>
-                ))
-              )}
+                ))}
+              </TableState>
             </TableBody>
           </Table>
         </TableContainer>

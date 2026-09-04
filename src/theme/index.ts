@@ -16,17 +16,6 @@ import {
   violet,
 } from "./primitives";
 
-/**
- * @deprecated Use `theme.palette`. 
- */
-export const BRAND = {
-  primary: teal[500],
-  primaryDark: blue[400],
-  secondary: blue[600],
-  accent: indigo[500],
-  cta: violet[500],
-};
-
 const brand: BrandPalette = {
   institutional: blue[600],
   accent: indigo[500],
