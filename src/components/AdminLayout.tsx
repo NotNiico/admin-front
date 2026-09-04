@@ -8,7 +8,6 @@ import {
   IconButton,
   Typography,
   Tooltip,
-  useTheme,
 } from "@mui/material";
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
@@ -23,7 +22,6 @@ const SIDEBAR_WIDTH = 260;
 const MOBILE_APPBAR_HEIGHT = 56;
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  const theme = useTheme();
   const { mode, toggle } = useThemeMode();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const isLight = mode === "light";
@@ -37,7 +35,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         elevation={0}
         sx={{
           display: { xs: "flex", md: "none" },
-          background: theme.palette.brand.gradientHorizontal,
+          bgcolor: "background.paper",
+          color: "text.primary",
+          borderBottom: "1px solid",
+          borderColor: "divider",
           height: MOBILE_APPBAR_HEIGHT,
         }}
       >
@@ -51,20 +52,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <IconButton
               onClick={() => setDrawerOpen(true)}
-              sx={{ color: "common.white", p: 1 }}
+              sx={{ color: "text.primary", p: 1 }}
               aria-label="Abrir menú"
             >
               <MenuRoundedIcon />
             </IconButton>
             <BrandLogo size={28} />
-            <Typography variant="h5" sx={{ color: "common.white" }}>
-              Optimeet
-            </Typography>
+            <Typography variant="h5">Optimeet</Typography>
           </Box>
           <Tooltip title={isLight ? "Modo oscuro" : "Modo claro"}>
             <IconButton
               onClick={toggle}
-              sx={{ color: "common.white", opacity: 0.75 }}
+              sx={{ color: "text.secondary" }}
             >
               {isLight ? (
                 <DarkModeRoundedIcon fontSize="small" />
@@ -76,7 +75,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </Toolbar>
       </AppBar>
 
-      {/*  Mobile Drawer  */}
       <Drawer
         variant="temporary"
         open={drawerOpen}
@@ -98,12 +96,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             display: "flex",
             justifyContent: "flex-end",
             p: 0.5,
-            bgcolor: "brand.institutional",
           }}
         >
           <IconButton
             onClick={() => setDrawerOpen(false)}
-            sx={{ color: "common.white", opacity: 0.6 }}
+            sx={{ color: "text.secondary" }}
           >
             <CloseRoundedIcon fontSize="small" />
           </IconButton>

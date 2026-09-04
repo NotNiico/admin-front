@@ -45,9 +45,6 @@ const SUPER_ADMIN_ITEMS: NavItem[] = [
   { label: "Organizaciones", path: "/super-admin", Icon: CorporateFareRoundedIcon },
 ];
 
-const TEXT_MUTED = 0.45;
-const TEXT_FAINT = 0.3;
-
 export default function Sidebar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -64,45 +61,44 @@ export default function Sidebar() {
 
   return (
     <Box
-      sx={(theme) => ({
+      sx={{
         width: "100%",
         flex: 1,
         minHeight: 0,
-        background: theme.palette.brand.gradient,
-        color: "common.white",
+        bgcolor: "background.paper",
+        borderRight: "1px solid",
+        borderColor: "divider",
         display: "flex",
         flexDirection: "column",
-      })}
+      }}
     >
       {/* TODO: swap in the real SVG logo once it exists */}
       <Box
         sx={{
           display: "flex",
+          flexDirection: "column",
           alignItems: "center",
-          gap: 1.5,
+          gap: 1,
           px: 2.5,
-          pt: 2.5,
-          pb: 2,
+          pt: 3,
+          pb: 2.5,
         }}
       >
-        <BrandLogo size={36} withShadow />
-        <Box>
+        <BrandLogo size={40} withShadow />
+        <Box sx={{ textAlign: "center" }}>
           <Typography variant="h5">Optimeet</Typography>
-          <Typography
-            variant="metaText"
-            sx={{ color: "inherit", opacity: TEXT_MUTED, display: "block" }}
-          >
+          <Typography variant="metaText" sx={{ display: "block" }}>
             Panel de gestión
           </Typography>
         </Box>
       </Box>
 
-      <Divider variant="onDark" sx={{ mx: 2, mb: 1.5 }} />
+      <Divider sx={{ mx: 2, mb: 1.5 }} />
 
       <List sx={{ px: 1.5, py: 0, flexGrow: 1, minHeight: 0, overflowY: "auto" }}>
         <Typography
           variant="sectionLabel"
-          sx={{ color: "inherit", opacity: TEXT_FAINT, display: "block", px: 1.5, pb: 1 }}
+          sx={{ display: "block", px: 1.5, pb: 1 }}
         >
           Menú
         </Typography>
@@ -144,7 +140,7 @@ export default function Sidebar() {
       </List>
 
       <Box sx={{ px: 2, pb: 2.5 }}>
-        <Divider variant="onDark" sx={{ mb: 2 }} />
+        <Divider sx={{ mb: 2 }} />
         <ListItemButton variant="sidebar" onClick={handleLogout} sx={{ py: 2 }}>
           <Avatar
             sx={(theme) => ({
@@ -164,14 +160,11 @@ export default function Sidebar() {
               variant="body1"
               component="span"
               noWrap
-              sx={{ color: "inherit", fontWeight: 600, display: "block" }}
+              sx={{ color: "text.primary", fontWeight: 600, display: "block" }}
             >
               {user?.fullName ?? "Usuario"}
             </Typography>
-            <Typography
-              variant="metaText"
-              sx={{ color: "inherit", opacity: TEXT_MUTED, display: "block" }}
-            >
+            <Typography variant="metaText" sx={{ display: "block" }}>
               Cerrar sesión
             </Typography>
           </Box>

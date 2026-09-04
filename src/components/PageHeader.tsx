@@ -35,9 +35,9 @@ export default function PageHeader({
         }}
       >
         <Box>
-          <Typography variant="h5">{title}</Typography>
+          <Typography variant="pageTitle">{title}</Typography>
           {subtitle && (
-            <Typography variant="metaText" sx={{ mt: 0.25, display: "block" }}>
+            <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
               {subtitle}
             </Typography>
           )}
@@ -46,7 +46,7 @@ export default function PageHeader({
           sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}
         >
           {action && (
-            <Button variant="gradient" onClick={action.onClick}>
+            <Button variant="contained" onClick={action.onClick}>
               {action.label}
             </Button>
           )}

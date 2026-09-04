@@ -6,14 +6,12 @@ import type { CSSProperties } from "react";
 export interface BrandPalette {
   /** Institutional blue: sidebar background, Administrador role badge. */
   institutional: string;
-  /** Accent indigo. */
+  /** Muted brand tone, for accents that should not compete with primary. */
   accent: string;
   /** Vertical brand gradient (CTA, sidebar). */
   gradient: string;
   /** Hover state of the brand gradient. */
   gradientHover: string;
-  /** Horizontal brand gradient (mobile app bar). */
-  gradientHorizontal: string;
   /** Diagonal gradient of the logo and brand avatars. */
   logoGradient: string;
   /** Shadow cast by the logo tile. */
@@ -59,8 +57,6 @@ declare module "@mui/material/Button" {
   interface ButtonPropsVariantOverrides {
     /** Destructive actions: delete, reject, deactivate. */
     danger: true;
-    /** Brand CTA with gradient . */
-    gradient: true;
     /** Soft alpha background over the semantic color (approve, activate). */
     soft: true;
   }
@@ -68,7 +64,10 @@ declare module "@mui/material/Button" {
 
 declare module "@mui/material/Chip" {
   interface ChipPropsVariantOverrides {
-    soft: true;
+    /** A state, read as a dot plus a word in one color, over no fill. */
+    status: true;
+    /** A category the row belongs to: filled, borderless. */
+    tag: true;
   }
 }
 
@@ -89,11 +88,5 @@ declare module "@mui/material/IconButton" {
 declare module "@mui/material/ListItemButton" {
   interface ListItemButtonOwnProps {
     variant?: "sidebar";
-  }
-}
-
-declare module "@mui/material/Divider" {
-  interface DividerPropsVariantOverrides {
-    onDark: true;
   }
 }
