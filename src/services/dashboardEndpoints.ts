@@ -29,7 +29,6 @@ export interface DashboardDto {
   todayReservations: DayReservation[];
   spaces: SpaceRow[];
   nextReservationStart: string | null;
-  previousReservationStart: string | null;
   date: string;
 }
 

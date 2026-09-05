@@ -4,14 +4,8 @@ import type { CSSProperties } from "react";
  * Brand colors that MUI's standard palette cannot express.
  */
 export interface BrandPalette {
-  /** Institutional blue: sidebar background, Administrador role badge. */
-  institutional: string;
-  /** Muted brand tone, for accents that should not compete with primary. */
-  accent: string;
   /** Vertical brand gradient (CTA, sidebar). */
   gradient: string;
-  /** Hover state of the brand gradient. */
-  gradientHover: string;
   /** Diagonal gradient of the logo and brand avatars. */
   logoGradient: string;
   /** Shadow cast by the logo tile. */

@@ -50,7 +50,6 @@ export const status = {
 /** Brand gradients (sidebar, logo, the board's now-line). */
 export const gradients = {
   brandVertical: `linear-gradient(180deg, ${forest[800]} 0%, ${forest[900]} 100%)`,
-  brandVerticalHover: `linear-gradient(180deg, ${forest[900]} 0%, ${forest[900]} 100%)`,
   /** Dark enough along its whole length to carry the white brand mark. */
   logo: `linear-gradient(135deg, ${forest[700]} 0%, ${forest[900]} 100%)`,
 } as const;

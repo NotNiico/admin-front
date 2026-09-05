@@ -12,10 +12,7 @@ import {
 } from "./primitives";
 
 const brand: BrandPalette = {
-  institutional: forest[800],
-  accent: forest[700],
   gradient: gradients.brandVertical,
-  gradientHover: gradients.brandVerticalHover,
   logoGradient: gradients.logo,
   logoShadow: shadows.logo,
 };
