@@ -29,7 +29,11 @@ export interface DashboardDto {
   todayReservations: DayReservation[];
   spaces: SpaceRow[];
   nextReservationStart: string | null;
+  previousReservationStart: string | null;
+  date: string;
 }
 
-export const getDashboard = () =>
-  api.get<DashboardDto>("/dashboard").then((r) => r.data);
+export const getDashboard = (date?: string) =>
+  api
+    .get<DashboardDto>("/dashboard", { params: date ? { date } : undefined })
+    .then((r) => r.data);

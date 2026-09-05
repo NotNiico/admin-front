@@ -50,6 +50,7 @@ export default function PageHeader({
               {action.label}
             </Button>
           )}
+          {children}
           <Tooltip title={mode === "light" ? "Modo oscuro" : "Modo claro"}>
             <IconButton
               onClick={toggle}
@@ -62,7 +63,6 @@ export default function PageHeader({
                 : <LightModeRoundedIcon fontSize="small" />}
             </IconButton>
           </Tooltip>
-          {children}
         </Box>
       </Box>
       <Divider />

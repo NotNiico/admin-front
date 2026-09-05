@@ -45,8 +45,12 @@ const fmtTime = (iso: string) => {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
-function buildBoard(reservations: DayReservation[], spaces: SpaceRow[]) {
-  const midnight = new Date();
+function buildBoard(
+  reservations: DayReservation[],
+  spaces: SpaceRow[],
+  reference: Date,
+) {
+  const midnight = new Date(reference);
   midnight.setHours(0, 0, 0, 0);
   const toHours = (iso: string) =>
     (new Date(iso).getTime() - midnight.getTime()) / 3600000;
@@ -135,6 +139,8 @@ export default function DayTimeline({
   reservations,
   spaces,
   loading,
+  isToday = true,
+  dayNoun = "de hoy",
   todayScheduled = 0,
   nextReservationStart = null,
   onDecide,
@@ -142,6 +148,8 @@ export default function DayTimeline({
   reservations: DayReservation[];
   spaces: SpaceRow[];
   loading: boolean;
+  isToday?: boolean;
+  dayNoun?: string;
   todayScheduled?: number;
   nextReservationStart?: string | null;
   onDecide?: (approvalId: number, user: string, timeLabel: string) => void;
@@ -154,9 +162,14 @@ export default function DayTimeline({
     return () => clearInterval(tick);
   }, []);
 
+  const reference = useMemo(
+    () => (reservations.length > 0 ? new Date(reservations[0].startTime) : new Date()),
+    [reservations],
+  );
+
   const { rows, windowStart, windowEnd } = useMemo(
-    () => buildBoard(reservations, spaces),
-    [reservations, spaces],
+    () => buildBoard(reservations, spaces, reference),
+    [reservations, spaces, reference],
   );
 
   if (loading) {
@@ -177,15 +190,15 @@ export default function DayTimeline({
   const hasBlocks = rows.some((row) => row.blocks.length > 0);
 
   if (!hasBlocks) {
-    let headline = "La agenda de hoy está vacía.";
+    let headline = `La agenda ${dayNoun} está vacía.`;
     let detail = "Cuando entren reservas las vas a ver acá, acomodadas sobre las horas del día.";
 
     if (nextReservationStart) {
       const next = new Date(nextReservationStart);
       const day = next.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
-      headline = "Hoy no hay nada agendado.";
+      headline = `No hay nada agendado ${dayNoun}.`;
       detail = `La próxima reserva es el ${day} a las ${fmtTime(nextReservationStart)}.`;
-    } else if (todayScheduled > 0) {
+    } else if (isToday && todayScheduled > 0) {
       headline = "Las reservas de hoy ya pasaron.";
       detail = "No queda nada por delante en el día.";
     }
@@ -207,7 +220,7 @@ export default function DayTimeline({
   const pct = (h: number) => ((h - windowStart) / hours) * 100;
 
   const nowH = now.getHours() + now.getMinutes() / 60;
-  const nowVisible = nowH >= windowStart && nowH <= windowEnd;
+  const nowVisible = isToday && nowH >= windowStart && nowH <= windowEnd;
   const clock = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
   const hourMarks = Array.from({ length: hours + 1 }, (_, i) => windowStart + i);

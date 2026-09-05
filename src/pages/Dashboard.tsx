@@ -5,6 +5,8 @@ import { Box, Button, Skeleton, Typography } from "@mui/material";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import DayTimeline from "../components/DayTimeline";
+import DaySelector from "../components/DaySelector";
+import { fromIsoDate, todayIso } from "../utils/dates";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import { approveApproval, rejectApproval } from "../services/approvalEndpoints";
@@ -26,8 +28,8 @@ function joinEs(parts: ReactNode[]): ReactNode[] {
   });
 }
 
-const todayTitle = () => {
-  const label = new Date().toLocaleDateString("es-AR", {
+const dayTitle = (iso: string) => {
+  const label = fromIsoDate(iso).toLocaleDateString("es-AR", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -35,10 +37,20 @@ const todayTitle = () => {
   return label.charAt(0).toUpperCase() + label.slice(1);
 };
 
+const dayNoun = (iso: string) => {
+  if (iso === todayIso()) return "de hoy";
+  const label = fromIsoDate(iso).toLocaleDateString("es-AR", {
+    weekday: "long",
+    day: "numeric",
+  });
+  return `del ${label}`;
+};
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const [data, setData] = useState<DashboardDto | null>(null);
   const [loading, setLoading] = useState(true);
+  const [day, setDay] = useState(todayIso);
   const snackbar = useSnackbar();
   const { show } = snackbar;
   const confirmModal = useConfirmModal(show);
@@ -50,8 +62,9 @@ export default function Dashboard() {
     let ignore = false;
 
     const load = async () => {
+      setLoading(true);
       try {
-        const dashboard = await getDashboard();
+        const dashboard = await getDashboard(day);
         if (!ignore) setData(dashboard);
       } catch {
         if (!ignore) show("Error al cargar el dashboard", "error");
@@ -64,7 +77,7 @@ export default function Dashboard() {
     return () => {
       ignore = true;
     };
-  }, [reloadKey, show]);
+  }, [day, reloadKey, show]);
 
   const decideOnBoard = (approvalId: number, user: string, timeLabel: string) =>
     confirmModal.open({
@@ -126,15 +139,19 @@ export default function Dashboard() {
   }
 
   const nothingStands = !!today && today.total > 0 && today.confirmed + today.pending === 0;
+  const isToday = day === todayIso();
+  const noun = dayNoun(day);
 
   return (
     <AdminLayout>
-      <PageHeader title="Dashboard" />
+      <PageHeader title="Dashboard">
+        <DaySelector value={day} onChange={setDay} />
+      </PageHeader>
 
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <Box sx={{ mb: 4, maxWidth: 720 }}>
           <Typography variant="h2" sx={{ mb: 1 }}>
-            {todayTitle()}
+            {dayTitle(day)}
           </Typography>
 
           {loading || !today ? (
@@ -146,12 +163,15 @@ export default function Dashboard() {
             <>
               <Typography sx={{ mb: 0.5 }}>
                 {today.total === 0 ? (
-                  "La agenda de hoy está vacía."
+                  `La agenda ${noun} está vacía.`
                 ) : nothingStands ? (
-                  <>La agenda de hoy quedó sin reservas en pie: {joinEs(fragments)}.</>
+                  <>
+                    La agenda {noun} quedó sin reservas en pie:{" "}
+                    {joinEs(fragments)}.
+                  </>
                 ) : (
                   <>
-                    La agenda de hoy tiene <Num>{today.total}</Num>
+                    La agenda {noun} tiene <Num>{today.total}</Num>
                     {today.total === 1 ? " reserva" : " reservas"}
                     {fragments.length > 0 && <>: {joinEs(fragments)}</>}.
                   </>
@@ -182,6 +202,8 @@ export default function Dashboard() {
           reservations={data?.todayReservations ?? []}
           spaces={data?.spaces ?? []}
           loading={loading}
+          isToday={isToday}
+          dayNoun={noun}
           todayScheduled={(today?.confirmed ?? 0) + (today?.pending ?? 0)}
           nextReservationStart={data?.nextReservationStart ?? null}
           onDecide={decideOnBoard}
