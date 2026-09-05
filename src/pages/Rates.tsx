@@ -3,18 +3,17 @@ import {
   Box,
   Button,
   Checkbox,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   FormControl,
   FormControlLabel,
-  InputAdornment,
+  FormHelperText,
   MenuItem,
   Paper,
   Select,
-  Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -25,10 +24,12 @@ import {
   TextField,
   Typography
 } from "@mui/material";
-import SearchIcon from "@mui/icons-material/Search";
+
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import FilterBar from "../components/FilterBar";
+import TableState from "../components/TableState";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
@@ -43,6 +44,8 @@ import { getSpaces, type SpaceDto } from "../services/spaceEndpoints";
 const VALID_PERIODS = ["Hora", "Día", "Semana", "Mes"];
 
 const PAGE_SIZE = 10;
+
+const COLUMNS = ["Espacio", "Período", "Precio", "Moneda", "Estado", "Acciones"];
 
 export default function Rates() {
   const [rates, setRates] = useState<CoworkingRateDto[]>([]);
@@ -180,8 +183,6 @@ export default function Rates() {
       r.period.toLowerCase().includes(search.toLowerCase())
   );
 
-  // El endpoint devuelve todas las tarifas: la búsqueda aplica sobre el total
-  // y la paginación es solo de presentación.
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -194,102 +195,47 @@ export default function Rates() {
         action={{ label: "+ Nueva Tarifa", onClick: openCreate }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <Paper
-          elevation={0}
-          sx={{
-            border: "1px solid #E5E7EB",
-            p: 2,
-            mb: 2,
-            display: "flex",
-            alignItems: "center"
+        <FilterBar
+          search={search}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
           }}
-        >
-          <TextField
-            size="small"
-            placeholder="Buscar por espacio o período..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            sx={{ flex: 1 }}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ fontSize: 16, color: "#9CA3AF" }} />
-                  </InputAdornment>
-                )
-              }
-            }}
-          />
-        </Paper>
+          placeholder="Buscar por espacio o período..."
+        />
 
-        <TableContainer
-          component={Paper}
-          elevation={0}
-          sx={{ border: "1px solid #E5E7EB", overflowX: "auto" }}
-        >
+        <TableContainer component={Paper}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: "#F9FAFB" }}>
-                {["Espacio", "Período", "Precio", "Moneda", "Estado", "Acciones"].map((col) => (
-                  <TableCell
-                    key={col}
-                    sx={{ fontSize: 12, fontWeight: 600, color: "#374151", py: 2 }}
-                  >
-                    {col}
-                  </TableCell>
+              <TableRow>
+                {COLUMNS.map((col) => (
+                  <TableCell key={col}>{col}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 6 }).map((_, j) => (
-                      <TableCell key={j}>
-                        <Skeleton variant="text" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6}>
-                    <Typography
-                      sx={{ textAlign: "center", py: 4, color: "#9CA3AF", fontSize: 14 }}
-                    >
-                      No hay tarifas configuradas
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginated.map((rate) => (
-                  <TableRow key={rate.id} sx={{ "&:last-child td": { border: 0 } }}>
-                    <TableCell sx={{ fontSize: 13 }}>{rate.spaceName}</TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{rate.period}</TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>
-                      ${rate.price.toLocaleString("es-AR")}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{rate.currency}</TableCell>
+              <TableState
+                loading={loading}
+                isEmpty={filtered.length === 0}
+                columns={COLUMNS.length}
+                emptyMessage="No hay tarifas configuradas"
+              >
+                {paginated.map((rate) => (
+                  <TableRow key={rate.id}>
+                    <TableCell>{rate.spaceName}</TableCell>
+                    <TableCell>{rate.period}</TableCell>
+                    <TableCell>${rate.price.toLocaleString("es-AR")}</TableCell>
+                    <TableCell>{rate.currency}</TableCell>
                     <TableCell>
                       <StatusBadge label={rate.isActive ? "Activo" : "Inactivo"} />
                     </TableCell>
                     <TableCell>
-                      <Box sx={{ display: "flex", gap: 1 }}>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          onClick={() => openEdit(rate)}
-                          sx={{ fontSize: 12, py: 1 }}
-                        >
+                      <Stack direction="row" spacing={1}>
+                        <Button variant="outlined" onClick={() => openEdit(rate)}>
                           Editar
                         </Button>
                         <Button
-                          size="small"
-                          variant="outlined"
-                          color="error"
+                          variant="danger"
                           onClick={() =>
                             confirmModal.open({
                               title: "Eliminar tarifa",
@@ -303,15 +249,14 @@ export default function Rates() {
                               errorMessage: "Error al eliminar la tarifa"
                             })
                           }
-                          sx={{ fontSize: 12, py: 1 }}
                         >
                           Eliminar
                         </Button>
-                      </Box>
+                      </Stack>
                     </TableCell>
                   </TableRow>
-                ))
-              )}
+                ))}
+              </TableState>
             </TableBody>
           </Table>
           <TablePagination
@@ -333,7 +278,7 @@ export default function Rates() {
         maxWidth="xs"
         fullWidth
       >
-        <DialogTitle sx={{ fontSize: 15, fontWeight: 600 }}>Nueva Tarifa</DialogTitle>
+        <DialogTitle>Nueva Tarifa</DialogTitle>
         <DialogContent>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
             <FormControl size="small" fullWidth error={!!cErrors.spaceId}>
@@ -348,9 +293,7 @@ export default function Rates() {
                 ))}
               </Select>
               {cErrors.spaceId && (
-                <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
-                  {cErrors.spaceId}
-                </Typography>
+                <FormHelperText>{cErrors.spaceId}</FormHelperText>
               )}
             </FormControl>
             <FormControl size="small" fullWidth error={!!cErrors.period}>
@@ -365,9 +308,7 @@ export default function Rates() {
                 ))}
               </Select>
               {cErrors.period && (
-                <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
-                  {cErrors.period}
-                </Typography>
+                <FormHelperText>{cErrors.period}</FormHelperText>
               )}
             </FormControl>
             <TextField
@@ -392,17 +333,11 @@ export default function Rates() {
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button size="small" onClick={() => setCreateOpen(false)} disabled={cSaving}>
+        <DialogActions>
+          <Button onClick={() => setCreateOpen(false)} disabled={cSaving}>
             Cancelar
           </Button>
-          <Button
-            size="small"
-            variant="contained"
-            disabled={cSaving}
-            onClick={handleCreate}
-            startIcon={cSaving ? <CircularProgress size={14} /> : null}
-          >
+          <Button variant="contained" loading={cSaving} onClick={handleCreate}>
             Crear
           </Button>
         </DialogActions>
@@ -415,9 +350,7 @@ export default function Rates() {
         maxWidth="xs"
         fullWidth
       >
-        <DialogTitle sx={{ fontSize: 15, fontWeight: 600 }}>
-          Editar Tarifa — {editTarget?.spaceName}
-        </DialogTitle>
+        <DialogTitle>Editar Tarifa — {editTarget?.spaceName}</DialogTitle>
         <DialogContent>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
             <FormControl size="small" fullWidth error={!!eErrors.period}>
@@ -431,9 +364,7 @@ export default function Rates() {
                 ))}
               </Select>
               {eErrors.period && (
-                <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
-                  {eErrors.period}
-                </Typography>
+                <FormHelperText>{eErrors.period}</FormHelperText>
               )}
             </FormControl>
             <TextField
@@ -464,21 +395,15 @@ export default function Rates() {
                   size="small"
                 />
               }
-              label={<Typography sx={{ fontSize: 13 }}>Activa</Typography>}
+              label={<Typography variant="body2">Activa</Typography>}
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button size="small" onClick={() => setEditOpen(false)} disabled={eSaving}>
+        <DialogActions>
+          <Button onClick={() => setEditOpen(false)} disabled={eSaving}>
             Cancelar
           </Button>
-          <Button
-            size="small"
-            variant="contained"
-            disabled={eSaving}
-            onClick={handleEdit}
-            startIcon={eSaving ? <CircularProgress size={14} /> : null}
-          >
+          <Button variant="contained" loading={eSaving} onClick={handleEdit}>
             Guardar
           </Button>
         </DialogActions>

@@ -3,11 +3,10 @@ import {
   Box,
   Button,
   FormControl,
-  InputAdornment,
   MenuItem,
   Paper,
   Select,
-  Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -15,16 +14,16 @@ import {
   TableHead,
   TablePagination,
   TableRow,
-  TextField,
-  Typography
 } from "@mui/material";
-import SearchIcon from "@mui/icons-material/Search";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import DetailDrawer from "../components/DetailDrawer";
 import ResourceImageManager from "../components/ResourceImageManager";
+import FilterBar from "../components/FilterBar";
+import TableState from "../components/TableState";
+import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
@@ -36,6 +35,16 @@ import {
   type ResourceBody,
   type ResourceDto
 } from "../services/resourceEndpoints";
+
+const COLUMNS = [
+  { label: "", width: 64 },
+  { label: "Nombre" },
+  { label: "Categoría" },
+  { label: "Cantidad" },
+  { label: "Req. Aprobación" },
+  { label: "Estado" },
+  { label: "Acciones" },
+];
 
 const RESOURCE_FIELDS = [
   {
@@ -157,8 +166,6 @@ export default function Resources() {
         (filterEstado === "Activo" ? r.isActive : !r.isActive)),
   );
 
-  // El endpoint devuelve todos los recursos: la búsqueda y los filtros aplican
-  // sobre el total y la paginación es solo de presentación.
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -195,34 +202,7 @@ export default function Resources() {
         action={{ label: "+ Nuevo Recurso", onClick: () => formModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <Paper
-          elevation={0}
-          sx={{
-            border: "1px solid #E5E7EB",
-            p: 2,
-            mb: 2,
-            display: "flex",
-            flexWrap: { xs: "wrap", sm: "nowrap" },
-            gap: 2,
-            alignItems: "center",
-          }}
-        >
-          <TextField
-            size="small"
-            placeholder="Buscar..."
-            value={search}
-            onChange={(e) => resetPage(setSearch)(e.target.value)}
-            sx={{ flex: 1, minWidth: { xs: "100%", sm: 0 } }}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ fontSize: 16, color: "#9CA3AF" }} />
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
+        <FilterBar search={search} onSearchChange={resetPage(setSearch)}>
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <Select
               value={filterEstado}
@@ -246,111 +226,43 @@ export default function Resources() {
               ))}
             </Select>
           </FormControl>
-        </Paper>
+        </FilterBar>
 
-        <TableContainer
-          component={Paper}
-          elevation={0}
-          sx={{ border: "1px solid #E5E7EB", overflowX: "auto" }}
-        >
+        <TableContainer component={Paper}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: "#F9FAFB" }}>
-                {[
-                  "",
-                  "Nombre",
-                  "Categoría",
-                  "Cantidad",
-                  "Req. Aprobación",
-                  "Estado",
-                  "Acciones",
-                ].map((col, i) => (
-                  <TableCell
-                    key={col || `col-${i}`}
-                    sx={{
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: "#374151",
-                      py: 2,
-                      width: col === "" ? 64 : undefined,
-                    }}
-                  >
-                    {col}
+              <TableRow>
+                {COLUMNS.map((col, i) => (
+                  <TableCell key={col.label || i} sx={{ width: col.width }}>
+                    {col.label}
                   </TableCell>
                 ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 7 }).map((_, j) => (
-                      <TableCell key={j}>
-                        <Skeleton variant="text" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7}>
-                    <Typography
-                      sx={{
-                        textAlign: "center",
-                        py: 4,
-                        color: "#9CA3AF",
-                        fontSize: 14,
-                      }}
-                    >
-                      No se encontraron recursos
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginated.map((r) => (
+              <TableState
+                loading={loading}
+                isEmpty={filtered.length === 0}
+                columns={COLUMNS.length}
+                emptyMessage="No se encontraron recursos"
+              >
+                {paginated.map((r) => (
                   <TableRow
                     key={r.id}
                     hover
                     onClick={() => setSelectedId(r.id)}
-                    sx={{ "&:last-child td": { border: 0 }, cursor: "pointer" }}
+                    sx={{ cursor: "pointer" }}
                   >
                     <TableCell>
-                      {r.imageUrl ? (
-                        <Box
-                          component="img"
-                          src={r.imageUrl}
-                          alt={`Imagen de ${r.name}`}
-                          sx={{
-                            width: 44,
-                            height: 44,
-                            objectFit: "cover",
-                            borderRadius: 1.5,
-                            display: "block",
-                            border: "1px solid",
-                            borderColor: "divider",
-                          }}
-                        />
-                      ) : (
-                        <Box
-                          sx={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: 1.5,
-                            bgcolor: "action.hover",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <Inventory2RoundedIcon
-                            sx={{ fontSize: 18, color: "text.disabled" }}
-                          />
-                        </Box>
-                      )}
+                      <EntityThumb
+                        src={r.imageUrl}
+                        alt={`Imagen de ${r.name}`}
+                        fallback={<Inventory2RoundedIcon />}
+                      />
                     </TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{r.name}</TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{r.category}</TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{r.quantity}</TableCell>
+                    <TableCell>{r.name}</TableCell>
+                    <TableCell>{r.category}</TableCell>
+                    <TableCell>{r.quantity}</TableCell>
                     <TableCell>
                       <StatusBadge label={r.requiresApproval ? "Sí" : "No"} />
                     </TableCell>
@@ -358,9 +270,8 @@ export default function Resources() {
                       <StatusBadge label={r.isActive ? "Activo" : "Inactivo"} />
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Box sx={{ display: "flex", gap: 1 }}>
+                      <Stack direction="row" spacing={1}>
                         <Button
-                          size="small"
                           variant="outlined"
                           onClick={() =>
                             formModal.open(
@@ -374,14 +285,12 @@ export default function Resources() {
                               r,
                             )
                           }
-                          sx={{ fontSize: 12, py: 1, minWidth: 60 }}
                         >
                           Editar
                         </Button>
                         <Button
-                          size="small"
-                          variant="outlined"
-                          color={r.isActive ? "error" : "success"}
+                          variant={r.isActive ? "danger" : "soft"}
+                          color="success"
                           onClick={() =>
                             r.isActive
                               ? confirmModal.open({
@@ -396,15 +305,14 @@ export default function Resources() {
                                 })
                               : handleActivate(r)
                           }
-                          sx={{ fontSize: 12, py: 1, minWidth: 64 }}
                         >
                           {r.isActive ? "Eliminar" : "Activar"}
                         </Button>
-                      </Box>
+                      </Stack>
                     </TableCell>
                   </TableRow>
-                ))
-              )}
+                ))}
+              </TableState>
             </TableBody>
           </Table>
           <TablePagination
@@ -457,7 +365,6 @@ export default function Resources() {
         actions={
           selected && (
             <Button
-              size="small"
               variant="contained"
               onClick={() =>
                 formModal.open(

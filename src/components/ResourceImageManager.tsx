@@ -1,13 +1,9 @@
 import { useRef, useState } from "react";
-import {
-  Box,
-  Button,
-  CircularProgress,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Typography } from "@mui/material";
 import AddPhotoAlternateRoundedIcon from "@mui/icons-material/AddPhotoAlternateRounded";
 import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
+import ImageFrame from "./ImageFrame";
 import {
   deleteResourceImage,
   uploadResourceImage,
@@ -80,23 +76,7 @@ export default function ResourceImageManager({
         style={{ display: "none" }}
       />
 
-      <Box
-        sx={{
-          position: "relative",
-          width: "100%",
-          aspectRatio: "16 / 10",
-          borderRadius: 2,
-          overflow: "hidden",
-          border: imageUrl ? "1px solid" : "1px dashed",
-          borderColor: "divider",
-          bgcolor: "action.hover",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 1,
-        }}
-      >
+      <ImageFrame filled={!!imageUrl} busy={busy}>
         {imageUrl ? (
           <Box
             component="img"
@@ -105,59 +85,37 @@ export default function ResourceImageManager({
             sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
         ) : (
-          !busy && (
-            <>
-              <Inventory2RoundedIcon sx={{ fontSize: 32, color: "text.disabled" }} />
-              <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
-                Sin imagen
-              </Typography>
-            </>
-          )
+          <>
+            <Inventory2RoundedIcon sx={{ fontSize: 32, color: "text.disabled" }} />
+            <Typography variant="body2" color="text.secondary">
+              Sin imagen
+            </Typography>
+          </>
         )}
-
-        {busy && (
-          <Box
-            sx={{
-              position: "absolute",
-              inset: 0,
-              bgcolor: imageUrl ? "rgba(0,0,0,0.35)" : "transparent",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <CircularProgress size={28} sx={imageUrl ? { color: "#fff" } : undefined} />
-          </Box>
-        )}
-      </Box>
+      </ImageFrame>
 
       <Box sx={{ display: "flex", gap: 1, mt: 1.5 }}>
         <Button
-          size="small"
           variant="outlined"
           startIcon={<AddPhotoAlternateRoundedIcon />}
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          sx={{ fontSize: 12 }}
         >
           {imageUrl ? "Reemplazar" : "Agregar imagen"}
         </Button>
         {imageUrl && (
           <Button
-            size="small"
-            variant="outlined"
-            color="error"
+            variant="danger"
             startIcon={<DeleteRoundedIcon />}
             disabled={busy}
             onClick={handleDelete}
-            sx={{ fontSize: 12 }}
           >
             Quitar
           </Button>
         )}
       </Box>
 
-      <Typography sx={{ fontSize: 11, color: "text.secondary", mt: 0.75 }}>
+      <Typography variant="metaText" sx={{ mt: 0.75, display: "block" }}>
         JPG, PNG o WEBP hasta 5 MB.
       </Typography>
     </Box>

@@ -3,11 +3,10 @@ import {
   Box,
   Button,
   FormControl,
-  InputAdornment,
   MenuItem,
   Paper,
   Select,
-  Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -15,16 +14,16 @@ import {
   TableHead,
   TablePagination,
   TableRow,
-  TextField,
-  Typography
 } from "@mui/material";
-import SearchIcon from "@mui/icons-material/Search";
 import ImageRoundedIcon from "@mui/icons-material/ImageRounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import DetailDrawer from "../components/DetailDrawer";
 import SpaceImageManager from "../components/SpaceImageManager";
+import FilterBar from "../components/FilterBar";
+import TableState from "../components/TableState";
+import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
@@ -40,6 +39,17 @@ import {
 const SPACE_TYPES = ["Sala", "Auditorio", "Escritorio"];
 
 const PAGE_SIZE = 10;
+
+const COLUMNS = [
+  { label: "", width: 64 },
+  { label: "Nombre" },
+  { label: "Tipo" },
+  { label: "Capacidad" },
+  { label: "Coworking" },
+  { label: "Req. Aprobación" },
+  { label: "Estado" },
+  { label: "Acciones" },
+];
 
 const SPACE_FIELDS: FieldDef[] = [
   { type: "text", name: "name", label: "Nombre", required: true, maxLength: 100 },
@@ -138,8 +148,6 @@ export default function Spaces() {
         (filterEstado === "Activo" ? s.isActive : !s.isActive)),
   );
 
-  // El endpoint devuelve todos los espacios: la búsqueda y los filtros aplican
-  // sobre el total y la paginación es solo de presentación.
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -179,34 +187,7 @@ export default function Spaces() {
         action={{ label: "+ Nuevo Espacio", onClick: () => formModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <Paper
-          elevation={0}
-          sx={{
-            border: "1px solid #E5E7EB",
-            p: 2,
-            mb: 2,
-            display: "flex",
-            flexWrap: { xs: "wrap", sm: "nowrap" },
-            gap: 2,
-            alignItems: "center",
-          }}
-        >
-          <TextField
-            size="small"
-            placeholder="Buscar..."
-            value={search}
-            onChange={(e) => resetPage(setSearch)(e.target.value)}
-            sx={{ flex: 1, minWidth: { xs: "100%", sm: 0 } }}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ fontSize: 16, color: "#9CA3AF" }} />
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
+        <FilterBar search={search} onSearchChange={resetPage(setSearch)}>
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <Select
               value={filterEstado}
@@ -230,112 +211,43 @@ export default function Spaces() {
               ))}
             </Select>
           </FormControl>
-        </Paper>
+        </FilterBar>
 
-        <TableContainer
-          component={Paper}
-          elevation={0}
-          sx={{ border: "1px solid #E5E7EB", overflowX: "auto" }}
-        >
+        <TableContainer component={Paper}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: "#F9FAFB" }}>
-                {[
-                  "",
-                  "Nombre",
-                  "Tipo",
-                  "Capacidad",
-                  "Coworking",
-                  "Req. Aprobación",
-                  "Estado",
-                  "Acciones",
-                ].map((col, i) => (
-                  <TableCell
-                    key={col || `col-${i}`}
-                    sx={{
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: "#374151",
-                      py: 2,
-                      width: col === "" ? 64 : undefined,
-                    }}
-                  >
-                    {col}
+              <TableRow>
+                {COLUMNS.map((col, i) => (
+                  <TableCell key={col.label || i} sx={{ width: col.width }}>
+                    {col.label}
                   </TableCell>
                 ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 8 }).map((_, j) => (
-                      <TableCell key={j}>
-                        <Skeleton variant="text" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8}>
-                    <Typography
-                      sx={{
-                        textAlign: "center",
-                        py: 4,
-                        color: "#9CA3AF",
-                        fontSize: 14,
-                      }}
-                    >
-                      No se encontraron espacios
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginated.map((s) => (
+              <TableState
+                loading={loading}
+                isEmpty={filtered.length === 0}
+                columns={COLUMNS.length}
+                emptyMessage="No se encontraron espacios"
+              >
+                {paginated.map((s) => (
                   <TableRow
                     key={s.id}
                     hover
                     onClick={() => setSelectedId(s.id)}
-                    sx={{ "&:last-child td": { border: 0 }, cursor: "pointer" }}
+                    sx={{ cursor: "pointer" }}
                   >
                     <TableCell>
-                      {s.images.length > 0 ? (
-                        <Box
-                          component="img"
-                          src={s.images[0].url}
-                          alt={`Imagen de ${s.name}`}
-                          sx={{
-                            width: 44,
-                            height: 44,
-                            objectFit: "cover",
-                            borderRadius: 1.5,
-                            display: "block",
-                            border: "1px solid",
-                            borderColor: "divider",
-                          }}
-                        />
-                      ) : (
-                        <Box
-                          sx={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: 1.5,
-                            bgcolor: "action.hover",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <ImageRoundedIcon
-                            sx={{ fontSize: 18, color: "text.disabled" }}
-                          />
-                        </Box>
-                      )}
+                      <EntityThumb
+                        src={s.images[0]?.url}
+                        alt={`Imagen de ${s.name}`}
+                        fallback={<ImageRoundedIcon />}
+                      />
                     </TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{s.name}</TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{s.type}</TableCell>
-                    <TableCell sx={{ fontSize: 13 }}>{s.capacity}</TableCell>
+                    <TableCell>{s.name}</TableCell>
+                    <TableCell>{s.type}</TableCell>
+                    <TableCell>{s.capacity}</TableCell>
                     <TableCell>
                       <StatusBadge label={s.isCoworking ? "Sí" : "No"} />
                     </TableCell>
@@ -346,9 +258,8 @@ export default function Spaces() {
                       <StatusBadge label={s.isActive ? "Activo" : "Inactivo"} />
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Box sx={{ display: "flex", gap: 1 }}>
+                      <Stack direction="row" spacing={1}>
                         <Button
-                          size="small"
                           variant="outlined"
                           onClick={() =>
                             formModal.open(
@@ -365,14 +276,12 @@ export default function Spaces() {
                               s,
                             )
                           }
-                          sx={{ fontSize: 12, py: 1, minWidth: 60 }}
                         >
                           Editar
                         </Button>
                         <Button
-                          size="small"
-                          variant="outlined"
-                          color={s.isActive ? "error" : "success"}
+                          variant={s.isActive ? "danger" : "soft"}
+                          color="success"
                           onClick={() =>
                             s.isActive
                               ? confirmModal.open({
@@ -387,15 +296,14 @@ export default function Spaces() {
                                 })
                               : handleActivate(s)
                           }
-                          sx={{ fontSize: 12, py: 1, minWidth: 64 }}
                         >
                           {s.isActive ? "Eliminar" : "Activar"}
                         </Button>
-                      </Box>
+                      </Stack>
                     </TableCell>
                   </TableRow>
-                ))
-              )}
+                ))}
+              </TableState>
             </TableBody>
           </Table>
           <TablePagination
@@ -465,7 +373,6 @@ export default function Spaces() {
         actions={
           selected && (
             <Button
-              size="small"
               variant="contained"
               onClick={() =>
                 formModal.open(

@@ -3,11 +3,10 @@ import {
   Box,
   Button,
   FormControl,
-  InputAdornment,
   MenuItem,
   Paper,
   Select,
-  Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -15,12 +14,12 @@ import {
   TableHead,
   TablePagination,
   TableRow,
-  TextField,
 } from "@mui/material";
-import SearchIcon from "@mui/icons-material/Search";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import FilterBar from "../components/FilterBar";
+import TableState from "../components/TableState";
 import { useAuth } from "../context/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal } from "../hooks/useFormModal";
@@ -35,6 +34,8 @@ import {
 } from "../services/userEndpoints";
 
 const PAGE_SIZE = 10;
+
+const COLUMNS = ["Nombre", "Email", "Rol", "Estado", "Creado", "Acciones"];
 
 const ROLE_TO_NUM: Record<string, 1 | 2> = {
   Administrador: 1,
@@ -173,34 +174,7 @@ export default function Users() {
         action={{ label: "+ Invitar Usuario", onClick: () => inviteModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <Paper
-          elevation={0}
-          sx={{
-            border: "1px solid #E5E7EB",
-            p: 2,
-            mb: 2,
-            display: "flex",
-            flexWrap: { xs: "wrap", sm: "nowrap" },
-            gap: 2,
-            alignItems: "center",
-          }}
-        >
-          <TextField
-            size="small"
-            placeholder="Buscar..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            sx={{ flex: 1, minWidth: { xs: "100%", sm: 0 } }}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ fontSize: 16, color: "#9CA3AF" }} />
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
+        <FilterBar search={search} onSearchChange={setSearch}>
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <Select
               value={filterEstado}
@@ -222,56 +196,30 @@ export default function Users() {
               <MenuItem value="Administrador">Administrador</MenuItem>
             </Select>
           </FormControl>
-        </Paper>
+        </FilterBar>
 
-        <TableContainer
-          component={Paper}
-          elevation={0}
-          sx={{ border: "1px solid #E5E7EB", overflowX: "auto" }}
-        >
+        <TableContainer component={Paper}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: "#F9FAFB" }}>
-                {["Nombre", "Email", "Rol", "Estado", "Creado", "Acciones"].map(
-                  (col) => (
-                    <TableCell
-                      key={col}
-                      sx={{ fontSize: 12, fontWeight: 600, color: "#374151", py: 2 }}
-                    >
-                      {col}
-                    </TableCell>
-                  ),
-                )}
+              <TableRow>
+                {COLUMNS.map((col) => (
+                  <TableCell key={col}>{col}</TableCell>
+                ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 6 }).map((_, j) => (
-                      <TableCell key={j}>
-                        <Skeleton variant="text" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={6}
-                    align="center"
-                    sx={{ py: 4, color: "#9CA3AF", fontSize: 13 }}
-                  >
-                    No se encontraron usuarios
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filtered.map((u) => {
+              <TableState
+                loading={loading}
+                isEmpty={filtered.length === 0}
+                columns={COLUMNS.length}
+                emptyMessage="No se encontraron usuarios"
+              >
+                {filtered.map((u) => {
                   const isSelf = u.id === currentUser?.id;
                   return (
-                    <TableRow key={u.id} sx={{ "&:last-child td": { border: 0 } }}>
-                      <TableCell sx={{ fontSize: 13 }}>{u.fullName}</TableCell>
-                      <TableCell sx={{ fontSize: 13, color: "#4B5563" }}>
+                    <TableRow key={u.id}>
+                      <TableCell>{u.fullName}</TableCell>
+                      <TableCell sx={{ color: "text.secondary" }}>
                         {u.email}
                       </TableCell>
                       <TableCell>
@@ -288,48 +236,42 @@ export default function Users() {
                           }
                         />
                       </TableCell>
-                      <TableCell sx={{ fontSize: 13 }}>
+                      <TableCell>
                         {new Date(u.createdAt).toLocaleDateString("es-AR")}
                       </TableCell>
                       <TableCell>
-                        <Box sx={{ display: "flex", gap: 1 }}>
+                        <Stack direction="row" spacing={1}>
                           <Button
-                            size="small"
                             variant="outlined"
                             disabled={isSelf}
                             onClick={() => roleModal.open({ role: u.role }, u)}
-                            sx={{ fontSize: 12, py: 1, minWidth: 60 }}
                           >
                             Editar
                           </Button>
                           {u.invitationPending ? (
                             <Button
-                              size="small"
                               variant="outlined"
-                              disabled={resendingId === u.id}
+                              loading={resendingId === u.id}
                               onClick={() => handleResendInvite(u)}
-                              sx={{ fontSize: 12, py: 1, minWidth: 80 }}
                             >
-                              {resendingId === u.id ? "Enviando..." : "Reenviar"}
+                              Reenviar
                             </Button>
                           ) : (
                             <Button
-                              size="small"
-                              variant="outlined"
-                              color={u.isActive ? "error" : "success"}
+                              variant={u.isActive ? "danger" : "soft"}
+                              color="success"
                               disabled={isSelf}
                               onClick={() => handleToggleActive(u)}
-                              sx={{ fontSize: 12, py: 1, minWidth: 80 }}
                             >
                               {u.isActive ? "Desactivar" : "Activar"}
                             </Button>
                           )}
-                        </Box>
+                        </Stack>
                       </TableCell>
                     </TableRow>
                   );
-                })
-              )}
+                })}
+              </TableState>
             </TableBody>
           </Table>
           <TablePagination

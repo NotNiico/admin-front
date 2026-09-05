@@ -1,14 +1,13 @@
 import { useState } from "react";
 import {
   Box,
-  Grid,
+  Stack,
   Drawer,
   AppBar,
   Toolbar,
   IconButton,
   Typography,
   Tooltip,
-  useTheme,
 } from "@mui/material";
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
@@ -16,13 +15,13 @@ import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
 import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import type { ReactNode } from "react";
 import Sidebar from "./Sidebar";
+import BrandLogo from "./BrandLogo";
 import { useThemeMode } from "../theme/themeMode";
 
-const SIDEBAR_WIDTH = 350;
+const SIDEBAR_WIDTH = 260;
 const MOBILE_APPBAR_HEIGHT = 56;
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  const theme = useTheme();
   const { mode, toggle } = useThemeMode();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const isLight = mode === "light";
@@ -31,15 +30,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     <Box
       sx={{ width: "100%", minHeight: "100vh", bgcolor: "background.default" }}
     >
-      {/*  Mobile AppBar  */}
       <AppBar
         position="fixed"
         elevation={0}
         sx={{
           display: { xs: "flex", md: "none" },
-          background: "linear-gradient(90deg, #35629E 0%, #2C3699 100%)",
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
-          zIndex: theme.zIndex.drawer + 1,
+          bgcolor: "background.paper",
+          color: "text.primary",
+          borderBottom: "1px solid",
+          borderColor: "divider",
           height: MOBILE_APPBAR_HEIGHT,
         }}
       >
@@ -53,34 +52,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <IconButton
               onClick={() => setDrawerOpen(true)}
-              sx={{ color: "#fff", p: 1 }}
+              sx={{ color: "text.primary", p: 1 }}
               aria-label="Abrir menú"
             >
               <MenuRoundedIcon />
             </IconButton>
-            <Box
-              sx={{
-                width: 28,
-                height: 28,
-                borderRadius: 1.5,
-                background: "linear-gradient(135deg, #4A36A8 0%, #359492 100%)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Typography sx={{ color: "#fff", fontWeight: 800, fontSize: 13 }}>
-                O
-              </Typography>
-            </Box>
-            <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: 15 }}>
-              Optimeet
-            </Typography>
+            <BrandLogo size={28} />
+            <Typography variant="h5">Optimeet</Typography>
           </Box>
           <Tooltip title={isLight ? "Modo oscuro" : "Modo claro"}>
             <IconButton
               onClick={toggle}
-              sx={{ color: "rgba(255,255,255,0.75)" }}
+              sx={{ color: "text.secondary" }}
             >
               {isLight ? (
                 <DarkModeRoundedIcon fontSize="small" />
@@ -92,7 +75,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </Toolbar>
       </AppBar>
 
-      {/*  Mobile Drawer  */}
       <Drawer
         variant="temporary"
         open={drawerOpen}
@@ -104,6 +86,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             width: SIDEBAR_WIDTH,
             boxSizing: "border-box",
             border: "none",
+            display: "flex",
+            flexDirection: "column",
           },
         }}
       >
@@ -112,12 +96,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             display: "flex",
             justifyContent: "flex-end",
             p: 0.5,
-            bgcolor: "#35629E",
           }}
         >
           <IconButton
             onClick={() => setDrawerOpen(false)}
-            sx={{ color: "rgba(255,255,255,0.6)" }}
+            sx={{ color: "text.secondary" }}
           >
             <CloseRoundedIcon fontSize="small" />
           </IconButton>
@@ -125,31 +108,24 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <Sidebar />
       </Drawer>
 
-      {/*  Main Grid  */}
-      <Grid
-        container
-        sx={{
-          width: "100%",
-          minHeight: "100vh",
-          flexWrap: { xs: "wrap", md: "nowrap" },
-        }}
-      >
-        <Grid
-          size={{ xs: 12, md: 2 }}
+      <Stack direction="row" sx={{ width: "100%", minHeight: "100vh" }}>
+        <Box
+          component="aside"
           sx={{
             display: { xs: "none", md: "flex" },
+            width: SIDEBAR_WIDTH,
             flexShrink: 0,
-            width: { md: `${SIDEBAR_WIDTH}px !important` },
-            maxWidth: { md: `${SIDEBAR_WIDTH}px !important` },
-            flexBasis: { md: `${SIDEBAR_WIDTH}px !important` },
+            position: "sticky",
+            top: 0,
+            alignSelf: "flex-start",
+            height: "100vh",
           }}
         >
           <Sidebar />
-        </Grid>
+        </Box>
 
-        {/* Contenido */}
-        <Grid
-          size={{ xs: 12, md: 10 }}
+        <Box
+          component="main"
           sx={{
             display: "flex",
             flexDirection: "column",
@@ -159,8 +135,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           }}
         >
           {children}
-        </Grid>
-      </Grid>
+        </Box>
+      </Stack>
     </Box>
   );
 }

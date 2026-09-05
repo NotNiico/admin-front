@@ -1,69 +1,86 @@
-import { Chip, alpha } from "@mui/material";
-import { BRAND } from "../theme";
+import { Box, Chip } from "@mui/material";
+import type { ChipProps } from "@mui/material";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
 
-type StatusVariant = string;
+const STATUS_COLORS: Record<string, ChipProps["color"]> = {
+  Confirmado: "success",
+  Activo: "success",
+  Aprobado: "success",
 
-interface BadgeConfig {
-  bg: string;
-  color: string;
-}
+  Pendiente: "warning",
+  "Invitación pendiente": "warning",
 
-function getConfig(label: string): BadgeConfig {
-  switch (label) {
-    case "Confirmado":
-    case "Activo":
-    case "Aprobado":
-    case "Sí":
-      return { bg: alpha("#16A34A", 0.12), color: "#16A34A" };
+  Cancelado: "error",
+  Rechazado: "error",
+  Inactivo: "error",
+};
 
-    case "Pendiente":
-    case "Invitación pendiente":
-      return { bg: alpha("#D97706", 0.12), color: "#D97706" };
+const TAG_COLORS: Record<string, ChipProps["color"]> = {
+  Administrador: "primary",
+  EmpleadoExterno: "secondary",
+  Empleado: "default",
+  Espacio: "primary",
+  Recurso: "default",
+};
 
-    case "Cancelado":
-    case "Rechazado":
-    case "Inactivo":
-    case "No":
-      return { bg: alpha("#E53E3E", 0.12), color: "#E53E3E" };
-
-    case "Espacio":
-      return { bg: alpha(BRAND.primaryDark, 0.12), color: BRAND.primaryDark };
-
-    case "Recurso":
-      return { bg: alpha(BRAND.cta, 0.12), color: BRAND.cta };
-
-    case "Empleado":
-      return { bg: alpha("#475569", 0.1), color: "#475569" };
-
-    case "Administrador":
-      return { bg: alpha(BRAND.secondary, 0.12), color: BRAND.secondary };
-
-    case "EmpleadoExterno":
-      return { bg: alpha("#92400E", 0.1), color: "#92400E" };
-
-    default:
-      return { bg: alpha("#64748B", 0.1), color: "#64748B" };
-  }
-}
-
-export default function StatusBadge({ label }: { label: StatusVariant }) {
-  const { bg, color } = getConfig(label);
+function BooleanMark({ yes }: { yes: boolean }) {
+  const Icon = yes ? CheckRoundedIcon : RemoveRoundedIcon;
 
   return (
-    <Chip
-      label={label}
-      size="small"
+    <Box
+      component="span"
+      role="img"
+      aria-label={yes ? "Sí" : "No"}
       sx={{
-        bgcolor: bg,
-        color,
-        fontWeight: 600,
-        fontSize: "0.7rem",
-        height: 22,
-        borderRadius: "5px",
-        letterSpacing: "0.02em",
-        border: `1px solid ${alpha(color, 0.2)}`,
-        "& .MuiChip-label": { px: "8px" },
+        display: "inline-flex",
+        color: yes ? "text.primary" : "text.disabled",
       }}
-    />
+    >
+      <Icon sx={{ fontSize: 20 }} />
+    </Box>
+  );
+}
+
+function DottedLabel({ children }: { children: string }) {
+  return (
+    <Box
+      component="span"
+      sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}
+    >
+      <Box
+        component="span"
+        sx={{
+          width: 7,
+          height: 7,
+          borderRadius: "50%",
+          bgcolor: "currentColor",
+          flexShrink: 0,
+        }}
+      />
+      {children}
+    </Box>
+  );
+}
+
+export default function StatusBadge({ label }: { label: string }) {
+  if (label === "Sí" || label === "No") {
+    return <BooleanMark yes={label === "Sí"} />;
+  }
+
+  const statusColor = STATUS_COLORS[label];
+
+  if (statusColor) {
+    return (
+      <Chip
+        variant="status"
+        color={statusColor}
+        label={<DottedLabel>{label}</DottedLabel>}
+      />
+    );
+  }
+
+  return (
+    <Chip variant="tag" color={TAG_COLORS[label] ?? "default"} label={label} />
   );
 }

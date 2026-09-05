@@ -1,15 +1,9 @@
 import { useRef, useState } from "react";
-import {
-  Box,
-  Button,
-  CircularProgress,
-  IconButton,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material";
 import AddPhotoAlternateRoundedIcon from "@mui/icons-material/AddPhotoAlternateRounded";
 import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
 import ImageRoundedIcon from "@mui/icons-material/ImageRounded";
+import ImageFrame from "./ImageFrame";
 import {
   MAX_SPACE_IMAGES,
   deleteSpaceImage,
@@ -42,7 +36,7 @@ export default function SpaceImageManager({
 
   const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    
+
     event.target.value = "";
 
     if (!file) return;
@@ -89,68 +83,23 @@ export default function SpaceImageManager({
         style={{ display: "none" }}
       />
 
-      {main ? (
-        <Box
-          sx={{
-            position: "relative",
-            width: "100%",
-            aspectRatio: "16 / 10",
-            borderRadius: 2,
-            overflow: "hidden",
-            border: "1px solid",
-            borderColor: "divider",
-            bgcolor: "action.hover",
-          }}
-        >
+      <ImageFrame filled={!!main} busy={busy}>
+        {main ? (
           <Box
             component="img"
             src={main.url}
             alt={`Imagen de ${spaceName}`}
             sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
-          {busy && (
-            <Box
-              sx={{
-                position: "absolute",
-                inset: 0,
-                bgcolor: "rgba(0,0,0,0.35)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <CircularProgress size={28} sx={{ color: "#fff" }} />
-            </Box>
-          )}
-        </Box>
-      ) : (
-        <Box
-          sx={{
-            width: "100%",
-            aspectRatio: "16 / 10",
-            borderRadius: 2,
-            border: "1px dashed",
-            borderColor: "divider",
-            bgcolor: "action.hover",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 1,
-          }}
-        >
-          {busy ? (
-            <CircularProgress size={28} />
-          ) : (
-            <>
-              <ImageRoundedIcon sx={{ fontSize: 32, color: "text.disabled" }} />
-              <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
-                Sin imágenes
-              </Typography>
-            </>
-          )}
-        </Box>
-      )}
+        ) : (
+          <>
+            <ImageRoundedIcon sx={{ fontSize: 32, color: "text.disabled" }} />
+            <Typography variant="body2" color="text.secondary">
+              Sin imágenes
+            </Typography>
+          </>
+        )}
+      </ImageFrame>
 
       {images.length > 0 && (
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mt: 1.5 }}>
@@ -190,18 +139,14 @@ export default function SpaceImageManager({
                 <Tooltip title="Eliminar imagen">
                   <IconButton
                     size="small"
+                    variant="overlay"
                     aria-label={`Eliminar imagen ${index + 1}`}
                     disabled={busy}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleDelete(image.id);
                     }}
-                    sx={{
-                      bgcolor: "rgba(0,0,0,0.6)",
-                      color: "#fff",
-                      p: 0.25,
-                      "&:hover": { bgcolor: "rgba(220,38,38,0.9)" },
-                    }}
+                    sx={{ p: 0.25 }}
                   >
                     <DeleteRoundedIcon sx={{ fontSize: 14 }} />
                   </IconButton>
@@ -213,17 +158,16 @@ export default function SpaceImageManager({
       )}
 
       <Button
-        size="small"
         variant="outlined"
         startIcon={<AddPhotoAlternateRoundedIcon />}
         disabled={busy || atLimit}
         onClick={() => inputRef.current?.click()}
-        sx={{ mt: 1.5, fontSize: 12 }}
+        sx={{ mt: 1.5 }}
       >
         Agregar imagen
       </Button>
 
-      <Typography sx={{ fontSize: 11, color: "text.secondary", mt: 0.75 }}>
+      <Typography variant="metaText" sx={{ mt: 0.75, display: "block" }}>
         {atLimit
           ? `Alcanzaste el máximo de ${MAX_SPACE_IMAGES} imágenes.`
           : `${images.length} de ${MAX_SPACE_IMAGES} · JPG, PNG o WEBP hasta 5 MB.`}
