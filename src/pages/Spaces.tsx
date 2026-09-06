@@ -2,10 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
-  FormControl,
-  MenuItem,
   Paper,
-  Select,
   Stack,
   Table,
   TableBody,
@@ -22,6 +19,7 @@ import StatusBadge from "../components/Badge";
 import DetailDrawer from "../components/DetailDrawer";
 import SpaceImageManager from "../components/SpaceImageManager";
 import FilterBar from "../components/FilterBar";
+import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
@@ -188,29 +186,22 @@ export default function Spaces() {
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <FilterBar search={search} onSearchChange={resetPage(setSearch)}>
-          <FormControl size="small" sx={{ minWidth: 120 }}>
-            <Select
-              value={filterEstado}
-              onChange={(e) => resetPage(setFilterEstado)(e.target.value)}
-            >
-              <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Activo">Activo</MenuItem>
-              <MenuItem value="Inactivo">Inactivo</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 140 }}>
-            <Select
-              value={filterType}
-              onChange={(e) => resetPage(setFilterType)(e.target.value)}
-            >
-              <MenuItem value="Todos">Tipo</MenuItem>
-              {SPACE_TYPES.map((t) => (
-                <MenuItem key={t} value={t}>
-                  {t}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <FilterSelect
+            label="Estado"
+            value={filterEstado}
+            onChange={resetPage(setFilterEstado)}
+            options={[
+              { value: "Activo", label: "Activo" },
+              { value: "Inactivo", label: "Inactivo" },
+            ]}
+            minWidth={120}
+          />
+          <FilterSelect
+            label="Tipo"
+            value={filterType}
+            onChange={resetPage(setFilterType)}
+            options={SPACE_TYPES.map((t) => ({ value: t, label: t }))}
+          />
         </FilterBar>
 
         <TableContainer component={Paper}>

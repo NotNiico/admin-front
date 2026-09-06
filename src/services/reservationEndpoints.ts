@@ -28,6 +28,7 @@ export interface ReservationQuery {
   pageSize?: number;
   status?: string;
   type?: string;
+  search?: string;
 }
 
 export const getReservations = (params: ReservationQuery = {}) =>

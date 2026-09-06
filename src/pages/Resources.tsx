@@ -2,10 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
-  FormControl,
-  MenuItem,
   Paper,
-  Select,
   Stack,
   Table,
   TableBody,
@@ -22,6 +19,7 @@ import StatusBadge from "../components/Badge";
 import DetailDrawer from "../components/DetailDrawer";
 import ResourceImageManager from "../components/ResourceImageManager";
 import FilterBar from "../components/FilterBar";
+import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
@@ -203,29 +201,22 @@ export default function Resources() {
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <FilterBar search={search} onSearchChange={resetPage(setSearch)}>
-          <FormControl size="small" sx={{ minWidth: 120 }}>
-            <Select
-              value={filterEstado}
-              onChange={(e) => resetPage(setFilterEstado)(e.target.value)}
-            >
-              <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Activo">Activo</MenuItem>
-              <MenuItem value="Inactivo">Inactivo</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 140 }}>
-            <Select
-              value={filterCategory}
-              onChange={(e) => resetPage(setFilterCategory)(e.target.value)}
-            >
-              <MenuItem value="Todos">Categoría</MenuItem>
-              {categories.map((c) => (
-                <MenuItem key={c} value={c}>
-                  {c}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <FilterSelect
+            label="Estado"
+            value={filterEstado}
+            onChange={resetPage(setFilterEstado)}
+            options={[
+              { value: "Activo", label: "Activo" },
+              { value: "Inactivo", label: "Inactivo" },
+            ]}
+            minWidth={120}
+          />
+          <FilterSelect
+            label="Categoría"
+            value={filterCategory}
+            onChange={resetPage(setFilterCategory)}
+            options={categories.map((c) => ({ value: c, label: c }))}
+          />
         </FilterBar>
 
         <TableContainer component={Paper}>

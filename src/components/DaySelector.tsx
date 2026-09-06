@@ -13,6 +13,12 @@ export default function DaySelector({ value, onChange }: DaySelectorProps) {
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+      {!isToday && (
+        <Button onClick={() => onChange(todayIso())} sx={{ mr: 0.5 }}>
+          Hoy
+        </Button>
+      )}
+
       <Tooltip title="Día anterior">
         <IconButton
           size="small"
@@ -44,11 +50,6 @@ export default function DaySelector({ value, onChange }: DaySelectorProps) {
         </IconButton>
       </Tooltip>
 
-      {!isToday && (
-        <Button onClick={() => onChange(todayIso())} sx={{ ml: 0.5 }}>
-          Hoy
-        </Button>
-      )}
     </Box>
   );
 }

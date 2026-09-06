@@ -20,8 +20,16 @@ export interface PaginatedUsers {
   totalPages: number;
 }
 
-export const getUsers = (page = 1, pageSize = 20) =>
-  api.get<PaginatedUsers>("/users", { params: { page, pageSize } }).then((r) => r.data);
+export interface UserQuery {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  role?: string;
+  status?: "active" | "inactive" | "invited";
+}
+
+export const getUsers = (params: UserQuery = {}) =>
+  api.get<PaginatedUsers>("/users", { params }).then((r) => r.data);
 
 export const changeUserRole = (id: number, role: 1 | 2 | 3) =>
   api.put(`/users/${id}/role`, { role });
