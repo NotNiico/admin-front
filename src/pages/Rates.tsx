@@ -53,7 +53,9 @@ export default function Rates() {
   const [coworkingSpaces, setCoworkingSpaces] = useState<SpaceDto[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const { search, setSearch, setPage, paginate } = useFilteredTable({ pageSize: PAGE_SIZE });
+  const { search, setSearch, isFiltered, clearFilters, setPage, paginate } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+  });
 
   const [createOpen, setCreateOpen] = useState(false);
   const [cSpaceId, setCSpaceId] = useState<number | "">("");
@@ -214,7 +216,9 @@ export default function Rates() {
                 loading={loading}
                 isEmpty={filtered.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="No hay tarifas configuradas"
+                emptyMessage="Todavía no hay tarifas configuradas"
+                isFiltered={isFiltered}
+                onClearFilters={clearFilters}
               >
                 {paginated.map((rate) => (
                   <TableRow key={rate.id}>

@@ -1,5 +1,6 @@
-import { InputAdornment, Paper, Stack, TextField } from "@mui/material";
+import { IconButton, InputAdornment, Paper, Stack, TextField } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import type { ReactNode } from "react";
 
 interface FilterBarProps {
@@ -34,6 +35,22 @@ export default function FilterBar({
               startAdornment: (
                 <InputAdornment position="start">
                   <SearchIcon sx={{ fontSize: 16, color: "text.disabled" }} />
+                </InputAdornment>
+              ),
+              endAdornment: search !== "" && (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    edge="end"
+                    aria-label="Limpiar búsqueda"
+                    onClick={() => onSearchChange("")}
+                    sx={{
+                      color: "text.disabled",
+                      "&:hover": { color: "text.secondary" },
+                    }}
+                  >
+                    <CloseRoundedIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
                 </InputAdornment>
               ),
             },

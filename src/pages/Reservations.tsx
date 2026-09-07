@@ -76,6 +76,8 @@ export default function Reservations() {
     setSearch,
     filters,
     setFilter,
+    isFiltered,
+    clearFilters,
     page,
     setPage,
   } = useFilteredTable({
@@ -136,7 +138,9 @@ export default function Reservations() {
                 loading={loading}
                 isEmpty={reservations.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="No se encontraron reservas"
+                emptyMessage="Todavía no hay reservas en la organización"
+                isFiltered={isFiltered}
+                onClearFilters={clearFilters}
               >
                 {reservations.map((r) => (
                   <TableRow key={r.id}>

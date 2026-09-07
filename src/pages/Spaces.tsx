@@ -77,7 +77,16 @@ export default function Spaces() {
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  const { search, setSearch, filters, setFilter, setPage, paginate } = useFilteredTable({
+  const {
+    search,
+    setSearch,
+    filters,
+    setFilter,
+    isFiltered,
+    clearFilters,
+    setPage,
+    paginate,
+  } = useFilteredTable({
     pageSize: PAGE_SIZE,
     filters: { status: "", type: "" },
   });
@@ -216,7 +225,9 @@ export default function Spaces() {
                 loading={loading}
                 isEmpty={filtered.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="No se encontraron espacios"
+                emptyMessage="Todavía no hay espacios cargados"
+                isFiltered={isFiltered}
+                onClearFilters={clearFilters}
               >
                 {paginated.map((s) => (
                   <TableRow

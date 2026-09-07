@@ -67,6 +67,8 @@ export default function Users() {
     setSearch,
     filters,
     setFilter,
+    isFiltered,
+    clearFilters,
     page,
     setPage,
   } = useFilteredTable({
@@ -195,7 +197,9 @@ export default function Users() {
                 loading={loading}
                 isEmpty={users.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="No se encontraron usuarios"
+                emptyMessage="Todavía no hay usuarios en la organización"
+                isFiltered={isFiltered}
+                onClearFilters={clearFilters}
               >
                 {users.map((u) => {
                   const isSelf = u.id === currentUser?.id;

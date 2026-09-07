@@ -16,6 +16,7 @@ export interface TableQuery<F extends string> {
 interface UseFilteredTableOptions<T, F extends string> {
   pageSize: number;
   filters?: Record<F, string>;
+  initialFilters?: Partial<Record<F, string>>;
   fetcher?: (query: TableQuery<F>) => Promise<PagedResult<T>>;
   onError?: (message: string) => void;
   errorMessage?: string;
@@ -23,13 +24,14 @@ interface UseFilteredTableOptions<T, F extends string> {
 
 export function useFilteredTable<T = never, F extends string = never>({
   pageSize,
-  filters: defaults = {} as Record<F, string>,
+  filters: neutral = {} as Record<F, string>,
+  initialFilters,
   fetcher,
   onError,
   errorMessage = "Error al cargar los datos",
 }: UseFilteredTableOptions<T, F>) {
   const [search, setSearchValue] = useState("");
-  const [filters, setFilters] = useState(defaults);
+  const [filters, setFilters] = useState({ ...neutral, ...initialFilters });
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search.trim());
 
@@ -40,6 +42,16 @@ export function useFilteredTable<T = never, F extends string = never>({
 
   const setFilter = (name: F) => (value: string) => {
     setFilters((prev) => ({ ...prev, [name]: value }));
+    setPage(1);
+  };
+
+  const isFiltered =
+    search.trim() !== "" ||
+    (Object.keys(neutral) as F[]).some((name) => filters[name] !== neutral[name]);
+
+  const clearFilters = () => {
+    setSearchValue("");
+    setFilters(neutral);
     setPage(1);
   };
 
@@ -96,6 +108,8 @@ export function useFilteredTable<T = never, F extends string = never>({
     setSearch,
     filters,
     setFilter,
+    isFiltered,
+    clearFilters,
     page,
     setPage,
     paginate,

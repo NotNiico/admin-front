@@ -85,20 +85,33 @@ export default function Approvals() {
   const snackbar = useSnackbar();
   const { count: pendientes, refresh: refreshPendingBadge } = usePendingApprovals();
 
-  const { rows, totalCount, loading, reload, search, setSearch, filters, setFilter, page, setPage } =
-    useFilteredTable({
-      pageSize: PAGE_SIZE,
-      filters: { status: "Pending" },
-      fetcher: (query) =>
-        getApprovals({
-          status: query.filters.status || undefined,
-          search: query.search || undefined,
-          page: query.page,
-          pageSize: query.pageSize,
-        }),
-      onError: (message) => snackbar.show(message, "error"),
-      errorMessage: "Error al cargar las aprobaciones",
-    });
+  const {
+    rows,
+    totalCount,
+    loading,
+    reload,
+    search,
+    setSearch,
+    filters,
+    setFilter,
+    isFiltered,
+    clearFilters,
+    page,
+    setPage,
+  } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+    filters: { status: "" },
+    initialFilters: { status: "Pending" },
+    fetcher: (query) =>
+      getApprovals({
+        status: query.filters.status || undefined,
+        search: query.search || undefined,
+        page: query.page,
+        pageSize: query.pageSize,
+      }),
+    onError: (message) => snackbar.show(message, "error"),
+    errorMessage: "Error al cargar las aprobaciones",
+  });
 
   const confirmModal = useConfirmModal(snackbar.show);
 
@@ -194,7 +207,9 @@ export default function Approvals() {
                 loading={loading}
                 isEmpty={rows.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="No se encontraron solicitudes"
+                emptyMessage="Todavía no hay solicitudes de aprobación"
+                isFiltered={isFiltered}
+                onClearFilters={clearFilters}
               >
                 {rows.map((a) => (
                   <TableRow
