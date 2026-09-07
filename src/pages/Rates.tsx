@@ -32,6 +32,7 @@ import FilterBar from "../components/FilterBar";
 import TableState from "../components/TableState";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFilteredTable } from "../hooks/useFilteredTable";
+import { matchesSearch } from "../utils/textMatching";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
   createCoworkingRate,
@@ -180,11 +181,7 @@ export default function Rates() {
     }
   };
 
-  const filtered = rates.filter(
-    (r) =>
-      r.spaceName.toLowerCase().includes(search.toLowerCase()) ||
-      r.period.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = rates.filter((r) => matchesSearch(search, r.spaceName, r.period));
 
   const { page: currentPage, rows: paginated } = paginate(filtered);
 

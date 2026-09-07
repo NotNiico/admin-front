@@ -24,6 +24,7 @@ import TableState from "../components/TableState";
 import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFilteredTable } from "../hooks/useFilteredTable";
+import { matchesSearch } from "../utils/textMatching";
 import { useFormModal } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
@@ -173,8 +174,7 @@ export default function Resources() {
 
   const filtered = resources.filter(
     (r) =>
-      (r.name.toLowerCase().includes(search.toLowerCase()) ||
-        r.category.toLowerCase().includes(search.toLowerCase())) &&
+      matchesSearch(search, r.name, r.category) &&
       (!filters.category || r.category === filters.category) &&
       (!filters.status || (filters.status === "active") === r.isActive),
   );

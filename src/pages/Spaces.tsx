@@ -24,6 +24,7 @@ import TableState from "../components/TableState";
 import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFilteredTable } from "../hooks/useFilteredTable";
+import { matchesSearch } from "../utils/textMatching";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
@@ -155,8 +156,7 @@ export default function Spaces() {
 
   const filtered = spaces.filter(
     (s) =>
-      (s.name.toLowerCase().includes(search.toLowerCase()) ||
-        s.type.toLowerCase().includes(search.toLowerCase())) &&
+      matchesSearch(search, s.name, s.type) &&
       (!filters.type || s.type === filters.type) &&
       (!filters.status || (filters.status === "active") === s.isActive),
   );
