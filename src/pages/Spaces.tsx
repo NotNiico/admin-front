@@ -23,6 +23,7 @@ import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
@@ -37,6 +38,11 @@ import {
 const SPACE_TYPES = ["Sala", "Auditorio", "Escritorio"];
 
 const PAGE_SIZE = 10;
+
+const STATUS_OPTIONS = [
+  { value: "active", label: "Activo" },
+  { value: "inactive", label: "Inactivo" },
+];
 
 const COLUMNS = [
   { label: "", width: 64 },
@@ -69,11 +75,12 @@ const SPACE_FIELDS: FieldDef[] = [
 export default function Spaces() {
   const [spaces, setSpaces] = useState<SpaceDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [filterType, setFilterType] = useState("Todos");
-  const [filterEstado, setFilterEstado] = useState("Todos");
-  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  const { search, setSearch, filters, setFilter, setPage, paginate } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+    filters: { status: "", type: "" },
+  });
 
   const snackbar = useSnackbar();
 
@@ -141,19 +148,11 @@ export default function Spaces() {
     (s) =>
       (s.name.toLowerCase().includes(search.toLowerCase()) ||
         s.type.toLowerCase().includes(search.toLowerCase())) &&
-      (filterType === "Todos" || s.type === filterType) &&
-      (filterEstado === "Todos" ||
-        (filterEstado === "Activo" ? s.isActive : !s.isActive)),
+      (!filters.type || s.type === filters.type) &&
+      (!filters.status || (filters.status === "active") === s.isActive),
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-
-  const resetPage = <T,>(setter: (v: T) => void) => (value: T) => {
-    setter(value);
-    setPage(1);
-  };
+  const { page: currentPage, rows: paginated } = paginate(filtered);
 
   const selected = spaces.find((s) => s.id === selectedId) ?? null;
 
@@ -185,21 +184,18 @@ export default function Spaces() {
         action={{ label: "+ Nuevo Espacio", onClick: () => formModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <FilterBar search={search} onSearchChange={resetPage(setSearch)}>
+        <FilterBar search={search} onSearchChange={setSearch}>
           <FilterSelect
             label="Estado"
-            value={filterEstado}
-            onChange={resetPage(setFilterEstado)}
-            options={[
-              { value: "Activo", label: "Activo" },
-              { value: "Inactivo", label: "Inactivo" },
-            ]}
+            value={filters.status}
+            onChange={setFilter("status")}
+            options={STATUS_OPTIONS}
             minWidth={120}
           />
           <FilterSelect
             label="Tipo"
-            value={filterType}
-            onChange={resetPage(setFilterType)}
+            value={filters.type}
+            onChange={setFilter("type")}
             options={SPACE_TYPES.map((t) => ({ value: t, label: t }))}
           />
         </FilterBar>

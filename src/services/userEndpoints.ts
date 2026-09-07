@@ -25,7 +25,7 @@ export interface UserQuery {
   pageSize?: number;
   search?: string;
   role?: string;
-  status?: "active" | "inactive" | "invited";
+  status?: string;
 }
 
 export const getUsers = (params: UserQuery = {}) =>

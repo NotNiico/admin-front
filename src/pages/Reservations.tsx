@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -19,13 +18,9 @@ import FilterBar from "../components/FilterBar";
 import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import { useSnackbar } from "../hooks/useSnackbar";
-import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useConfirmModal } from "../hooks/useConfirmModal";
-import {
-  cancelReservation,
-  getReservations,
-  type ReservationDto
-} from "../services/reservationEndpoints";
+import { cancelReservation, getReservations } from "../services/reservationEndpoints";
 
 const TYPE_LABEL: Record<string, string> = {
   Space: "Espacio",
@@ -70,63 +65,33 @@ const COLUMNS = [
 const isResource = (type: string) => type === "Resource";
 
 export default function Reservations() {
-  const [reservations, setReservations] = useState<ReservationDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [filterType, setFilterType] = useState("Todos");
-  const [filterStatus, setFilterStatus] = useState("Todos");
-  const [page, setPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-
   const snackbar = useSnackbar();
 
-  const { show } = snackbar;
-
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
-
-  const debouncedSearch = useDebouncedValue(search);
-
-  useEffect(() => {
-    let ignore = false;
-
-    const load = async () => {
-      try {
-        const data = await getReservations({
-          page,
-          pageSize: PAGE_SIZE,
-          status: filterStatus === "Todos" ? undefined : filterStatus,
-          type: filterType === "Todos" ? undefined : filterType,
-          search: debouncedSearch.trim() || undefined,
-        });
-
-        if (ignore) return;
-
-        if (data.items.length === 0 && page > 1) {
-          setPage(page - 1);
-          return;
-        }
-
-        setReservations(data.items);
-        setTotalCount(data.totalCount);
-      } catch {
-        if (!ignore) show("Error al cargar las reservas", "error");
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-
-    load();
-    
-    return () => {
-      ignore = true;
-    };
-  }, [page, filterStatus, filterType, debouncedSearch, reloadKey, show]);
-
-  const handleFilterChange = (setter: (v: string) => void) => (value: string) => {
-    setter(value);
-    setPage(1);
-  };
+  const {
+    rows: reservations,
+    totalCount,
+    loading,
+    reload,
+    search,
+    setSearch,
+    filters,
+    setFilter,
+    page,
+    setPage,
+  } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+    filters: { type: "", status: "" },
+    fetcher: (query) =>
+      getReservations({
+        page: query.page,
+        pageSize: query.pageSize,
+        status: query.filters.status || undefined,
+        type: query.filters.type || undefined,
+        search: query.search || undefined,
+      }),
+    onError: (message) => snackbar.show(message, "error"),
+    errorMessage: "Error al cargar las reservas",
+  });
 
   const confirmModal = useConfirmModal(snackbar.show);
 
@@ -139,20 +104,20 @@ export default function Reservations() {
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <FilterBar
           search={search}
-          onSearchChange={handleFilterChange(setSearch)}
+          onSearchChange={setSearch}
           placeholder="Buscar por usuario, espacio o recurso..."
         >
           <FilterSelect
             label="Tipo"
-            value={filterType}
-            onChange={handleFilterChange(setFilterType)}
+            value={filters.type}
+            onChange={setFilter("type")}
             options={Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))}
             minWidth={120}
           />
           <FilterSelect
             label="Estado"
-            value={filterStatus}
-            onChange={handleFilterChange(setFilterStatus)}
+            value={filters.status}
+            onChange={setFilter("status")}
             options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))}
           />
         </FilterBar>

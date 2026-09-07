@@ -23,6 +23,7 @@ import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useFormModal } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
@@ -83,14 +84,20 @@ const RESOURCE_FIELDS = [
 
 const PAGE_SIZE = 10;
 
+const STATUS_OPTIONS = [
+  { value: "active", label: "Activo" },
+  { value: "inactive", label: "Inactivo" },
+];
+
 export default function Resources() {
   const [resources, setResources] = useState<ResourceDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [filterCategory, setFilterCategory] = useState("Todos");
-  const [filterEstado, setFilterEstado] = useState("Todos");
-  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  const { search, setSearch, filters, setFilter, setPage, paginate } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+    filters: { status: "", category: "" },
+  });
 
   const snackbar = useSnackbar();
 
@@ -159,19 +166,11 @@ export default function Resources() {
     (r) =>
       (r.name.toLowerCase().includes(search.toLowerCase()) ||
         r.category.toLowerCase().includes(search.toLowerCase())) &&
-      (filterCategory === "Todos" || r.category === filterCategory) &&
-      (filterEstado === "Todos" ||
-        (filterEstado === "Activo" ? r.isActive : !r.isActive)),
+      (!filters.category || r.category === filters.category) &&
+      (!filters.status || (filters.status === "active") === r.isActive),
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-
-  const resetPage = <T,>(setter: (v: T) => void) => (value: T) => {
-    setter(value);
-    setPage(1);
-  };
+  const { page: currentPage, rows: paginated } = paginate(filtered);
 
   const selected = resources.find((r) => r.id === selectedId) ?? null;
 
@@ -200,21 +199,18 @@ export default function Resources() {
         action={{ label: "+ Nuevo Recurso", onClick: () => formModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <FilterBar search={search} onSearchChange={resetPage(setSearch)}>
+        <FilterBar search={search} onSearchChange={setSearch}>
           <FilterSelect
             label="Estado"
-            value={filterEstado}
-            onChange={resetPage(setFilterEstado)}
-            options={[
-              { value: "Activo", label: "Activo" },
-              { value: "Inactivo", label: "Inactivo" },
-            ]}
+            value={filters.status}
+            onChange={setFilter("status")}
+            options={STATUS_OPTIONS}
             minWidth={120}
           />
           <FilterSelect
             label="Categoría"
-            value={filterCategory}
-            onChange={resetPage(setFilterCategory)}
+            value={filters.category}
+            onChange={setFilter("category")}
             options={categories.map((c) => ({ value: c, label: c }))}
           />
         </FilterBar>

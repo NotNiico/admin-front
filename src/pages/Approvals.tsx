@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   Box,
@@ -26,7 +26,7 @@ import TableState from "../components/TableState";
 import DetailDrawer from "../components/DetailDrawer";
 import { usePendingApprovals } from "../context/pendingApprovals";
 import { useSnackbar } from "../hooks/useSnackbar";
-import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
   approveApproval,
@@ -80,61 +80,27 @@ const formatReservationRange = (a: ApprovalDto) =>
     : `${formatDate(a.startTime)} · ${formatTime(a.startTime)} – ${formatTime(a.endTime)}`;
 
 export default function Approvals() {
-  const [rows, setRows] = useState<ApprovalDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState("Pending");
-  const [page, setPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
   const [selected, setSelected] = useState<ApprovalDto | null>(null);
 
   const snackbar = useSnackbar();
   const { count: pendientes, refresh: refreshPendingBadge } = usePendingApprovals();
 
-  const { show } = snackbar;
-
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
-
-  const debouncedSearch = useDebouncedValue(search);
-
-  useEffect(() => {
-    let ignore = false;
-
-    const load = async () => {
-      try {
-        const data = await getApprovals({
-          status: filterStatus === "Todas" ? undefined : filterStatus,
-          search: debouncedSearch.trim() || undefined,
-          page,
-          pageSize: PAGE_SIZE,
-        });
-        if (ignore) return;
-        if (data.items.length === 0 && page > 1) {
-          setPage(page - 1);
-          return;
-        }
-        setRows(data.items);
-        setTotalCount(data.totalCount);
-      } catch {
-        if (!ignore) show("Error al cargar las aprobaciones", "error");
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-
-    load();
-    return () => {
-      ignore = true;
-    };
-  }, [page, filterStatus, debouncedSearch, reloadKey, show]);
+  const { rows, totalCount, loading, reload, search, setSearch, filters, setFilter, page, setPage } =
+    useFilteredTable({
+      pageSize: PAGE_SIZE,
+      filters: { status: "Pending" },
+      fetcher: (query) =>
+        getApprovals({
+          status: query.filters.status || undefined,
+          search: query.search || undefined,
+          page: query.page,
+          pageSize: query.pageSize,
+        }),
+      onError: (message) => snackbar.show(message, "error"),
+      errorMessage: "Error al cargar las aprobaciones",
+    });
 
   const confirmModal = useConfirmModal(snackbar.show);
-
-  const resetPage = (setter: (v: string) => void) => (value: string) => {
-    setter(value);
-    setPage(1);
-  };
 
   const openApprove = (a: ApprovalDto) =>
     confirmModal.open({
@@ -197,19 +163,18 @@ export default function Approvals() {
 
         <FilterBar
           search={search}
-          onSearchChange={resetPage(setSearch)}
+          onSearchChange={setSearch}
           placeholder="Buscar por solicitante, espacio o n° de solicitud..."
         >
           <FilterSelect
             label="Estado"
-            value={filterStatus}
-            onChange={resetPage(setFilterStatus)}
+            value={filters.status}
+            onChange={setFilter("status")}
             options={[
               { value: "Pending", label: "Pendientes" },
               { value: "Approved", label: "Aprobadas" },
               { value: "Rejected", label: "Rechazadas" },
             ]}
-            allValue="Todas"
             allLabel="Todas"
             minWidth={160}
           />

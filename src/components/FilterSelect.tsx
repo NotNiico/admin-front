@@ -20,7 +20,7 @@ export default function FilterSelect({
   value,
   onChange,
   options,
-  allValue = "Todos",
+  allValue = "",
   allLabel = "Todos",
   minWidth = 140,
 }: FilterSelectProps) {
@@ -29,6 +29,7 @@ export default function FilterSelect({
       <Select
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        displayEmpty
         renderValue={(selected) =>
           selected === allValue ? (
             <Box component="span" sx={{ color: "text.secondary" }}>

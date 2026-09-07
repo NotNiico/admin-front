@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Box,
   Button,
@@ -20,7 +20,7 @@ import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import { useAuth } from "../context/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
-import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useFormModal } from "../hooks/useFormModal";
 import {
   activateUser,
@@ -36,11 +36,16 @@ const PAGE_SIZE = 10;
 
 const COLUMNS = ["Nombre", "Email", "Rol", "Estado", "Creado", "Acciones"];
 
-const STATUS_TO_API: Record<string, "active" | "inactive" | "invited" | undefined> = {
-  Activo: "active",
-  Inactivo: "inactive",
-  "Invitación pendiente": "invited",
-};
+const STATUS_OPTIONS = [
+  { value: "active", label: "Activo" },
+  { value: "inactive", label: "Inactivo" },
+  { value: "invited", label: "Invitación pendiente" },
+];
+
+const ROLE_OPTIONS = [
+  { value: "Empleado", label: "Empleado" },
+  { value: "Administrador", label: "Administrador" },
+];
 
 const ROLE_TO_NUM: Record<string, 1 | 2> = {
   Administrador: 1,
@@ -51,58 +56,33 @@ export default function Users() {
   const { user: currentUser } = useAuth();
   const { show: showSnackbar, Snackbar } = useSnackbar();
 
-  const [users, setUsers] = useState<UserDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-
-  const [search, setSearch] = useState("");
-  const [filterRol, setFilterRol] = useState("Todos");
-  const [filterEstado, setFilterEstado] = useState("Todos");
-
   const [resendingId, setResendingId] = useState<number | null>(null);
 
-  const [reloadKey, setReloadKey] = useState(0);
-  const fetchUsers = useCallback(() => setReloadKey((k) => k + 1), []);
-
-  const debouncedSearch = useDebouncedValue(search);
-
-  useEffect(() => {
-    let ignore = false;
-
-    const load = async () => {
-      try {
-        const data = await getUsers({
-          page,
-          pageSize: PAGE_SIZE,
-          search: debouncedSearch.trim() || undefined,
-          role: filterRol === "Todos" ? undefined : filterRol,
-          status: STATUS_TO_API[filterEstado],
-        });
-        if (ignore) return;
-        if (data.items.length === 0 && page > 1) {
-          setPage(page - 1);
-          return;
-        }
-        setUsers(data.items);
-        setTotalCount(data.totalCount);
-      } catch {
-        if (!ignore) showSnackbar("Error al cargar los usuarios", "error");
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-
-    load();
-    return () => {
-      ignore = true;
-    };
-  }, [page, debouncedSearch, filterRol, filterEstado, reloadKey, showSnackbar]);
-
-  const resetPage = (setter: (v: string) => void) => (value: string) => {
-    setter(value);
-    setPage(1);
-  };
+  const {
+    rows: users,
+    totalCount,
+    loading,
+    reload: fetchUsers,
+    search,
+    setSearch,
+    filters,
+    setFilter,
+    page,
+    setPage,
+  } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+    filters: { status: "", role: "" },
+    fetcher: (query) =>
+      getUsers({
+        page: query.page,
+        pageSize: query.pageSize,
+        search: query.search || undefined,
+        role: query.filters.role || undefined,
+        status: query.filters.status || undefined,
+      }),
+    onError: (message) => showSnackbar(message, "error"),
+    errorMessage: "Error al cargar los usuarios",
+  });
 
   const roleModal = useFormModal<UserDto>({
     fields: [
@@ -183,28 +163,21 @@ export default function Users() {
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <FilterBar
           search={search}
-          onSearchChange={resetPage(setSearch)}
+          onSearchChange={setSearch}
           placeholder="Buscar por nombre o email..."
         >
           <FilterSelect
             label="Estado"
-            value={filterEstado}
-            onChange={resetPage(setFilterEstado)}
-            options={[
-              { value: "Activo", label: "Activo" },
-              { value: "Inactivo", label: "Inactivo" },
-              { value: "Invitación pendiente", label: "Invitación pendiente" },
-            ]}
+            value={filters.status}
+            onChange={setFilter("status")}
+            options={STATUS_OPTIONS}
             minWidth={120}
           />
           <FilterSelect
             label="Rol"
-            value={filterRol}
-            onChange={resetPage(setFilterRol)}
-            options={[
-              { value: "Empleado", label: "Empleado" },
-              { value: "Administrador", label: "Administrador" },
-            ]}
+            value={filters.role}
+            onChange={setFilter("role")}
+            options={ROLE_OPTIONS}
           />
         </FilterBar>
 
