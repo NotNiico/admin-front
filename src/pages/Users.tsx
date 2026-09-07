@@ -18,6 +18,7 @@ import StatusBadge from "../components/Badge";
 import FilterBar from "../components/FilterBar";
 import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
+import TableProgressBar from "../components/TableProgressBar";
 import { useAuth } from "../context/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFilteredTable } from "../hooks/useFilteredTable";
@@ -62,6 +63,7 @@ export default function Users() {
     rows: users,
     totalCount,
     loading,
+    refreshing,
     reload: fetchUsers,
     search,
     setSearch,
@@ -183,7 +185,10 @@ export default function Users() {
           />
         </FilterBar>
 
-        <TableContainer component={Paper}>
+        <TableContainer
+          component={Paper}
+          sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -193,6 +198,7 @@ export default function Users() {
               </TableRow>
             </TableHead>
             <TableBody>
+              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState
                 loading={loading}
                 isEmpty={users.length === 0}

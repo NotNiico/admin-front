@@ -17,6 +17,7 @@ import StatusBadge from "../components/Badge";
 import FilterBar from "../components/FilterBar";
 import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
+import TableProgressBar from "../components/TableProgressBar";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useConfirmModal } from "../hooks/useConfirmModal";
@@ -71,6 +72,7 @@ export default function Reservations() {
     rows: reservations,
     totalCount,
     loading,
+    refreshing,
     reload,
     search,
     setSearch,
@@ -124,7 +126,10 @@ export default function Reservations() {
           />
         </FilterBar>
 
-        <TableContainer component={Paper}>
+        <TableContainer
+          component={Paper}
+          sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -134,6 +139,7 @@ export default function Reservations() {
               </TableRow>
             </TableHead>
             <TableBody>
+              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState
                 loading={loading}
                 isEmpty={reservations.length === 0}

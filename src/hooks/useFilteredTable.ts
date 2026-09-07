@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDebouncedValue } from "./useDebouncedValue";
 
+const MIN_PROGRESS_MS = 400;
+
 export interface PagedResult<T> {
   items: T[];
   totalCount: number;
@@ -67,6 +69,7 @@ export function useFilteredTable<T = never, F extends string = never>({
   const [rows, setRows] = useState<T[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(fetcher !== undefined);
+  const [fetching, setFetching] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -81,9 +84,16 @@ export function useFilteredTable<T = never, F extends string = never>({
     let ignore = false;
 
     const load = async () => {
+      setFetching(true);
+      const startedAt = Date.now();
       try {
         const data = await run({ page, pageSize, search: debouncedSearch, filters });
         if (ignore) return;
+
+        const remaining = MIN_PROGRESS_MS - (Date.now() - startedAt);
+        if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+        if (ignore) return;
+
         if (data.items.length === 0 && page > 1) {
           setPage(page - 1);
           return;
@@ -93,7 +103,10 @@ export function useFilteredTable<T = never, F extends string = never>({
       } catch {
         if (!ignore) latest.current.onError?.(errorMessage);
       } finally {
-        if (!ignore) setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+          setFetching(false);
+        }
       }
     };
 
@@ -116,6 +129,7 @@ export function useFilteredTable<T = never, F extends string = never>({
     rows,
     totalCount,
     loading,
+    refreshing: fetching && !loading,
     reload,
   };
 }

@@ -23,6 +23,7 @@ import StatusBadge from "../components/Badge";
 import FilterBar from "../components/FilterBar";
 import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
+import TableProgressBar from "../components/TableProgressBar";
 import DetailDrawer from "../components/DetailDrawer";
 import { usePendingApprovals } from "../context/pendingApprovals";
 import { useSnackbar } from "../hooks/useSnackbar";
@@ -89,6 +90,7 @@ export default function Approvals() {
     rows,
     totalCount,
     loading,
+    refreshing,
     reload,
     search,
     setSearch,
@@ -193,7 +195,10 @@ export default function Approvals() {
           />
         </FilterBar>
 
-        <TableContainer component={Paper}>
+        <TableContainer
+          component={Paper}
+          sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -203,6 +208,7 @@ export default function Approvals() {
               </TableRow>
             </TableHead>
             <TableBody>
+              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState
                 loading={loading}
                 isEmpty={rows.length === 0}
