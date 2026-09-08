@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useDebouncedValue } from "./useDebouncedValue";
 
 const MIN_PROGRESS_MS = 400;
@@ -32,30 +33,44 @@ export function useFilteredTable<T = never, F extends string = never>({
   onError,
   errorMessage = "Error al cargar los datos",
 }: UseFilteredTableOptions<T, F>) {
-  const [search, setSearchValue] = useState("");
-  const [filters, setFilters] = useState({ ...neutral, ...initialFilters });
-  const [page, setPage] = useState(1);
+  const [params, setParams] = useSearchParams();
+
+  const filterNames = Object.keys(neutral) as F[];
+  const onFirstVisit = { ...neutral, ...initialFilters } as Record<F, string>;
+
+  const search = params.get("search") ?? "";
+  const page = Math.max(1, Number(params.get("page")) || 1);
   const debouncedSearch = useDebouncedValue(search.trim());
 
-  const setSearch = (value: string) => {
-    setSearchValue(value);
-    setPage(1);
-  };
+  const filtersKey = JSON.stringify(
+    Object.fromEntries(
+      filterNames.map((name) => [name, params.get(name) ?? onFirstVisit[name]]),
+    ),
+  );
+  const filters = useMemo(() => JSON.parse(filtersKey) as Record<F, string>, [filtersKey]);
 
-  const setFilter = (name: F) => (value: string) => {
-    setFilters((prev) => ({ ...prev, [name]: value }));
-    setPage(1);
-  };
+  const patch = (changes: Record<string, string | number>) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(changes)) {
+          const omitWhen =
+            key === "page" ? "1" : key === "search" ? "" : onFirstVisit[key as F];
+          if (String(value) === omitWhen) next.delete(key);
+          else next.set(key, String(value));
+        }
+        return next;
+      },
+      { replace: true },
+    );
+
+  const setSearch = (value: string) => patch({ search: value, page: 1 });
+  const setFilter = (name: F) => (value: string) => patch({ [name]: value, page: 1 });
+  const setPage = (value: number) => patch({ page: value });
+  const clearFilters = () => patch({ search: "", page: 1, ...neutral });
 
   const isFiltered =
-    search.trim() !== "" ||
-    (Object.keys(neutral) as F[]).some((name) => filters[name] !== neutral[name]);
-
-  const clearFilters = () => {
-    setSearchValue("");
-    setFilters(neutral);
-    setPage(1);
-  };
+    search.trim() !== "" || filterNames.some((name) => filters[name] !== neutral[name]);
 
   const paginate = <U>(items: U[]) => {
     const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
@@ -73,9 +88,9 @@ export function useFilteredTable<T = never, F extends string = never>({
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
-  const latest = useRef({ fetcher, onError });
+  const latest = useRef({ fetcher, onError, setPage });
   useEffect(() => {
-    latest.current = { fetcher, onError };
+    latest.current = { fetcher, onError, setPage };
   });
 
   useEffect(() => {
@@ -95,7 +110,7 @@ export function useFilteredTable<T = never, F extends string = never>({
         if (ignore) return;
 
         if (data.items.length === 0 && page > 1) {
-          setPage(page - 1);
+          latest.current.setPage(page - 1);
           return;
         }
         setRows(data.items);
