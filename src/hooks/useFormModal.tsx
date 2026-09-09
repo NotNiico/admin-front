@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Autocomplete,
   Box,
   Button,
   Checkbox,
@@ -49,11 +50,21 @@ type SelectFieldDef = {
   options: { value: string | number; label: string }[];
 };
 
+type AutocompleteFieldDef = {
+  type: "autocomplete";
+  name: string;
+  label: string;
+  required?: boolean;
+  options: string[];
+  defaultValue?: string;
+};
+
 export type FieldDef =
   | TextFieldDef
   | NumberFieldDef
   | CheckboxFieldDef
-  | SelectFieldDef;
+  | SelectFieldDef
+  | AutocompleteFieldDef;
 
 export type FormValues = Record<string, string | number | boolean>;
 
@@ -77,6 +88,7 @@ function buildDefaults(fields: FieldDef[]): FormValues {
       if (f.type === "number") return [f.name, f.min ?? 1];
       if (f.type === "checkbox") return [f.name, false];
       if (f.type === "select") return [f.name, f.options[0]?.value ?? ""];
+      if (f.type === "autocomplete") return [f.name, f.defaultValue ?? ""];
       return [f.name, ""];
     }),
   );
@@ -103,6 +115,8 @@ function validateForm(
         errors[f.name] = `Máximo ${f.max.toLocaleString("es-AR")}`;
     }
     if (f.type === "select" && f.required && !val) errors[f.name] = "Requerido";
+    if (f.type === "autocomplete" && f.required && !String(val ?? "").trim())
+      errors[f.name] = "Requerido";
   }
   return errors;
 }
@@ -264,6 +278,31 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
                     <FormHelperText>{errors[field.name]}</FormHelperText>
                   )}
                 </FormControl>
+              );
+            }
+            if (field.type === "autocomplete") {
+              const current = String(formValues[field.name] ?? "");
+              const options =
+                current && !field.options.includes(current)
+                  ? [current, ...field.options]
+                  : field.options;
+              return (
+                <Autocomplete
+                  key={field.name}
+                  size="small"
+                  fullWidth
+                  options={options}
+                  value={current || null}
+                  onChange={(_, value) => setField(field.name, value ?? "")}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label={field.label}
+                      error={!!errors[field.name]}
+                      helperText={errors[field.name]}
+                    />
+                  )}
+                />
               );
             }
             return null;

@@ -26,6 +26,9 @@ import {
   createOrganizationAdmin,
   type OrganizationDto,
 } from "../services/adminEndpoints";
+import { DEFAULT_TIME_ZONE, listTimeZones } from "../utils/timeZones";
+
+const TIME_ZONES = listTimeZones();
 
 const COLUMNS = [
   "Nombre",
@@ -71,21 +74,31 @@ export default function SuperAdmin() {
     fields: [
       { type: "text", name: "name", label: "Nombre", required: true, maxLength: 150 },
       { type: "text", name: "type", label: "Tipo", required: true, maxLength: 50 },
+      {
+        type: "autocomplete",
+        name: "timeZoneId",
+        label: "Zona horaria",
+        required: true,
+        options: TIME_ZONES,
+        defaultValue: DEFAULT_TIME_ZONE,
+      },
       { type: "checkbox", name: "coworkingPublicEnabled", label: "Coworking público habilitado" },
       { type: "checkbox", name: "checkinEnabled", label: "Check-in habilitado (QR + kiosk en cada espacio)" },
     ],
     createTitle: "Nueva organización",
     editTitle: "Editar organización",
     onSubmit: async (values, mode, original) => {
+      const timeZoneId = String(values.timeZoneId) || DEFAULT_TIME_ZONE;
       if (mode === "create") {
-        await createOrganization(String(values.name), String(values.type));
+        await createOrganization(String(values.name), String(values.type), timeZoneId);
       } else {
         await updateOrganization(
           original!.id,
           String(values.name),
           String(values.type),
           Boolean(values.coworkingPublicEnabled),
-          Boolean(values.checkinEnabled)
+          Boolean(values.checkinEnabled),
+          timeZoneId
         );
       }
       fetchOrgs();
@@ -185,6 +198,7 @@ export default function SuperAdmin() {
                               {
                                 name: org.name,
                                 type: org.type,
+                                timeZoneId: org.timeZoneId,
                                 coworkingPublicEnabled: org.coworkingPublicEnabled,
                                 checkinEnabled: org.checkinEnabled,
                               },

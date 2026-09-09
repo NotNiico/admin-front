@@ -7,6 +7,7 @@ export interface OrganizationDto {
   isActive: boolean;
   coworkingPublicEnabled: boolean;
   checkinEnabled: boolean;
+  timeZoneId: string;
   createdAt: string;
   userCount: number;
 }
@@ -14,18 +15,27 @@ export interface OrganizationDto {
 export const getOrganizations = () =>
   api.get<OrganizationDto[]>("/admin/organizations").then((r) => r.data);
 
-export const createOrganization = (name: string, type: string) =>
-  api.post<OrganizationDto>("/admin/organizations", { name, type }).then((r) => r.data);
+export const createOrganization = (name: string, type: string, timeZoneId: string) =>
+  api
+    .post<OrganizationDto>("/admin/organizations", { name, type, timeZoneId })
+    .then((r) => r.data);
 
 export const updateOrganization = (
   id: number,
   name: string,
   type: string,
   coworkingPublicEnabled: boolean,
-  checkinEnabled: boolean
+  checkinEnabled: boolean,
+  timeZoneId: string
 ) =>
   api
-    .put(`/admin/organizations/${id}`, { name, type, coworkingPublicEnabled, checkinEnabled })
+    .put(`/admin/organizations/${id}`, {
+      name,
+      type,
+      coworkingPublicEnabled,
+      checkinEnabled,
+      timeZoneId,
+    })
     .then((r) => r.data);
 
 export const deactivateOrganization = (id: number) =>
