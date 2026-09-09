@@ -10,6 +10,9 @@ export const fromIsoDate = (value: string) => {
 
 export const todayIso = () => toIsoDate(new Date());
 
+export const isIsoDate = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && toIsoDate(fromIsoDate(value)) === value;
+
 export const shiftIsoDate = (value: string, days: number) => {
   const date = fromIsoDate(value);
   date.setDate(date.getDate() + days);

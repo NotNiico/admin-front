@@ -1,12 +1,12 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Box, Button, Skeleton, Typography } from "@mui/material";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import DayTimeline from "../components/DayTimeline";
 import DaySelector from "../components/DaySelector";
-import { fromIsoDate, todayIso } from "../utils/dates";
+import { fromIsoDate, isIsoDate, todayIso } from "../utils/dates";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import { approveApproval, rejectApproval } from "../services/approvalEndpoints";
@@ -50,7 +50,21 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [data, setData] = useState<DashboardDto | null>(null);
   const [loading, setLoading] = useState(true);
-  const [day, setDay] = useState(todayIso);
+  const [params, setParams] = useSearchParams();
+  const dateParam = params.get("date");
+  const day = dateParam && isIsoDate(dateParam) ? dateParam : todayIso();
+
+  const setDay = (value: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === todayIso()) next.delete("date");
+        else next.set("date", value);
+        return next;
+      },
+      { replace: true },
+    );
+
   const snackbar = useSnackbar();
   const { show } = snackbar;
   const confirmModal = useConfirmModal(show);
