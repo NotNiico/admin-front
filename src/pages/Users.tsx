@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Box,
   Button,
-  FormControl,
-  MenuItem,
   Paper,
-  Select,
   Stack,
   Table,
   TableBody,
@@ -19,9 +16,12 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import FilterBar from "../components/FilterBar";
+import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
+import TableProgressBar from "../components/TableProgressBar";
 import { useAuth } from "../context/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useFormModal } from "../hooks/useFormModal";
 import {
   activateUser,
@@ -37,6 +37,17 @@ const PAGE_SIZE = 10;
 
 const COLUMNS = ["Nombre", "Email", "Rol", "Estado", "Creado", "Acciones"];
 
+const STATUS_OPTIONS = [
+  { value: "active", label: "Activo" },
+  { value: "inactive", label: "Inactivo" },
+  { value: "invited", label: "Invitación pendiente" },
+];
+
+const ROLE_OPTIONS = [
+  { value: "Empleado", label: "Empleado" },
+  { value: "Administrador", label: "Administrador" },
+];
+
 const ROLE_TO_NUM: Record<string, 1 | 2> = {
   Administrador: 1,
   Empleado: 2,
@@ -46,45 +57,36 @@ export default function Users() {
   const { user: currentUser } = useAuth();
   const { show: showSnackbar, Snackbar } = useSnackbar();
 
-  const [users, setUsers] = useState<UserDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-
-  const [search, setSearch] = useState("");
-  const [filterRol, setFilterRol] = useState("Todos");
-  const [filterEstado, setFilterEstado] = useState("Todos");
-
   const [resendingId, setResendingId] = useState<number | null>(null);
 
-  const [reloadKey, setReloadKey] = useState(0);
-  const fetchUsers = useCallback(() => setReloadKey((k) => k + 1), []);
-
-  useEffect(() => {
-    let ignore = false;
-
-    const load = async () => {
-      try {
-        const data = await getUsers(page, PAGE_SIZE);
-        if (ignore) return;
-        if (data.items.length === 0 && page > 1) {
-          setPage(page - 1);
-          return;
-        }
-        setUsers(data.items);
-        setTotalCount(data.totalCount);
-      } catch {
-        if (!ignore) showSnackbar("Error al cargar los usuarios", "error");
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-
-    load();
-    return () => {
-      ignore = true;
-    };
-  }, [page, reloadKey, showSnackbar]);
+  const {
+    rows: users,
+    totalCount,
+    loading,
+    refreshing,
+    reload: fetchUsers,
+    search,
+    setSearch,
+    filters,
+    setFilter,
+    isFiltered,
+    clearFilters,
+    page,
+    setPage,
+  } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+    filters: { status: "", role: "" },
+    fetcher: (query) =>
+      getUsers({
+        page: query.page,
+        pageSize: query.pageSize,
+        search: query.search || undefined,
+        role: query.filters.role || undefined,
+        status: query.filters.status || undefined,
+      }),
+    onError: (message) => showSnackbar(message, "error"),
+    errorMessage: "Error al cargar los usuarios",
+  });
 
   const roleModal = useFormModal<UserDto>({
     fields: [
@@ -128,17 +130,6 @@ export default function Users() {
     errorMessages: { create: "Error al enviar la invitación. El email puede ya estar registrado." },
   });
 
-  const filtered = users.filter(
-    (u) =>
-      (u.fullName.toLowerCase().includes(search.toLowerCase()) ||
-        u.email.toLowerCase().includes(search.toLowerCase())) &&
-      (filterRol === "Todos" || u.role === filterRol) &&
-      (filterEstado === "Todos" ||
-        (filterEstado === "Activo" && u.isActive) ||
-        (filterEstado === "Inactivo" && !u.isActive && !u.invitationPending) ||
-        (filterEstado === "Invitación pendiente" && u.invitationPending)),
-  );
-
   const handleToggleActive = async (u: UserDto) => {
     try {
       if (u.isActive) {
@@ -174,31 +165,30 @@ export default function Users() {
         action={{ label: "+ Invitar Usuario", onClick: () => inviteModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <FilterBar search={search} onSearchChange={setSearch}>
-          <FormControl size="small" sx={{ minWidth: 120 }}>
-            <Select
-              value={filterEstado}
-              onChange={(e) => setFilterEstado(e.target.value)}
-            >
-              <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Activo">Activo</MenuItem>
-              <MenuItem value="Inactivo">Inactivo</MenuItem>
-              <MenuItem value="Invitación pendiente">Invitación pendiente</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 140 }}>
-            <Select
-              value={filterRol}
-              onChange={(e) => setFilterRol(e.target.value)}
-            >
-              <MenuItem value="Todos">Rol</MenuItem>
-              <MenuItem value="Empleado">Empleado</MenuItem>
-              <MenuItem value="Administrador">Administrador</MenuItem>
-            </Select>
-          </FormControl>
+        <FilterBar
+          search={search}
+          onSearchChange={setSearch}
+          placeholder="Buscar por nombre o email..."
+        >
+          <FilterSelect
+            label="Estado"
+            value={filters.status}
+            onChange={setFilter("status")}
+            options={STATUS_OPTIONS}
+            minWidth={120}
+          />
+          <FilterSelect
+            label="Rol"
+            value={filters.role}
+            onChange={setFilter("role")}
+            options={ROLE_OPTIONS}
+          />
         </FilterBar>
 
-        <TableContainer component={Paper}>
+        <TableContainer
+          component={Paper}
+          sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -208,13 +198,16 @@ export default function Users() {
               </TableRow>
             </TableHead>
             <TableBody>
+              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState
                 loading={loading}
-                isEmpty={filtered.length === 0}
+                isEmpty={users.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="No se encontraron usuarios"
+                emptyMessage="Todavía no hay usuarios en la organización"
+                isFiltered={isFiltered}
+                onClearFilters={clearFilters}
               >
-                {filtered.map((u) => {
+                {users.map((u) => {
                   const isSelf = u.id === currentUser?.id;
                   return (
                     <TableRow key={u.id}>

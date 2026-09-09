@@ -29,6 +29,7 @@ export interface ApprovalQuery {
   page?: number;
   pageSize?: number;
   status?: string;
+  search?: string;
 }
 
 export const getApprovals = (params: ApprovalQuery = { status: "Pending" }) =>

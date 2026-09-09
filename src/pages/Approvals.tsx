@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   Box,
   Button,
-  FormControl,
   IconButton,
-  MenuItem,
   Paper,
-  Select,
   Stack,
   Table,
   TableBody,
@@ -24,10 +21,13 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import FilterBar from "../components/FilterBar";
+import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
+import TableProgressBar from "../components/TableProgressBar";
 import DetailDrawer from "../components/DetailDrawer";
 import { usePendingApprovals } from "../context/pendingApprovals";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
   approveApproval,
@@ -81,60 +81,41 @@ const formatReservationRange = (a: ApprovalDto) =>
     : `${formatDate(a.startTime)} · ${formatTime(a.startTime)} – ${formatTime(a.endTime)}`;
 
 export default function Approvals() {
-  const [rows, setRows] = useState<ApprovalDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState("Pending");
-  const [page, setPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
   const [selected, setSelected] = useState<ApprovalDto | null>(null);
 
   const snackbar = useSnackbar();
-  const { refresh: refreshPendingBadge } = usePendingApprovals();
+  const { count: pendientes, refresh: refreshPendingBadge } = usePendingApprovals();
 
-  const { show } = snackbar;
-
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
-
-  useEffect(() => {
-    let ignore = false;
-
-    const load = async () => {
-      try {
-        const data = await getApprovals({
-          status: filterStatus === "Todas" ? undefined : filterStatus,
-          page,
-          pageSize: PAGE_SIZE,
-        });
-        if (ignore) return;
-        if (data.items.length === 0 && page > 1) {
-          setPage(page - 1);
-          return;
-        }
-        setRows(data.items);
-        setTotalCount(data.totalCount);
-      } catch {
-        if (!ignore) show("Error al cargar las aprobaciones", "error");
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-
-    load();
-    return () => {
-      ignore = true;
-    };
-  }, [page, filterStatus, reloadKey, show]);
+  const {
+    rows,
+    totalCount,
+    loading,
+    refreshing,
+    reload,
+    search,
+    setSearch,
+    filters,
+    setFilter,
+    isFiltered,
+    clearFilters,
+    page,
+    setPage,
+  } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+    filters: { status: "" },
+    initialFilters: { status: "Pending" },
+    fetcher: (query) =>
+      getApprovals({
+        status: query.filters.status || undefined,
+        search: query.search || undefined,
+        page: query.page,
+        pageSize: query.pageSize,
+      }),
+    onError: (message) => snackbar.show(message, "error"),
+    errorMessage: "Error al cargar las aprobaciones",
+  });
 
   const confirmModal = useConfirmModal(snackbar.show);
-
-  const pendientes = filterStatus === "Pending" ? totalCount : 0;
-
-  const handleFilterChange = (value: string) => {
-    setFilterStatus(value);
-    setPage(1);
-  };
 
   const openApprove = (a: ApprovalDto) =>
     confirmModal.open({
@@ -182,13 +163,6 @@ export default function Approvals() {
       errorMessage: "Error al rechazar la solicitud",
     });
 
-  const filtered = rows.filter(
-    (r) =>
-      (r.requesterName ?? "").toLowerCase().includes(search.toLowerCase()) ||
-      (r.targetName ?? "").toLowerCase().includes(search.toLowerCase()) ||
-      String(r.id).includes(search),
-  );
-
   return (
     <AdminLayout>
       <PageHeader
@@ -202,21 +176,29 @@ export default function Approvals() {
           </Alert>
         )}
 
-        <FilterBar search={search} onSearchChange={setSearch}>
-          <FormControl size="small" sx={{ minWidth: 160 }}>
-            <Select
-              value={filterStatus}
-              onChange={(e) => handleFilterChange(e.target.value)}
-            >
-              <MenuItem value="Pending">Pendientes</MenuItem>
-              <MenuItem value="Approved">Aprobadas</MenuItem>
-              <MenuItem value="Rejected">Rechazadas</MenuItem>
-              <MenuItem value="Todas">Todas</MenuItem>
-            </Select>
-          </FormControl>
+        <FilterBar
+          search={search}
+          onSearchChange={setSearch}
+          placeholder="Buscar por solicitante, espacio o n° de solicitud..."
+        >
+          <FilterSelect
+            label="Estado"
+            value={filters.status}
+            onChange={setFilter("status")}
+            options={[
+              { value: "Pending", label: "Pendientes" },
+              { value: "Approved", label: "Aprobadas" },
+              { value: "Rejected", label: "Rechazadas" },
+            ]}
+            allLabel="Todas"
+            minWidth={160}
+          />
         </FilterBar>
 
-        <TableContainer component={Paper}>
+        <TableContainer
+          component={Paper}
+          sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -226,13 +208,16 @@ export default function Approvals() {
               </TableRow>
             </TableHead>
             <TableBody>
+              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState
                 loading={loading}
-                isEmpty={filtered.length === 0}
+                isEmpty={rows.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="No se encontraron solicitudes"
+                emptyMessage="Todavía no hay solicitudes de aprobación"
+                isFiltered={isFiltered}
+                onClearFilters={clearFilters}
               >
-                {filtered.map((a) => (
+                {rows.map((a) => (
                   <TableRow
                     key={a.id}
                     hover

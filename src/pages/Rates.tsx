@@ -31,6 +31,8 @@ import StatusBadge from "../components/Badge";
 import FilterBar from "../components/FilterBar";
 import TableState from "../components/TableState";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { useFilteredTable } from "../hooks/useFilteredTable";
+import { matchesSearch } from "../utils/textMatching";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
   createCoworkingRate,
@@ -51,8 +53,10 @@ export default function Rates() {
   const [rates, setRates] = useState<CoworkingRateDto[]>([]);
   const [coworkingSpaces, setCoworkingSpaces] = useState<SpaceDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+
+  const { search, setSearch, isFiltered, clearFilters, setPage, paginate } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+  });
 
   const [createOpen, setCreateOpen] = useState(false);
   const [cSpaceId, setCSpaceId] = useState<number | "">("");
@@ -177,15 +181,9 @@ export default function Rates() {
     }
   };
 
-  const filtered = rates.filter(
-    (r) =>
-      r.spaceName.toLowerCase().includes(search.toLowerCase()) ||
-      r.period.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = rates.filter((r) => matchesSearch(search, r.spaceName, r.period));
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const { page: currentPage, rows: paginated } = paginate(filtered);
 
   return (
     <AdminLayout>
@@ -197,10 +195,7 @@ export default function Rates() {
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <FilterBar
           search={search}
-          onSearchChange={(value) => {
-            setSearch(value);
-            setPage(1);
-          }}
+          onSearchChange={setSearch}
           placeholder="Buscar por espacio o período..."
         />
 
@@ -218,7 +213,9 @@ export default function Rates() {
                 loading={loading}
                 isEmpty={filtered.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="No hay tarifas configuradas"
+                emptyMessage="Todavía no hay tarifas configuradas"
+                isFiltered={isFiltered}
+                onClearFilters={clearFilters}
               >
                 {paginated.map((rate) => (
                   <TableRow key={rate.id}>

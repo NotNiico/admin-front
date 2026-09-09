@@ -1,4 +1,4 @@
-import { Skeleton, TableCell, TableRow, Typography } from "@mui/material";
+import { Button, Skeleton, Stack, TableCell, TableRow, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 
 interface TableStateProps {
@@ -7,6 +7,8 @@ interface TableStateProps {
   /** Column count: drives the skeleton width and the empty row's colSpan. */
   columns: number;
   emptyMessage: string;
+  isFiltered?: boolean;
+  onClearFilters?: () => void;
   /** Placeholder rows drawn while loading. */
   skeletonRows?: number;
   /** The real rows, rendered once there is data. */
@@ -22,6 +24,8 @@ export default function TableState({
   isEmpty,
   columns,
   emptyMessage,
+  isFiltered = false,
+  onClearFilters,
   skeletonRows = 5,
   children,
 }: TableStateProps) {
@@ -41,9 +45,18 @@ export default function TableState({
     return (
       <TableRow>
         <TableCell colSpan={columns}>
-          <Typography color="text.disabled" sx={{ textAlign: "center", py: 4 }}>
-            {emptyMessage}
-          </Typography>
+          <Stack sx={{ alignItems: "center", gap: 1.5, py: 4 }}>
+            <Typography color="text.disabled">
+              {isFiltered
+                ? "Ningún resultado coincide con los filtros aplicados"
+                : emptyMessage}
+            </Typography>
+            {isFiltered && onClearFilters && (
+              <Button variant="outlined" onClick={onClearFilters}>
+                Limpiar filtros
+              </Button>
+            )}
+          </Stack>
         </TableCell>
       </TableRow>
     );

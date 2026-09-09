@@ -2,10 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
-  FormControl,
-  MenuItem,
   Paper,
-  Select,
   Stack,
   Table,
   TableBody,
@@ -22,9 +19,12 @@ import StatusBadge from "../components/Badge";
 import DetailDrawer from "../components/DetailDrawer";
 import ResourceImageManager from "../components/ResourceImageManager";
 import FilterBar from "../components/FilterBar";
+import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { useFilteredTable } from "../hooks/useFilteredTable";
+import { matchesSearch } from "../utils/textMatching";
 import { useFormModal } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
@@ -85,14 +85,29 @@ const RESOURCE_FIELDS = [
 
 const PAGE_SIZE = 10;
 
+const STATUS_OPTIONS = [
+  { value: "active", label: "Activo" },
+  { value: "inactive", label: "Inactivo" },
+];
+
 export default function Resources() {
   const [resources, setResources] = useState<ResourceDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [filterCategory, setFilterCategory] = useState("Todos");
-  const [filterEstado, setFilterEstado] = useState("Todos");
-  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  const {
+    search,
+    setSearch,
+    filters,
+    setFilter,
+    isFiltered,
+    clearFilters,
+    setPage,
+    paginate,
+  } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+    filters: { status: "", category: "" },
+  });
 
   const snackbar = useSnackbar();
 
@@ -159,21 +174,12 @@ export default function Resources() {
 
   const filtered = resources.filter(
     (r) =>
-      (r.name.toLowerCase().includes(search.toLowerCase()) ||
-        r.category.toLowerCase().includes(search.toLowerCase())) &&
-      (filterCategory === "Todos" || r.category === filterCategory) &&
-      (filterEstado === "Todos" ||
-        (filterEstado === "Activo" ? r.isActive : !r.isActive)),
+      matchesSearch(search, r.name, r.category) &&
+      (!filters.category || r.category === filters.category) &&
+      (!filters.status || (filters.status === "active") === r.isActive),
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-
-  const resetPage = <T,>(setter: (v: T) => void) => (value: T) => {
-    setter(value);
-    setPage(1);
-  };
+  const { page: currentPage, rows: paginated } = paginate(filtered);
 
   const selected = resources.find((r) => r.id === selectedId) ?? null;
 
@@ -202,30 +208,20 @@ export default function Resources() {
         action={{ label: "+ Nuevo Recurso", onClick: () => formModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <FilterBar search={search} onSearchChange={resetPage(setSearch)}>
-          <FormControl size="small" sx={{ minWidth: 120 }}>
-            <Select
-              value={filterEstado}
-              onChange={(e) => resetPage(setFilterEstado)(e.target.value)}
-            >
-              <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Activo">Activo</MenuItem>
-              <MenuItem value="Inactivo">Inactivo</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 140 }}>
-            <Select
-              value={filterCategory}
-              onChange={(e) => resetPage(setFilterCategory)(e.target.value)}
-            >
-              <MenuItem value="Todos">Categoría</MenuItem>
-              {categories.map((c) => (
-                <MenuItem key={c} value={c}>
-                  {c}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+        <FilterBar search={search} onSearchChange={setSearch}>
+          <FilterSelect
+            label="Estado"
+            value={filters.status}
+            onChange={setFilter("status")}
+            options={STATUS_OPTIONS}
+            minWidth={120}
+          />
+          <FilterSelect
+            label="Categoría"
+            value={filters.category}
+            onChange={setFilter("category")}
+            options={categories.map((c) => ({ value: c, label: c }))}
+          />
         </FilterBar>
 
         <TableContainer component={Paper}>
@@ -244,7 +240,9 @@ export default function Resources() {
                 loading={loading}
                 isEmpty={filtered.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="No se encontraron recursos"
+                emptyMessage="Todavía no hay recursos cargados"
+                isFiltered={isFiltered}
+                onClearFilters={clearFilters}
               >
                 {paginated.map((r) => (
                   <TableRow

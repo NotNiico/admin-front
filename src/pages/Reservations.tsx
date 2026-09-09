@@ -1,11 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
-  FormControl,
-  MenuItem,
   Paper,
-  Select,
   Table,
   TableBody,
   TableCell,
@@ -19,14 +15,13 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import FilterBar from "../components/FilterBar";
+import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
+import TableProgressBar from "../components/TableProgressBar";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useConfirmModal } from "../hooks/useConfirmModal";
-import {
-  cancelReservation,
-  getReservations,
-  type ReservationDto
-} from "../services/reservationEndpoints";
+import { cancelReservation, getReservations } from "../services/reservationEndpoints";
 
 const TYPE_LABEL: Record<string, string> = {
   Space: "Espacio",
@@ -71,68 +66,38 @@ const COLUMNS = [
 const isResource = (type: string) => type === "Resource";
 
 export default function Reservations() {
-  const [reservations, setReservations] = useState<ReservationDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [filterType, setFilterType] = useState("Todos");
-  const [filterStatus, setFilterStatus] = useState("Todos");
-  const [page, setPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-
   const snackbar = useSnackbar();
 
-  const { show } = snackbar;
-
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
-
-  useEffect(() => {
-    let ignore = false;
-
-    const load = async () => {
-      try {
-        const data = await getReservations({
-          page,
-          pageSize: PAGE_SIZE,
-          status: filterStatus === "Todos" ? undefined : filterStatus,
-          type: filterType === "Todos" ? undefined : filterType,
-        });
-
-        if (ignore) return;
-
-        if (data.items.length === 0 && page > 1) {
-          setPage(page - 1);
-          return;
-        }
-
-        setReservations(data.items);
-        setTotalCount(data.totalCount);
-      } catch {
-        if (!ignore) show("Error al cargar las reservas", "error");
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-
-    load();
-    
-    return () => {
-      ignore = true;
-    };
-  }, [page, filterStatus, filterType, reloadKey, show]);
-
-  const handleFilterChange = (setter: (v: string) => void) => (value: string) => {
-    setter(value);
-    setPage(1);
-  };
+  const {
+    rows: reservations,
+    totalCount,
+    loading,
+    refreshing,
+    reload,
+    search,
+    setSearch,
+    filters,
+    setFilter,
+    isFiltered,
+    clearFilters,
+    page,
+    setPage,
+  } = useFilteredTable({
+    pageSize: PAGE_SIZE,
+    filters: { type: "", status: "" },
+    fetcher: (query) =>
+      getReservations({
+        page: query.page,
+        pageSize: query.pageSize,
+        status: query.filters.status || undefined,
+        type: query.filters.type || undefined,
+        search: query.search || undefined,
+      }),
+    onError: (message) => snackbar.show(message, "error"),
+    errorMessage: "Error al cargar las reservas",
+  });
 
   const confirmModal = useConfirmModal(snackbar.show);
-
-  const filtered = reservations.filter(
-    (r) =>
-      r.userFullName.toLowerCase().includes(search.toLowerCase()) ||
-      r.targetName.toLowerCase().includes(search.toLowerCase()),
-  );
 
   return (
     <AdminLayout>
@@ -144,33 +109,27 @@ export default function Reservations() {
         <FilterBar
           search={search}
           onSearchChange={setSearch}
-          placeholder="Buscar en esta página..."
+          placeholder="Buscar por usuario, espacio o recurso..."
         >
-          <FormControl size="small" sx={{ minWidth: 120 }}>
-            <Select
-              value={filterType}
-              onChange={(e) => handleFilterChange(setFilterType)(e.target.value)}
-            >
-              <MenuItem value="Todos">Tipo</MenuItem>
-              <MenuItem value="Space">Espacio</MenuItem>
-              <MenuItem value="Resource">Recurso</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 140 }}>
-            <Select
-              value={filterStatus}
-              onChange={(e) => handleFilterChange(setFilterStatus)(e.target.value)}
-            >
-              <MenuItem value="Todos">Estado</MenuItem>
-              <MenuItem value="Pending">Pendiente</MenuItem>
-              <MenuItem value="Confirmed">Confirmado</MenuItem>
-              <MenuItem value="Cancelled">Cancelado</MenuItem>
-              <MenuItem value="Rejected">Rechazado</MenuItem>
-            </Select>
-          </FormControl>
+          <FilterSelect
+            label="Tipo"
+            value={filters.type}
+            onChange={setFilter("type")}
+            options={Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))}
+            minWidth={120}
+          />
+          <FilterSelect
+            label="Estado"
+            value={filters.status}
+            onChange={setFilter("status")}
+            options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))}
+          />
         </FilterBar>
 
-        <TableContainer component={Paper}>
+        <TableContainer
+          component={Paper}
+          sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -180,13 +139,16 @@ export default function Reservations() {
               </TableRow>
             </TableHead>
             <TableBody>
+              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState
                 loading={loading}
-                isEmpty={filtered.length === 0}
+                isEmpty={reservations.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="No se encontraron reservas"
+                emptyMessage="Todavía no hay reservas en la organización"
+                isFiltered={isFiltered}
+                onClearFilters={clearFilters}
               >
-                {filtered.map((r) => (
+                {reservations.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>{r.userFullName}</TableCell>
                     <TableCell>
