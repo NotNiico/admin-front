@@ -214,7 +214,6 @@ export default function Dashboard() {
 
         <DayTimeline
           reservations={data?.todayReservations ?? []}
-          spaces={data?.spaces ?? []}
           loading={loading}
           isToday={isToday}
           dayNoun={noun}
