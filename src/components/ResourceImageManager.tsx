@@ -82,6 +82,7 @@ export default function ResourceImageManager({
             component="img"
             src={imageUrl}
             alt={`Imagen de ${resourceName}`}
+            decoding="async"
             sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
         ) : (

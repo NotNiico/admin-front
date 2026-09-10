@@ -22,6 +22,10 @@ export default function EntityThumb({
         component="img"
         src={src}
         alt={alt}
+        width={size}
+        height={size}
+        loading="lazy"
+        decoding="async"
         sx={{
           width: size,
           height: size,

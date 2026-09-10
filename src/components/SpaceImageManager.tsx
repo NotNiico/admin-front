@@ -89,6 +89,7 @@ export default function SpaceImageManager({
             component="img"
             src={main.url}
             alt={`Imagen de ${spaceName}`}
+            decoding="async"
             sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
         ) : (
@@ -124,6 +125,10 @@ export default function SpaceImageManager({
                 component="img"
                 src={image.url}
                 alt={`Miniatura ${index + 1} de ${spaceName}`}
+                width={64}
+                height={64}
+                loading="lazy"
+                decoding="async"
                 sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
               />
               <Box
