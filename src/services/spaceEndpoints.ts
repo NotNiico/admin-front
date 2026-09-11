@@ -5,6 +5,7 @@ export const MAX_SPACE_IMAGES = 6;
 export interface SpaceImageDto {
   id: number;
   url: string;
+  thumbnailUrl: string;
   sortOrder: number;
 }
 

@@ -123,12 +123,15 @@ export default function SpaceImageManager({
             >
               <Box
                 component="img"
-                src={image.url}
+                src={image.thumbnailUrl}
                 alt={`Miniatura ${index + 1} de ${spaceName}`}
                 width={64}
                 height={64}
                 loading="lazy"
                 decoding="async"
+                onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+                  if (e.currentTarget.src !== image.url) e.currentTarget.src = image.url;
+                }}
                 sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
               />
               <Box
