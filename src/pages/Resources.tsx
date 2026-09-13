@@ -254,6 +254,7 @@ export default function Resources() {
                     <TableCell>
                       <EntityThumb
                         src={r.imageUrl}
+                        thumbnailSrc={r.thumbnailUrl}
                         alt={`Imagen de ${r.name}`}
                         fallback={<Inventory2RoundedIcon />}
                       />

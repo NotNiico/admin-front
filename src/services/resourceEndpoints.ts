@@ -7,6 +7,7 @@ export interface ResourceDto {
   description: string;
   quantity: number;
   imageUrl: string | null;
+  thumbnailUrl: string | null;
   requiresApproval: boolean;
   isActive: boolean;
   createdAt: string;
@@ -38,7 +39,10 @@ export const uploadResourceImage = (resourceId: number, file: File) => {
   const form = new FormData();
   form.append("file", file);
   return api
-    .post<{ imageUrl: string }>(`/resources/${resourceId}/image`, form)
+    .post<{ imageUrl: string; thumbnailUrl: string }>(
+      `/resources/${resourceId}/image`,
+      form
+    )
     .then((r) => r.data.imageUrl);
 };
 

@@ -239,6 +239,7 @@ export default function Spaces() {
                     <TableCell>
                       <EntityThumb
                         src={s.images[0]?.url}
+                        thumbnailSrc={s.images[0]?.thumbnailUrl}
                         alt={`Imagen de ${s.name}`}
                         fallback={<ImageRoundedIcon />}
                       />

@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 interface EntityThumbProps {
   src?: string | null;
+  /** Reduced variant; falls back to `src` once if it is missing. */
+  thumbnailSrc?: string | null;
   alt: string;
   /** Icon shown when the entity has no image. */
   fallback: ReactNode;
@@ -12,16 +14,26 @@ interface EntityThumbProps {
 /** Square thumbnail for a table row, with an icon fallback. */
 export default function EntityThumb({
   src,
+  thumbnailSrc,
   alt,
   fallback,
   size = 44,
 }: EntityThumbProps) {
-  if (src) {
+  const displaySrc = thumbnailSrc ?? src;
+
+  if (displaySrc) {
     return (
       <Box
         component="img"
-        src={src}
+        src={displaySrc}
         alt={alt}
+        onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+          if (src && e.currentTarget.src !== src) e.currentTarget.src = src;
+        }}
+        width={size}
+        height={size}
+        loading="lazy"
+        decoding="async"
         sx={{
           width: size,
           height: size,
