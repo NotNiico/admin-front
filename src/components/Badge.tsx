@@ -14,6 +14,9 @@ const STATUS_COLORS: Record<string, ChipProps["color"]> = {
   Cancelado: "error",
   Rechazado: "error",
   Inactivo: "error",
+
+  Terminada: "default",
+  Vencida: "default",
 };
 
 const TAG_COLORS: Record<string, ChipProps["color"]> = {

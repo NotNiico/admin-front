@@ -22,18 +22,18 @@ import { useSnackbar } from "../hooks/useSnackbar";
 import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import { cancelReservation, getReservations } from "../services/reservationEndpoints";
+import {
+  RESERVATION_STATUS_FILTERS,
+  RESERVATION_STATUS_LABELS,
+  displayReservationStatus,
+  hasEnded,
+} from "../utils/reservationStatus";
 
 const TYPE_LABEL: Record<string, string> = {
   Space: "Espacio",
   Resource: "Recurso",
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  Pending: "Pendiente",
-  Confirmed: "Confirmado",
-  Cancelled: "Cancelado",
-  Rejected: "Rechazado",
-};
 
 const formatDate = (iso: string) => {
   const d = new Date(iso);
@@ -50,6 +50,9 @@ const formatTime = (iso: string) => {
 };
 
 const CANCELLABLE = ["Pending", "Confirmed"];
+
+const canCancel = (r: { status: string; endTime: string }) =>
+  CANCELLABLE.includes(r.status) && !hasEnded(r.endTime);
 
 const PAGE_SIZE = 10;
 
@@ -122,7 +125,7 @@ export default function Reservations() {
             label="Estado"
             value={filters.status}
             onChange={setFilter("status")}
-            options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))}
+            options={Object.entries(RESERVATION_STATUS_FILTERS).map(([value, label]) => ({ value, label }))}
           />
         </FilterBar>
 
@@ -170,10 +173,14 @@ export default function Reservations() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <StatusBadge label={STATUS_LABEL[r.status] ?? r.status} />
+                      <StatusBadge
+                        label={
+                          RESERVATION_STATUS_LABELS[displayReservationStatus(r)] ?? r.status
+                        }
+                      />
                     </TableCell>
                     <TableCell>
-                      {CANCELLABLE.includes(r.status) ? (
+                      {canCancel(r) ? (
                         <Button
                           variant="danger"
                           onClick={() =>

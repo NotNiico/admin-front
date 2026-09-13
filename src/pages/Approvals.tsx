@@ -40,6 +40,7 @@ const STATUS_LABEL: Record<string, string> = {
   Pending: "Pendiente",
   Approved: "Aprobado",
   Rejected: "Rechazado",
+  Expired: "Vencida",
 };
 
 const formatDate = (iso: string) => {
@@ -189,6 +190,7 @@ export default function Approvals() {
               { value: "Pending", label: "Pendientes" },
               { value: "Approved", label: "Aprobadas" },
               { value: "Rejected", label: "Rechazadas" },
+              { value: "Expired", label: "Vencidas" },
             ]}
             allLabel="Todas"
             minWidth={160}
