@@ -201,7 +201,7 @@ export default function Dashboard() {
                 <Button
                   variant="soft"
                   color="warning"
-                  onClick={() => navigate("/aprobaciones")}
+                  onClick={() => navigate("/solicitudes")}
                   sx={{ mt: 2 }}
                 >
                   Revisar {pendingApprovals}{" "}

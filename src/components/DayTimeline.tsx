@@ -111,7 +111,7 @@ function BoardBlock({
         onClick={() =>
           block.approvalId != null && onDecide
             ? onDecide(block.approvalId, block.user, block.timeLabel)
-            : navigate("/aprobaciones")
+            : navigate("/solicitudes")
         }
         sx={(theme) => ({
           ...base,

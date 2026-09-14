@@ -1,14 +1,15 @@
-export const RESERVATION_STATUS_FILTERS: Record<string, string> = {
+export const BOOKING_STATUSES = ["Pending", "Confirmed", "Cancelled"];
+
+export const BOOKING_STATUS_FILTERS: Record<string, string> = {
   Pending: "Pendiente",
   Confirmed: "Confirmado",
   Cancelled: "Cancelado",
-  Rejected: "Rechazado",
-  Expired: "Vencida",
 };
 
 export const RESERVATION_STATUS_LABELS: Record<string, string> = {
-  ...RESERVATION_STATUS_FILTERS,
-  Expired: "Terminada",
+  ...BOOKING_STATUS_FILTERS,
+  Rejected: "Rechazado",
+  Expired: "Vencida",
   Completed: "Terminada",
 };
 

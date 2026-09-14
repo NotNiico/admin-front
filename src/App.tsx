@@ -147,13 +147,14 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/aprobaciones"
+        path="/solicitudes"
         element={
           <ProtectedRoute adminOnly>
             <Approvals />
           </ProtectedRoute>
         }
       />
+      <Route path="/aprobaciones" element={<Navigate to="/solicitudes" replace />} />
       <Route
         path="/usuarios"
         element={

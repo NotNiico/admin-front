@@ -6,6 +6,7 @@ import {
   ListItemButton,
   Divider,
   Avatar,
+  Tooltip,
 } from "@mui/material";
 import { useAuth } from "../context/auth";
 import { usePendingApprovals } from "../context/pendingApprovals";
@@ -18,31 +19,66 @@ import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
 import SellRoundedIcon from "@mui/icons-material/SellRounded";
 import CorporateFareRoundedIcon from "@mui/icons-material/CorporateFareRounded";
+import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import type { SvgIconComponent } from "@mui/icons-material";
+import type { MouseEvent } from "react";
 
 interface NavItem {
   label: string;
   path: string;
   Icon: SvgIconComponent;
+  hint?: string;
   badge?: boolean;
 }
 const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", path: "/dashboard", Icon: DashboardRoundedIcon },
-  { label: "Espacios", path: "/espacios", Icon: MeetingRoomRoundedIcon },
-  { label: "Recursos", path: "/recursos", Icon: WidgetsRoundedIcon },
-  { label: "Reservas", path: "/reservas", Icon: EventNoteRoundedIcon },
   {
-    label: "Aprobaciones",
-    path: "/aprobaciones",
+    label: "Dashboard",
+    path: "/dashboard",
+    Icon: DashboardRoundedIcon,
+  },
+  {
+    label: "Espacios",
+    path: "/espacios",
+    Icon: MeetingRoomRoundedIcon,
+  },
+  {
+    label: "Recursos",
+    path: "/recursos",
+    Icon: WidgetsRoundedIcon,
+  },
+  {
+    label: "Reservas",
+    path: "/reservas",
+    Icon: EventNoteRoundedIcon,
+    hint: "Qué está ocupado y por quién. Las solicitudes rechazadas y vencidas se ven en Solicitudes.",
+  },
+  {
+    label: "Solicitudes",
+    path: "/solicitudes",
     Icon: CheckCircleRoundedIcon,
+    hint: "Acá vive el trámite completo, incluidas las rechazadas y las vencidas.",
     badge: true,
   },
-  { label: "Usuarios", path: "/usuarios", Icon: PeopleRoundedIcon },
-  { label: "Tarifas", path: "/tarifas", Icon: SellRoundedIcon },
+  {
+    label: "Usuarios",
+    path: "/usuarios",
+    Icon: PeopleRoundedIcon,
+  },
+  {
+    label: "Tarifas",
+    path: "/tarifas",
+    Icon: SellRoundedIcon,
+    hint: "Los precios de los espacios habilitados para coworking.",
+  },
 ];
 
 const SUPER_ADMIN_ITEMS: NavItem[] = [
-  { label: "Organizaciones", path: "/super-admin", Icon: CorporateFareRoundedIcon },
+  {
+    label: "Organizaciones",
+    path: "/super-admin",
+    Icon: CorporateFareRoundedIcon,
+    hint: "Alta y configuración de las empresas que usan Optimeet.",
+  },
 ];
 
 export default function Sidebar() {
@@ -103,7 +139,7 @@ export default function Sidebar() {
           Menú
         </Typography>
 
-        {navItems.map(({ label, path, Icon, badge }) => (
+        {navItems.map(({ label, path, Icon, hint, badge }) => (
           <ListItemButton
             key={label}
             variant="sidebar"
@@ -134,6 +170,17 @@ export default function Sidebar() {
                   {pendingApprovals > 99 ? "99+" : pendingApprovals}
                 </Typography>
               </Box>
+            )}
+            {hint && (
+              <Tooltip title={hint} placement="right" arrow enterDelay={300}>
+                <HelpOutlineRoundedIcon
+                  fontSize="small"
+                  color="disabled"
+                  aria-label={`Qué es ${label}`}
+                  onClick={(e: MouseEvent) => e.stopPropagation()}
+                  sx={{ ml: 1, flexShrink: 0 }}
+                />
+              </Tooltip>
             )}
           </ListItemButton>
         ))}

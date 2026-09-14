@@ -113,7 +113,7 @@ export default function Approvals() {
         pageSize: query.pageSize,
       }),
     onError: (message) => snackbar.show(message, "error"),
-    errorMessage: "Error al cargar las aprobaciones",
+    errorMessage: "Error al cargar las solicitudes",
   });
 
   const confirmModal = useConfirmModal(snackbar.show);
@@ -167,7 +167,7 @@ export default function Approvals() {
   return (
     <AdminLayout>
       <PageHeader
-        title="Aprobaciones"
+        title="Solicitudes"
         subtitle={`${pendientes} solicitud${pendientes !== 1 ? "es" : ""} pendiente${pendientes !== 1 ? "s" : ""} de revisión`}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>

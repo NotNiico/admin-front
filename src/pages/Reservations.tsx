@@ -23,7 +23,8 @@ import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import { cancelReservation, getReservations } from "../services/reservationEndpoints";
 import {
-  RESERVATION_STATUS_FILTERS,
+  BOOKING_STATUSES,
+  BOOKING_STATUS_FILTERS,
   RESERVATION_STATUS_LABELS,
   displayReservationStatus,
   hasEnded,
@@ -92,7 +93,7 @@ export default function Reservations() {
       getReservations({
         page: query.page,
         pageSize: query.pageSize,
-        status: query.filters.status || undefined,
+        status: query.filters.status || BOOKING_STATUSES.join(","),
         type: query.filters.type || undefined,
         search: query.search || undefined,
       }),
@@ -104,10 +105,7 @@ export default function Reservations() {
 
   return (
     <AdminLayout>
-      <PageHeader
-        title="Reservas"
-        subtitle="Todas las reservas de la organización"
-      />
+      <PageHeader title="Reservas" />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <FilterBar
           search={search}
@@ -125,7 +123,7 @@ export default function Reservations() {
             label="Estado"
             value={filters.status}
             onChange={setFilter("status")}
-            options={Object.entries(RESERVATION_STATUS_FILTERS).map(([value, label]) => ({ value, label }))}
+            options={Object.entries(BOOKING_STATUS_FILTERS).map(([value, label]) => ({ value, label }))}
           />
         </FilterBar>
 
@@ -147,7 +145,7 @@ export default function Reservations() {
                 loading={loading}
                 isEmpty={reservations.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="Todavía no hay reservas en la organización"
+                emptyMessage="Todavía no hay reservas agendadas en la organización"
                 isFiltered={isFiltered}
                 onClearFilters={clearFilters}
               >
