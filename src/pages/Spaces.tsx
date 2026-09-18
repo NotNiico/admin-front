@@ -27,11 +27,14 @@ import { useFilteredTable } from "../hooks/useFilteredTable";
 import { matchesSearch } from "../utils/textMatching";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
+import BusinessHoursField from "../components/BusinessHoursField";
+import { defaultBusinessHours, validateBusinessHours } from "../utils/businessHours";
 import {
   createSpace,
   deleteSpace,
   getSpaces,
   updateSpace,
+  type BusinessHoursDto,
   type SpaceBody,
   type SpaceDto
 } from "../services/spaceEndpoints";
@@ -70,7 +73,15 @@ const SPACE_FIELDS: FieldDef[] = [
   { type: "checkbox", name: "hasProjector", label: "Tiene proyector" },
   { type: "checkbox", name: "hasSound", label: "Tiene sonido" },
   { type: "checkbox", name: "isCoworking", label: "Es coworking" },
-  { type: "checkbox", name: "requiresApproval", label: "Requiere aprobación" }
+  { type: "checkbox", name: "requiresApproval", label: "Requiere aprobación" },
+  {
+    type: "custom",
+    name: "businessHours",
+    label: "Disponibilidad",
+    defaultValue: JSON.stringify(defaultBusinessHours()),
+    render: (value, setValue) => <BusinessHoursField value={value} onChange={setValue} />,
+    validate: (value) => validateBusinessHours(JSON.parse(value) as BusinessHoursDto[]),
+  },
 ];
 
 export default function Spaces() {
@@ -133,6 +144,7 @@ export default function Spaces() {
         hasSound: Boolean(values.hasSound),
         isCoworking: Boolean(values.isCoworking),
         requiresApproval: Boolean(values.requiresApproval),
+        businessHours: JSON.parse(String(values.businessHours)) as BusinessHoursDto[],
       };
       if (mode === "create") {
         await createSpace(body);
@@ -176,6 +188,7 @@ export default function Spaces() {
         hasSound: s.hasSound,
         isCoworking: s.isCoworking,
         requiresApproval: s.requiresApproval,
+        businessHours: s.businessHours,
         isActive: true,
       });
       snackbar.show("Espacio activado", "success");
@@ -271,6 +284,9 @@ export default function Spaces() {
                                 hasSound: s.hasSound,
                                 isCoworking: s.isCoworking,
                                 requiresApproval: s.requiresApproval,
+                                businessHours: JSON.stringify(
+                                  s.businessHours.length ? s.businessHours : defaultBusinessHours(),
+                                ),
                               },
                               s,
                             )
@@ -384,6 +400,11 @@ export default function Spaces() {
                     hasSound: selected.hasSound,
                     isCoworking: selected.isCoworking,
                     requiresApproval: selected.requiresApproval,
+                    businessHours: JSON.stringify(
+                      selected.businessHours.length
+                        ? selected.businessHours
+                        : defaultBusinessHours(),
+                    ),
                   },
                   selected,
                 )

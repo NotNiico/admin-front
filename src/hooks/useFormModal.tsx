@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Autocomplete,
   Box,
@@ -59,12 +59,22 @@ type AutocompleteFieldDef = {
   defaultValue?: string;
 };
 
+type CustomFieldDef = {
+  type: "custom";
+  name: string;
+  label?: string;
+  defaultValue: string;
+  render: (value: string, setValue: (next: string) => void) => ReactNode;
+  validate?: (value: string) => string | undefined;
+};
+
 export type FieldDef =
   | TextFieldDef
   | NumberFieldDef
   | CheckboxFieldDef
   | SelectFieldDef
-  | AutocompleteFieldDef;
+  | AutocompleteFieldDef
+  | CustomFieldDef;
 
 export type FormValues = Record<string, string | number | boolean>;
 
@@ -89,6 +99,7 @@ function buildDefaults(fields: FieldDef[]): FormValues {
       if (f.type === "checkbox") return [f.name, false];
       if (f.type === "select") return [f.name, f.options[0]?.value ?? ""];
       if (f.type === "autocomplete") return [f.name, f.defaultValue ?? ""];
+      if (f.type === "custom") return [f.name, f.defaultValue];
       return [f.name, ""];
     }),
   );
@@ -117,6 +128,10 @@ function validateForm(
     if (f.type === "select" && f.required && !val) errors[f.name] = "Requerido";
     if (f.type === "autocomplete" && f.required && !String(val ?? "").trim())
       errors[f.name] = "Requerido";
+    if (f.type === "custom") {
+      const message = f.validate?.(String(val ?? ""));
+      if (message) errors[f.name] = message;
+    }
   }
   return errors;
 }
@@ -303,6 +318,23 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
                     />
                   )}
                 />
+              );
+            }
+            if (field.type === "custom") {
+              return (
+                <Box key={field.name}>
+                  {field.label && (
+                    <Typography variant="fieldLabel" sx={{ mb: 1, display: "block" }}>
+                      {field.label}
+                    </Typography>
+                  )}
+                  {field.render(String(formValues[field.name] ?? ""), (next) =>
+                    setField(field.name, next),
+                  )}
+                  {errors[field.name] && (
+                    <FormHelperText error>{errors[field.name]}</FormHelperText>
+                  )}
+                </Box>
               );
             }
             return null;

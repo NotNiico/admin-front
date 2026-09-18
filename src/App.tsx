@@ -12,6 +12,9 @@ import SuperAdmin from "./pages/SuperAdmin";
 import Dashboard from "./pages/Dashboard";
 import Spaces from "./pages/Spaces";
 import Reservations from "./pages/Reservations";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import "dayjs/locale/es";
 import Approvals from "./pages/Approvals";
 import Users from "./pages/Users";
 import Rates from "./pages/Rates";
@@ -190,13 +193,15 @@ function AppRoutes() {
 export default function App() {
   return (
     <AppThemeProvider>
-      <AuthProvider>
-        <PendingApprovalsProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-        </PendingApprovalsProvider>
-      </AuthProvider>
+      <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
+        <AuthProvider>
+          <PendingApprovalsProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </PendingApprovalsProvider>
+        </AuthProvider>
+      </LocalizationProvider>
     </AppThemeProvider>
   );
 }
