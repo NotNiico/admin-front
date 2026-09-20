@@ -9,6 +9,13 @@ export interface SpaceImageDto {
   sortOrder: number;
 }
 
+export interface BusinessHoursDto {
+  dayOfWeek: number;
+  isOpen: boolean;
+  openTime: string;
+  closeTime: string;
+}
+
 export interface SpaceDto {
   id: number;
   name: string;
@@ -20,8 +27,11 @@ export interface SpaceDto {
   isCoworking: boolean;
   requiresApproval: boolean;
   isActive: boolean;
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
   createdAt: string;
   images: SpaceImageDto[];
+  businessHours: BusinessHoursDto[];
 }
 
 export interface SpaceBody {
@@ -33,6 +43,9 @@ export interface SpaceBody {
   hasSound: boolean;
   isCoworking: boolean;
   requiresApproval: boolean;
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
+  businessHours: BusinessHoursDto[];
 }
 
 export const getSpaces = () =>

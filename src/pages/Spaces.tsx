@@ -27,11 +27,23 @@ import { useFilteredTable } from "../hooks/useFilteredTable";
 import { matchesSearch } from "../utils/textMatching";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
+import BusinessHoursField from "../components/BusinessHoursField";
+import {
+  DEFAULT_MAX_DURATION,
+  DEFAULT_MIN_DURATION,
+  DURATION_OPTIONS,
+  defaultBusinessHours,
+  formatDuration,
+  longestOpenWindowMinutes,
+  validateBusinessHours,
+  validateDurationLimits,
+} from "../utils/businessHours";
 import {
   createSpace,
   deleteSpace,
   getSpaces,
   updateSpace,
+  type BusinessHoursDto,
   type SpaceBody,
   type SpaceDto
 } from "../services/spaceEndpoints";
@@ -67,10 +79,50 @@ const SPACE_FIELDS: FieldDef[] = [
   },
   { type: "number", name: "capacity", label: "Capacidad", required: true, min: 1, max: 10000 },
   { type: "text", name: "description", label: "Descripción", multiline: true, rows: 2 },
-  { type: "checkbox", name: "hasProjector", label: "Tiene proyector" },
-  { type: "checkbox", name: "hasSound", label: "Tiene sonido" },
-  { type: "checkbox", name: "isCoworking", label: "Es coworking" },
-  { type: "checkbox", name: "requiresApproval", label: "Requiere aprobación" }
+  {
+    type: "row",
+    fields: [
+      { type: "checkbox", name: "hasProjector", label: "Tiene proyector" },
+      { type: "checkbox", name: "hasSound", label: "Tiene sonido" },
+    ],
+  },
+  {
+    type: "row",
+    fields: [
+      { type: "checkbox", name: "isCoworking", label: "Es coworking" },
+      { type: "checkbox", name: "requiresApproval", label: "Requiere aprobación" },
+    ],
+  },
+  {
+    type: "row",
+    label: "Duración de la reserva",
+    fields: [
+      {
+        type: "select",
+        name: "minDurationMinutes",
+        label: "Min.",
+        required: true,
+        options: DURATION_OPTIONS,
+        defaultValue: DEFAULT_MIN_DURATION,
+      },
+      {
+        type: "select",
+        name: "maxDurationMinutes",
+        label: "Max.",
+        required: true,
+        options: DURATION_OPTIONS,
+        defaultValue: DEFAULT_MAX_DURATION,
+      },
+    ],
+  },
+  {
+    type: "custom",
+    name: "businessHours",
+    label: "Disponibilidad",
+    defaultValue: JSON.stringify(defaultBusinessHours()),
+    render: (value, setValue) => <BusinessHoursField value={value} onChange={setValue} />,
+    validate: (value) => validateBusinessHours(JSON.parse(value) as BusinessHoursDto[]),
+  },
 ];
 
 export default function Spaces() {
@@ -133,6 +185,9 @@ export default function Spaces() {
         hasSound: Boolean(values.hasSound),
         isCoworking: Boolean(values.isCoworking),
         requiresApproval: Boolean(values.requiresApproval),
+        minDurationMinutes: Number(values.minDurationMinutes),
+        maxDurationMinutes: Number(values.maxDurationMinutes),
+        businessHours: JSON.parse(String(values.businessHours)) as BusinessHoursDto[],
       };
       if (mode === "create") {
         await createSpace(body);
@@ -149,7 +204,23 @@ export default function Spaces() {
     errorMessages: {
       create: "Error al crear el espacio",
       edit: "Error al actualizar el espacio",
-    }
+    },
+    validate: (values) => {
+      const errors: Record<string, string> = {};
+      const min = Number(values.minDurationMinutes);
+      const max = Number(values.maxDurationMinutes);
+
+      const limitsError = validateDurationLimits(min, max);
+      if (limitsError) errors.maxDurationMinutes = limitsError;
+
+      const hours = JSON.parse(String(values.businessHours)) as BusinessHoursDto[];
+      const window = longestOpenWindowMinutes(hours);
+      if (window > 0 && min > window)
+        errors.minDurationMinutes =
+          `Ningún día abre ${formatDuration(min)} seguidas; el día más largo abre ${formatDuration(window)}.`;
+
+      return errors;
+    },
   });
 
   const confirmModal = useConfirmModal(snackbar.show);
@@ -176,6 +247,9 @@ export default function Spaces() {
         hasSound: s.hasSound,
         isCoworking: s.isCoworking,
         requiresApproval: s.requiresApproval,
+        minDurationMinutes: s.minDurationMinutes,
+        maxDurationMinutes: s.maxDurationMinutes,
+        businessHours: s.businessHours,
         isActive: true,
       });
       snackbar.show("Espacio activado", "success");
@@ -271,6 +345,11 @@ export default function Spaces() {
                                 hasSound: s.hasSound,
                                 isCoworking: s.isCoworking,
                                 requiresApproval: s.requiresApproval,
+                                minDurationMinutes: s.minDurationMinutes,
+                                maxDurationMinutes: s.maxDurationMinutes,
+                                businessHours: JSON.stringify(
+                                  s.businessHours.length ? s.businessHours : defaultBusinessHours(),
+                                ),
                               },
                               s,
                             )
@@ -384,6 +463,13 @@ export default function Spaces() {
                     hasSound: selected.hasSound,
                     isCoworking: selected.isCoworking,
                     requiresApproval: selected.requiresApproval,
+                    minDurationMinutes: selected.minDurationMinutes,
+                    maxDurationMinutes: selected.maxDurationMinutes,
+                    businessHours: JSON.stringify(
+                      selected.businessHours.length
+                        ? selected.businessHours
+                        : defaultBusinessHours(),
+                    ),
                   },
                   selected,
                 )
