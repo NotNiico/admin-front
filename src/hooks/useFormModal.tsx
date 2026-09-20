@@ -11,8 +11,10 @@ import {
   FormControl,
   FormControlLabel,
   FormHelperText,
+  InputLabel,
   MenuItem,
   Select,
+  Stack,
   TextField,
   Typography,
 } from "@mui/material";
@@ -69,13 +71,21 @@ type CustomFieldDef = {
   validate?: (value: string) => string | undefined;
 };
 
-export type FieldDef =
+export type LeafFieldDef =
   | TextFieldDef
   | NumberFieldDef
   | CheckboxFieldDef
   | SelectFieldDef
   | AutocompleteFieldDef
   | CustomFieldDef;
+
+type RowFieldDef = {
+  type: "row";
+  label?: string;
+  fields: LeafFieldDef[];
+};
+
+export type FieldDef = LeafFieldDef | RowFieldDef;
 
 export type FormValues = Record<string, string | number | boolean>;
 
@@ -94,9 +104,13 @@ export type FormModalOptions<TOriginal> = {
   validate?: (values: FormValues) => Record<string, string>;
 };
 
+function flatten(fields: FieldDef[]): LeafFieldDef[] {
+  return fields.flatMap((f) => (f.type === "row" ? f.fields : [f]));
+}
+
 function buildDefaults(fields: FieldDef[]): FormValues {
   return Object.fromEntries(
-    fields.map((f) => {
+    flatten(fields).map((f) => {
       if (f.type === "number") return [f.name, f.min ?? 1];
       if (f.type === "checkbox") return [f.name, false];
       if (f.type === "select") return [f.name, f.defaultValue ?? f.options[0]?.value ?? ""];
@@ -112,7 +126,7 @@ function validateForm(
   values: FormValues,
 ): Record<string, string> {
   const errors: Record<string, string> = {};
-  for (const f of fields) {
+  for (const f of flatten(fields)) {
     const val = values[f.name];
     if (f.type === "text") {
       if (f.required && !String(val).trim()) errors[f.name] = "Requerido";
@@ -210,137 +224,143 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
   const hasChanges =
     JSON.stringify(formValues) !== JSON.stringify(initialValues);
 
+  const renderField = (field: LeafFieldDef): ReactNode => {
+    if (field.type === "text") {
+      return (
+        <TextField
+          label={field.label}
+          size="small"
+          fullWidth
+          value={String(formValues[field.name])}
+          onChange={(e) => setField(field.name, e.target.value)}
+          error={!!errors[field.name]}
+          helperText={errors[field.name]}
+          multiline={field.multiline}
+          rows={field.rows}
+          slotProps={{ htmlInput: { maxLength: field.maxLength } }}
+        />
+      );
+    }
+    if (field.type === "number") {
+      return (
+        <TextField
+          label={field.label}
+          size="small"
+          type="number"
+          fullWidth
+          value={formValues[field.name] ?? ""}
+          onChange={(e) => setField(field.name, parseFloat(e.target.value) || 0)}
+          error={!!errors[field.name]}
+          helperText={
+            errors[field.name] ||
+            (field.min !== undefined && field.max !== undefined
+              ? `Entre ${field.min} y ${field.max.toLocaleString("es-AR")}`
+              : undefined)
+          }
+          slotProps={{ htmlInput: { min: field.min, max: field.max } }}
+        />
+      );
+    }
+    if (field.type === "checkbox") {
+      return (
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={Boolean(formValues[field.name])}
+              onChange={(e) => setField(field.name, e.target.checked)}
+              size="small"
+            />
+          }
+          label={<Typography variant="body2">{field.label}</Typography>}
+        />
+      );
+    }
+    if (field.type === "select") {
+      const labelId = `${field.name}-label`;
+      return (
+        <FormControl size="small" fullWidth error={!!errors[field.name]}>
+          <InputLabel id={labelId}>{field.label}</InputLabel>
+          <Select
+            labelId={labelId}
+            label={field.label}
+            value={formValues[field.name] ?? ""}
+            onChange={(e) => setField(field.name, e.target.value)}
+          >
+            {field.options.map((opt) => (
+              <MenuItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </MenuItem>
+            ))}
+          </Select>
+          {errors[field.name] && <FormHelperText>{errors[field.name]}</FormHelperText>}
+        </FormControl>
+      );
+    }
+    if (field.type === "autocomplete") {
+      const current = String(formValues[field.name] ?? "");
+      const options =
+        current && !field.options.includes(current)
+          ? [current, ...field.options]
+          : field.options;
+      return (
+        <Autocomplete
+          size="small"
+          fullWidth
+          options={options}
+          value={current || null}
+          onChange={(_, value) => setField(field.name, value ?? "")}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label={field.label}
+              error={!!errors[field.name]}
+              helperText={errors[field.name]}
+            />
+          )}
+        />
+      );
+    }
+    return (
+      <Box>
+        {field.label && (
+          <Typography variant="fieldLabel" sx={{ mb: 1, display: "block" }}>
+            {field.label}
+          </Typography>
+        )}
+        {field.render(String(formValues[field.name] ?? ""), (next) =>
+          setField(field.name, next),
+        )}
+        {errors[field.name] && <FormHelperText error>{errors[field.name]}</FormHelperText>}
+      </Box>
+    );
+  };
+
   const Modal = (
     <Dialog open={isOpen} onClose={close} maxWidth="sm" fullWidth>
       <DialogTitle>{mode === "create" ? createTitle : editTitle}</DialogTitle>
       <DialogContent>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
           {fields.map((field) => {
-            if (field.type === "text") {
-              return (
-                <TextField
-                  key={field.name}
-                  label={field.label}
-                  size="small"
-                  fullWidth
-                  value={String(formValues[field.name])}
-                  onChange={(e) => setField(field.name, e.target.value)}
-                  error={!!errors[field.name]}
-                  helperText={errors[field.name]}
-                  multiline={field.multiline}
-                  rows={field.rows}
-                  slotProps={{ htmlInput: { maxLength: field.maxLength } }}
-                />
-              );
+            if (field.type !== "row") {
+              return <Box key={field.name}>{renderField(field)}</Box>;
             }
-            if (field.type === "number") {
-              return (
-                <TextField
-                  key={field.name}
-                  label={field.label}
-                  size="small"
-                  type="number"
-                  fullWidth
-                  value={formValues[field.name] ?? ""}
-                  onChange={(e) =>
-                    setField(field.name, parseFloat(e.target.value) || 0)
-                  }
-                  error={!!errors[field.name]}
-                  helperText={
-                    errors[field.name] ||
-                    (field.min !== undefined && field.max !== undefined
-                      ? `Entre ${field.min} y ${field.max.toLocaleString("es-AR")}`
-                      : undefined)
-                  }
-                  slotProps={{ htmlInput: { min: field.min, max: field.max } }}
-                />
-              );
-            }
-            if (field.type === "checkbox") {
-              return (
-                <FormControlLabel
-                  key={field.name}
-                  control={
-                    <Checkbox
-                      checked={Boolean(formValues[field.name])}
-                      onChange={(e) => setField(field.name, e.target.checked)}
-                      size="small"
-                    />
-                  }
-                  label={
-                    <Typography variant="body2">{field.label}</Typography>
-                  }
-                />
-              );
-            }
-            if (field.type === "select") {
-              return (
-                <FormControl
-                  key={field.name}
-                  size="small"
-                  fullWidth
-                  error={!!errors[field.name]}
-                >
-                  <Select
-                    value={formValues[field.name] ?? ""}
-                    onChange={(e) => setField(field.name, e.target.value)}
-                    displayEmpty
-                  >
-                    {field.options.map((opt) => (
-                      <MenuItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                  {errors[field.name] && (
-                    <FormHelperText>{errors[field.name]}</FormHelperText>
-                  )}
-                </FormControl>
-              );
-            }
-            if (field.type === "autocomplete") {
-              const current = String(formValues[field.name] ?? "");
-              const options =
-                current && !field.options.includes(current)
-                  ? [current, ...field.options]
-                  : field.options;
-              return (
-                <Autocomplete
-                  key={field.name}
-                  size="small"
-                  fullWidth
-                  options={options}
-                  value={current || null}
-                  onChange={(_, value) => setField(field.name, value ?? "")}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      label={field.label}
-                      error={!!errors[field.name]}
-                      helperText={errors[field.name]}
-                    />
-                  )}
-                />
-              );
-            }
-            if (field.type === "custom") {
-              return (
-                <Box key={field.name}>
-                  {field.label && (
-                    <Typography variant="fieldLabel" sx={{ mb: 1, display: "block" }}>
-                      {field.label}
-                    </Typography>
-                  )}
-                  {field.render(String(formValues[field.name] ?? ""), (next) =>
-                    setField(field.name, next),
-                  )}
-                  {errors[field.name] && (
-                    <FormHelperText error>{errors[field.name]}</FormHelperText>
-                  )}
-                </Box>
-              );
-            }
-            return null;
+            const rowKey = field.fields.map((f) => f.name).join("+");
+            return (
+              <Box key={rowKey}>
+                {field.label && (
+                  <Typography variant="fieldLabel" sx={{ mb: 2, display: "block" }}>
+                    {field.label}
+                  </Typography>
+                )}
+                <Stack direction="row" spacing={2}>
+                  {field.fields.map((child) => (
+                    <Box key={child.name} sx={{ flex: 1, minWidth: 0 }}>
+                      {renderField(child)}
+                    </Box>
+                  ))}
+                </Stack>
+              </Box>
+            );
           })}
         </Box>
       </DialogContent>
