@@ -21,9 +21,10 @@ import ResourceImageManager from "../components/ResourceImageManager";
 import FilterBar from "../components/FilterBar";
 import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
+import TableProgressBar from "../components/TableProgressBar";
 import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
-import { useFilteredTable } from "../hooks/useFilteredTable";
+import { MIN_PROGRESS_MS, useFilteredTable } from "../hooks/useFilteredTable";
 import { matchesSearch } from "../utils/textMatching";
 import { useFormModal } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
@@ -114,19 +115,32 @@ export default function Resources() {
   const { show } = snackbar;
 
   const [reloadKey, setReloadKey] = useState(0);
+  const [fetching, setFetching] = useState(false);
+  const refreshing = fetching && !loading;
   const fetchResources = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
     let ignore = false;
 
     const load = async () => {
+      setFetching(true);
+      const startedAt = Date.now();
       try {
         const data = await getResources();
-        if (!ignore) setResources(data);
+        if (ignore) return;
+
+        const remaining = MIN_PROGRESS_MS - (Date.now() - startedAt);
+        if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+        if (ignore) return;
+
+        setResources(data);
       } catch {
         if (!ignore) show("Error al cargar los recursos", "error");
       } finally {
-        if (!ignore) setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+          setFetching(false);
+        }
       }
     };
 
@@ -229,7 +243,10 @@ export default function Resources() {
           />
         </FilterBar>
 
-        <TableContainer component={Paper}>
+        <TableContainer
+          component={Paper}
+          sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -241,6 +258,7 @@ export default function Resources() {
               </TableRow>
             </TableHead>
             <TableBody>
+              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState
                 loading={loading}
                 isEmpty={filtered.length === 0}

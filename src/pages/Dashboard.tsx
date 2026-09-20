@@ -162,7 +162,7 @@ export default function Dashboard() {
       <PageHeader title="Dashboard">
         <DaySelector value={day} onChange={setDay} />
         <Button
-          variant="outlined"
+          variant="brand"
           onClick={reload}
           loading={loading}
           startIcon={<RefreshRoundedIcon sx={{ fontSize: 16 }} />}

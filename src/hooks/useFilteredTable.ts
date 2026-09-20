@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDebouncedValue } from "./useDebouncedValue";
 
-const MIN_PROGRESS_MS = 400;
+/** Piso de duracion del indicador de carga: sin esto una respuesta de 15 ms no se ve. */
+export const MIN_PROGRESS_MS = 400;
 
 export interface PagedResult<T> {
   items: T[];

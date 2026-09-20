@@ -16,6 +16,8 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import TableState from "../components/TableState";
+import TableProgressBar from "../components/TableProgressBar";
+import { MIN_PROGRESS_MS } from "../hooks/useFilteredTable";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
@@ -49,19 +51,32 @@ export default function SuperAdmin() {
   const [loading, setLoading] = useState(true);
 
   const [reloadKey, setReloadKey] = useState(0);
+  const [fetching, setFetching] = useState(false);
+  const refreshing = fetching && !loading;
   const fetchOrgs = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
     let ignore = false;
 
     const load = async () => {
+      setFetching(true);
+      const startedAt = Date.now();
       try {
         const data = await getOrganizations();
-        if (!ignore) setOrgs(data);
+        if (ignore) return;
+
+        const remaining = MIN_PROGRESS_MS - (Date.now() - startedAt);
+        if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+        if (ignore) return;
+
+        setOrgs(data);
       } catch {
         if (!ignore) showSnackbar("Error al cargar las organizaciones", "error");
       } finally {
-        if (!ignore) setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+          setFetching(false);
+        }
       }
     };
 
@@ -156,7 +171,7 @@ export default function SuperAdmin() {
         action={{ label: "+ Nueva organización", onClick: () => orgModal.open() }}
       >
         <Button
-          variant="outlined"
+          variant="brand"
           onClick={fetchOrgs}
           loading={loading}
           startIcon={<RefreshRoundedIcon sx={{ fontSize: 16 }} />}
@@ -165,7 +180,10 @@ export default function SuperAdmin() {
         </Button>
       </PageHeader>
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
-        <TableContainer component={Paper}>
+        <TableContainer
+          component={Paper}
+          sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -175,6 +193,7 @@ export default function SuperAdmin() {
               </TableRow>
             </TableHead>
             <TableBody>
+              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState
                 loading={loading}
                 isEmpty={orgs.length === 0}

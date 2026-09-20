@@ -70,7 +70,7 @@ export default function FilterBar({
           <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
             {onReload && (
               <Button
-                variant="outlined"
+                variant="brand"
                 onClick={onReload}
                 loading={reloading}
                 startIcon={<RefreshRoundedIcon sx={{ fontSize: 16 }} />}

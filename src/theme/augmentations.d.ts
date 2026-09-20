@@ -49,6 +49,8 @@ declare module "@mui/material/Typography" {
 
 declare module "@mui/material/Button" {
   interface ButtonPropsVariantOverrides {
+    /** Secondary action in the brand color: outline and label both primary. */
+    brand: true;
     /** Destructive actions: delete, reject, deactivate. */
     danger: true;
     /** Soft alpha background over the semantic color (approve, activate). */

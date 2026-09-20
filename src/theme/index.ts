@@ -257,6 +257,22 @@ export function buildTheme(mode: "light" | "dark") {
         },
         variants: [
           {
+            props: { variant: "brand" },
+            style: {
+              color: s.brandMain,
+              backgroundColor: "transparent",
+              border: `1px solid ${s.brandMain}`,
+              "&:hover": {
+                borderColor: s.brandMain,
+                backgroundColor: alpha(s.brandMain, 0.08),
+              },
+              "&.Mui-disabled": {
+                color: alpha(s.brandMain, 0.4),
+                borderColor: alpha(s.brandMain, 0.25),
+              },
+            },
+          },
+          {
             props: { variant: "danger" },
             style: {
               color: s.error,

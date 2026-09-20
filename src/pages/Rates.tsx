@@ -30,8 +30,9 @@ import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import FilterBar from "../components/FilterBar";
 import TableState from "../components/TableState";
+import TableProgressBar from "../components/TableProgressBar";
 import { useSnackbar } from "../hooks/useSnackbar";
-import { useFilteredTable } from "../hooks/useFilteredTable";
+import { MIN_PROGRESS_MS, useFilteredTable } from "../hooks/useFilteredTable";
 import { matchesSearch } from "../utils/textMatching";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
@@ -81,21 +82,33 @@ export default function Rates() {
   const { show } = snackbar;
 
   const [reloadKey, setReloadKey] = useState(0);
+  const [fetching, setFetching] = useState(false);
+  const refreshing = fetching && !loading;
   const fetchData = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
     let ignore = false;
 
     const load = async () => {
+      setFetching(true);
+      const startedAt = Date.now();
       try {
         const [ratesData, spacesData] = await Promise.all([getCoworkingRates(), getSpaces()]);
         if (ignore) return;
+
+        const remaining = MIN_PROGRESS_MS - (Date.now() - startedAt);
+        if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+        if (ignore) return;
+
         setRates(ratesData);
         setCoworkingSpaces(spacesData.filter((s) => s.isCoworking && s.isActive));
       } catch {
         if (!ignore) show("Error al cargar las tarifas", "error");
       } finally {
-        if (!ignore) setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+          setFetching(false);
+        }
       }
     };
 
@@ -201,7 +214,10 @@ export default function Rates() {
           action={{ label: "+ Nueva Tarifa", onClick: openCreate }}
         />
 
-        <TableContainer component={Paper}>
+        <TableContainer
+          component={Paper}
+          sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -211,6 +227,7 @@ export default function Rates() {
               </TableRow>
             </TableHead>
             <TableBody>
+              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState
                 loading={loading}
                 isEmpty={filtered.length === 0}
