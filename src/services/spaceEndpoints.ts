@@ -27,6 +27,8 @@ export interface SpaceDto {
   isCoworking: boolean;
   requiresApproval: boolean;
   isActive: boolean;
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
   createdAt: string;
   images: SpaceImageDto[];
   businessHours: BusinessHoursDto[];
@@ -41,6 +43,8 @@ export interface SpaceBody {
   hasSound: boolean;
   isCoworking: boolean;
   requiresApproval: boolean;
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
   businessHours: BusinessHoursDto[];
 }
 

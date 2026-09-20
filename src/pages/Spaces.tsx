@@ -28,7 +28,16 @@ import { matchesSearch } from "../utils/textMatching";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import BusinessHoursField from "../components/BusinessHoursField";
-import { defaultBusinessHours, validateBusinessHours } from "../utils/businessHours";
+import {
+  DEFAULT_MAX_DURATION,
+  DEFAULT_MIN_DURATION,
+  DURATION_OPTIONS,
+  defaultBusinessHours,
+  formatDuration,
+  longestOpenWindowMinutes,
+  validateBusinessHours,
+  validateDurationLimits,
+} from "../utils/businessHours";
 import {
   createSpace,
   deleteSpace,
@@ -74,6 +83,22 @@ const SPACE_FIELDS: FieldDef[] = [
   { type: "checkbox", name: "hasSound", label: "Tiene sonido" },
   { type: "checkbox", name: "isCoworking", label: "Es coworking" },
   { type: "checkbox", name: "requiresApproval", label: "Requiere aprobación" },
+  {
+    type: "select",
+    name: "minDurationMinutes",
+    label: "Reserva mínima (y paso de la grilla)",
+    required: true,
+    options: DURATION_OPTIONS,
+    defaultValue: DEFAULT_MIN_DURATION,
+  },
+  {
+    type: "select",
+    name: "maxDurationMinutes",
+    label: "Reserva máxima",
+    required: true,
+    options: DURATION_OPTIONS,
+    defaultValue: DEFAULT_MAX_DURATION,
+  },
   {
     type: "custom",
     name: "businessHours",
@@ -144,6 +169,8 @@ export default function Spaces() {
         hasSound: Boolean(values.hasSound),
         isCoworking: Boolean(values.isCoworking),
         requiresApproval: Boolean(values.requiresApproval),
+        minDurationMinutes: Number(values.minDurationMinutes),
+        maxDurationMinutes: Number(values.maxDurationMinutes),
         businessHours: JSON.parse(String(values.businessHours)) as BusinessHoursDto[],
       };
       if (mode === "create") {
@@ -161,7 +188,23 @@ export default function Spaces() {
     errorMessages: {
       create: "Error al crear el espacio",
       edit: "Error al actualizar el espacio",
-    }
+    },
+    validate: (values) => {
+      const errors: Record<string, string> = {};
+      const min = Number(values.minDurationMinutes);
+      const max = Number(values.maxDurationMinutes);
+
+      const limitsError = validateDurationLimits(min, max);
+      if (limitsError) errors.maxDurationMinutes = limitsError;
+
+      const hours = JSON.parse(String(values.businessHours)) as BusinessHoursDto[];
+      const window = longestOpenWindowMinutes(hours);
+      if (window > 0 && min > window)
+        errors.minDurationMinutes =
+          `Ningún día abre ${formatDuration(min)} seguidas; el día más largo abre ${formatDuration(window)}.`;
+
+      return errors;
+    },
   });
 
   const confirmModal = useConfirmModal(snackbar.show);
@@ -188,6 +231,8 @@ export default function Spaces() {
         hasSound: s.hasSound,
         isCoworking: s.isCoworking,
         requiresApproval: s.requiresApproval,
+        minDurationMinutes: s.minDurationMinutes,
+        maxDurationMinutes: s.maxDurationMinutes,
         businessHours: s.businessHours,
         isActive: true,
       });
@@ -284,6 +329,8 @@ export default function Spaces() {
                                 hasSound: s.hasSound,
                                 isCoworking: s.isCoworking,
                                 requiresApproval: s.requiresApproval,
+                                minDurationMinutes: s.minDurationMinutes,
+                                maxDurationMinutes: s.maxDurationMinutes,
                                 businessHours: JSON.stringify(
                                   s.businessHours.length ? s.businessHours : defaultBusinessHours(),
                                 ),
@@ -400,6 +447,8 @@ export default function Spaces() {
                     hasSound: selected.hasSound,
                     isCoworking: selected.isCoworking,
                     requiresApproval: selected.requiresApproval,
+                    minDurationMinutes: selected.minDurationMinutes,
+                    maxDurationMinutes: selected.maxDurationMinutes,
                     businessHours: JSON.stringify(
                       selected.businessHours.length
                         ? selected.businessHours

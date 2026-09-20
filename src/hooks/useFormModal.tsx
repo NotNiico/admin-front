@@ -48,6 +48,7 @@ type SelectFieldDef = {
   label: string;
   required?: boolean;
   options: { value: string | number; label: string }[];
+  defaultValue?: string | number;
 };
 
 type AutocompleteFieldDef = {
@@ -90,6 +91,7 @@ export type FormModalOptions<TOriginal> = {
   onFeedback?: (message: string, severity: "success" | "error") => void;
   successMessages?: { create?: string; edit?: string };
   errorMessages?: { create?: string; edit?: string };
+  validate?: (values: FormValues) => Record<string, string>;
 };
 
 function buildDefaults(fields: FieldDef[]): FormValues {
@@ -97,7 +99,7 @@ function buildDefaults(fields: FieldDef[]): FormValues {
     fields.map((f) => {
       if (f.type === "number") return [f.name, f.min ?? 1];
       if (f.type === "checkbox") return [f.name, false];
-      if (f.type === "select") return [f.name, f.options[0]?.value ?? ""];
+      if (f.type === "select") return [f.name, f.defaultValue ?? f.options[0]?.value ?? ""];
       if (f.type === "autocomplete") return [f.name, f.defaultValue ?? ""];
       if (f.type === "custom") return [f.name, f.defaultValue];
       return [f.name, ""];
@@ -145,6 +147,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
     onFeedback,
     successMessages,
     errorMessages,
+    validate,
   } = options;
 
   const defaults = buildDefaults(fields);
@@ -178,7 +181,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
   };
 
   const handleSubmit = async () => {
-    const errs = validateForm(fields, formValues);
+    const errs = { ...validateForm(fields, formValues), ...validate?.(formValues) };
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       return;
