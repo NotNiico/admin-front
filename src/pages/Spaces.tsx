@@ -264,10 +264,15 @@ export default function Spaces() {
       <PageHeader
         title="Espacios"
         subtitle="Administrá los espacios de tu organización"
-        action={{ label: "+ Nuevo Espacio", onClick: () => formModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <FilterBar search={search} onSearchChange={setSearch}>
+        <FilterBar
+          search={search}
+          onSearchChange={setSearch}
+          onReload={fetchSpaces}
+          reloading={loading}
+          action={{ label: "+ Nuevo Espacio", onClick: () => formModal.open() }}
+        >
           <FilterSelect
             label="Estado"
             value={filters.status}

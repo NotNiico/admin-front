@@ -11,6 +11,7 @@ import {
   TableHead,
   TableRow,
 } from "@mui/material";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
@@ -153,7 +154,16 @@ export default function SuperAdmin() {
         title="Organizaciones"
         subtitle="Gestioná las organizaciones del sistema"
         action={{ label: "+ Nueva organización", onClick: () => orgModal.open() }}
-      />
+      >
+        <Button
+          variant="outlined"
+          onClick={fetchOrgs}
+          loading={loading}
+          startIcon={<RefreshRoundedIcon sx={{ fontSize: 16 }} />}
+        >
+          Recargar
+        </Button>
+      </PageHeader>
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
         <TableContainer component={Paper}>
           <Table size="small">

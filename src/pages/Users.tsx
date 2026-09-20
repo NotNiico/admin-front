@@ -162,13 +162,15 @@ export default function Users() {
       <PageHeader
         title="Usuarios"
         subtitle="Gestioná los usuarios de tu organización"
-        action={{ label: "+ Invitar Usuario", onClick: () => inviteModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <FilterBar
           search={search}
           onSearchChange={setSearch}
           placeholder="Buscar por nombre o email..."
+          onReload={fetchUsers}
+          reloading={refreshing}
+          action={{ label: "+ Invitar Usuario", onClick: () => inviteModal.open() }}
         >
           <FilterSelect
             label="Estado"

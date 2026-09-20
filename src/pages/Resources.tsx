@@ -205,10 +205,15 @@ export default function Resources() {
       <PageHeader
         title="Recursos"
         subtitle="Administrá los recursos de tu organización"
-        action={{ label: "+ Nuevo Recurso", onClick: () => formModal.open() }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
-        <FilterBar search={search} onSearchChange={setSearch}>
+        <FilterBar
+          search={search}
+          onSearchChange={setSearch}
+          onReload={fetchResources}
+          reloading={loading}
+          action={{ label: "+ Nuevo Recurso", onClick: () => formModal.open() }}
+        >
           <FilterSelect
             label="Estado"
             value={filters.status}

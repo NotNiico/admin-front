@@ -45,12 +45,12 @@ export default function PageHeader({
         <Box
           sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}
         >
+          {children}
           {action && (
             <Button variant="contained" onClick={action.onClick}>
               {action.label}
             </Button>
           )}
-          {children}
           <Tooltip title={mode === "light" ? "Modo oscuro" : "Modo claro"}>
             <IconButton
               onClick={toggle}

@@ -181,6 +181,8 @@ export default function Approvals() {
           search={search}
           onSearchChange={setSearch}
           placeholder="Buscar por solicitante, espacio o n° de solicitud..."
+          onReload={reload}
+          reloading={refreshing}
         >
           <FilterSelect
             label="Estado"

@@ -190,13 +190,15 @@ export default function Rates() {
       <PageHeader
         title="Tarifas"
         subtitle="Gestioná los precios de los espacios de coworking"
-        action={{ label: "+ Nueva Tarifa", onClick: openCreate }}
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <FilterBar
           search={search}
           onSearchChange={setSearch}
           placeholder="Buscar por espacio o período..."
+          onReload={fetchData}
+          reloading={loading}
+          action={{ label: "+ Nueva Tarifa", onClick: openCreate }}
         />
 
         <TableContainer component={Paper}>

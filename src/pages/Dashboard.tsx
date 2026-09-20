@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Box, Button, Skeleton, Typography } from "@mui/material";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import DayTimeline from "../components/DayTimeline";
@@ -160,6 +161,14 @@ export default function Dashboard() {
     <AdminLayout>
       <PageHeader title="Dashboard">
         <DaySelector value={day} onChange={setDay} />
+        <Button
+          variant="outlined"
+          onClick={reload}
+          loading={loading}
+          startIcon={<RefreshRoundedIcon sx={{ fontSize: 16 }} />}
+        >
+          Recargar
+        </Button>
       </PageHeader>
 
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>

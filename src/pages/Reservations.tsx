@@ -111,6 +111,8 @@ export default function Reservations() {
           search={search}
           onSearchChange={setSearch}
           placeholder="Buscar por usuario, espacio o recurso..."
+          onReload={reload}
+          reloading={refreshing}
         >
           <FilterSelect
             label="Tipo"
