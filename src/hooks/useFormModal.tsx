@@ -83,9 +83,10 @@ type RowFieldDef = {
   type: "row";
   label?: string;
   fields: LeafFieldDef[];
+  hidden?: (values: FormValues) => boolean;
 };
 
-export type FieldDef = LeafFieldDef | RowFieldDef;
+export type FieldDef = (LeafFieldDef & { hidden?: (values: FormValues) => boolean }) | RowFieldDef;
 
 export type FormValues = Record<string, string | number | boolean>;
 
@@ -108,6 +109,10 @@ function flatten(fields: FieldDef[]): LeafFieldDef[] {
   return fields.flatMap((f) => (f.type === "row" ? f.fields : [f]));
 }
 
+function visible(fields: FieldDef[], values: FormValues): FieldDef[] {
+  return fields.filter((f) => !f.hidden?.(values));
+}
+
 function buildDefaults(fields: FieldDef[]): FormValues {
   return Object.fromEntries(
     flatten(fields).map((f) => {
@@ -126,7 +131,7 @@ function validateForm(
   values: FormValues,
 ): Record<string, string> {
   const errors: Record<string, string> = {};
-  for (const f of flatten(fields)) {
+  for (const f of flatten(visible(fields, values))) {
     const val = values[f.name];
     if (f.type === "text") {
       if (f.required && !String(val).trim()) errors[f.name] = "Requerido";
@@ -340,7 +345,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
       <DialogTitle>{mode === "create" ? createTitle : editTitle}</DialogTitle>
       <DialogContent>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
-          {fields.map((field) => {
+          {visible(fields, formValues).map((field) => {
             if (field.type !== "row") {
               return <Box key={field.name}>{renderField(field)}</Box>;
             }

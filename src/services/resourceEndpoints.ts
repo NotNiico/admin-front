@@ -1,4 +1,7 @@
 import api from "./api";
+import type { BusinessHoursDto } from "./spaceEndpoints";
+
+export type BookingMode = "Hourly" | "Daily";
 
 export interface ResourceDto {
   id: number;
@@ -10,7 +13,13 @@ export interface ResourceDto {
   thumbnailUrl: string | null;
   requiresApproval: boolean;
   isActive: boolean;
+  bookingMode: BookingMode;
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
+  minDurationDays: number;
+  maxDurationDays: number;
   createdAt: string;
+  businessHours: BusinessHoursDto[];
 }
 
 export interface ResourceBody {
@@ -19,6 +28,12 @@ export interface ResourceBody {
   description: string;
   quantity: number;
   requiresApproval: boolean;
+  bookingMode: BookingMode;
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
+  minDurationDays: number;
+  maxDurationDays: number;
+  businessHours: BusinessHoursDto[];
 }
 
 export const getResources = () =>
