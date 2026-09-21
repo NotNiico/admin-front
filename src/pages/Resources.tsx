@@ -26,13 +26,31 @@ import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { MIN_PROGRESS_MS, useFilteredTable } from "../hooks/useFilteredTable";
 import { matchesSearch } from "../utils/textMatching";
-import { useFormModal } from "../hooks/useFormModal";
+import { useFormModal, type FormValues } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
+import BusinessHoursField from "../components/BusinessHoursField";
+import {
+  DAY_OPTIONS,
+  DEFAULT_MAX_DAYS,
+  DEFAULT_MAX_DURATION,
+  DEFAULT_MIN_DAYS,
+  DEFAULT_MIN_DURATION,
+  DURATION_OPTIONS,
+  defaultBusinessHours,
+  formatDays,
+  formatDuration,
+  longestOpenWindowMinutes,
+  validateBusinessHours,
+  validateDayLimits,
+  validateDurationLimits,
+} from "../utils/businessHours";
+import type { BusinessHoursDto } from "../services/spaceEndpoints";
 import {
   createResource,
   deleteResource,
   getResources,
   updateResource,
+  type BookingMode,
   type ResourceBody,
   type ResourceDto
 } from "../services/resourceEndpoints";
@@ -81,6 +99,74 @@ const RESOURCE_FIELDS = [
     type: "checkbox" as const,
     name: "requiresApproval",
     label: "Requiere aprobación",
+  },
+  {
+    type: "select" as const,
+    name: "bookingMode",
+    label: "Cómo se reserva",
+    required: true,
+    options: [
+      { value: "Hourly", label: "Por horas - como una sala (ej: proyector para una reunión)" },
+      { value: "Daily", label: "Por días - préstamo completo (ej: notebook por un mes)" },
+    ],
+    defaultValue: "Hourly",
+  },
+  {
+    type: "row" as const,
+    label: "Duración de la reserva",
+    hidden: (values: FormValues) => values.bookingMode !== "Hourly",
+    fields: [
+      {
+        type: "select" as const,
+        name: "minDurationMinutes",
+        label: "Min.",
+        required: true,
+        options: DURATION_OPTIONS,
+        defaultValue: DEFAULT_MIN_DURATION,
+      },
+      {
+        type: "select" as const,
+        name: "maxDurationMinutes",
+        label: "Max.",
+        required: true,
+        options: DURATION_OPTIONS,
+        defaultValue: DEFAULT_MAX_DURATION,
+      },
+    ],
+  },
+  {
+    type: "row" as const,
+    label: "Duración del préstamo",
+    hidden: (values: FormValues) => values.bookingMode !== "Daily",
+    fields: [
+      {
+        type: "select" as const,
+        name: "minDurationDays",
+        label: "Min.",
+        required: true,
+        options: DAY_OPTIONS,
+        defaultValue: DEFAULT_MIN_DAYS,
+      },
+      {
+        type: "select" as const,
+        name: "maxDurationDays",
+        label: "Max.",
+        required: true,
+        options: DAY_OPTIONS,
+        defaultValue: DEFAULT_MAX_DAYS,
+      },
+    ],
+  },
+  {
+    type: "custom" as const,
+    name: "businessHours",
+    label: "Disponibilidad",
+    defaultValue: JSON.stringify(defaultBusinessHours()),
+    render: (value: string, setValue: (next: string) => void) => (
+      <BusinessHoursField value={value} onChange={setValue} />
+    ),
+    validate: (value: string) =>
+      validateBusinessHours(JSON.parse(value) as BusinessHoursDto[]),
   },
 ];
 
@@ -161,6 +247,12 @@ export default function Resources() {
         description: String(values.description),
         quantity: Number(values.quantity),
         requiresApproval: Boolean(values.requiresApproval),
+        bookingMode: String(values.bookingMode) as BookingMode,
+        minDurationMinutes: Number(values.minDurationMinutes),
+        maxDurationMinutes: Number(values.maxDurationMinutes),
+        minDurationDays: Number(values.minDurationDays),
+        maxDurationDays: Number(values.maxDurationDays),
+        businessHours: JSON.parse(String(values.businessHours)) as BusinessHoursDto[],
       };
       if (mode === "create") {
         await createResource(body);
@@ -177,6 +269,30 @@ export default function Resources() {
     errorMessages: {
       create: "Error al crear el recurso",
       edit: "Error al actualizar el recurso",
+    },
+    validate: (values) => {
+      const errors: Record<string, string> = {};
+      const hours = JSON.parse(String(values.businessHours)) as BusinessHoursDto[];
+
+      if (values.bookingMode === "Daily") {
+        const limitsError = validateDayLimits(
+          Number(values.minDurationDays),
+          Number(values.maxDurationDays),
+        );
+        if (limitsError) errors.maxDurationDays = limitsError;
+        return errors;
+      }
+
+      const min = Number(values.minDurationMinutes);
+      const limitsError = validateDurationLimits(min, Number(values.maxDurationMinutes));
+      if (limitsError) errors.maxDurationMinutes = limitsError;
+
+      const window = longestOpenWindowMinutes(hours);
+      if (window > 0 && min > window)
+        errors.minDurationMinutes =
+          `Ningún día abre ${formatDuration(min)} seguidas; el día más largo abre ${formatDuration(window)}.`;
+
+      return errors;
     },
   });
 
@@ -205,6 +321,12 @@ export default function Resources() {
         description: r.description ?? "",
         quantity: r.quantity,
         requiresApproval: r.requiresApproval,
+        bookingMode: r.bookingMode,
+        minDurationMinutes: r.minDurationMinutes,
+        maxDurationMinutes: r.maxDurationMinutes,
+        minDurationDays: r.minDurationDays,
+        maxDurationDays: r.maxDurationDays,
+        businessHours: r.businessHours,
         isActive: true,
       });
       snackbar.show("Recurso activado", "success");
@@ -303,6 +425,14 @@ export default function Resources() {
                                 description: r.description ?? "",
                                 quantity: r.quantity,
                                 requiresApproval: r.requiresApproval,
+                                bookingMode: r.bookingMode,
+                                minDurationMinutes: r.minDurationMinutes,
+                                maxDurationMinutes: r.maxDurationMinutes,
+                                minDurationDays: r.minDurationDays,
+                                maxDurationDays: r.maxDurationDays,
+                                businessHours: JSON.stringify(
+                                  r.businessHours.length ? r.businessHours : defaultBusinessHours(),
+                                ),
                               },
                               r,
                             )
@@ -376,6 +506,13 @@ export default function Resources() {
                     { label: "Categoría", value: selected.category },
                     { label: "Cantidad", value: `${selected.quantity} unidades` },
                     {
+                      label: "Cómo se reserva",
+                      value:
+                        selected.bookingMode === "Daily"
+                          ? `Por días · de ${formatDays(selected.minDurationDays)} a ${formatDays(selected.maxDurationDays)}`
+                          : `Por horas · de ${formatDuration(selected.minDurationMinutes)} a ${formatDuration(selected.maxDurationMinutes)}`,
+                    },
+                    {
                       label: "Requiere aprobación",
                       value: <StatusBadge label={selected.requiresApproval ? "Sí" : "No"} />,
                     },
@@ -396,6 +533,16 @@ export default function Resources() {
                     description: selected.description ?? "",
                     quantity: selected.quantity,
                     requiresApproval: selected.requiresApproval,
+                    bookingMode: selected.bookingMode,
+                    minDurationMinutes: selected.minDurationMinutes,
+                    maxDurationMinutes: selected.maxDurationMinutes,
+                    minDurationDays: selected.minDurationDays,
+                    maxDurationDays: selected.maxDurationDays,
+                    businessHours: JSON.stringify(
+                      selected.businessHours.length
+                        ? selected.businessHours
+                        : defaultBusinessHours(),
+                    ),
                   },
                   selected,
                 )

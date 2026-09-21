@@ -33,6 +33,23 @@ export function validateDurationLimits(min: number, max: number): string | undef
   return undefined;
 }
 
+export const DEFAULT_MIN_DAYS = 1;
+export const DEFAULT_MAX_DAYS = 30;
+
+export const DAY_OPTIONS = [1, 2, 3, 5, 7, 14, 30, 60, 90, 180, 365].map((days) => ({
+  value: days,
+  label: formatDays(days),
+}));
+
+export function formatDays(days: number): string {
+  return days === 1 ? "1 día" : `${days} días`;
+}
+
+export function validateDayLimits(min: number, max: number): string | undefined {
+  if (max < min) return "El préstamo máximo tiene que ser mayor o igual al mínimo.";
+  return undefined;
+}
+
 export function longestOpenWindowMinutes(hours: BusinessHoursDto[]): number {
   return Math.max(
     0,
