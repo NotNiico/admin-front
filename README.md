@@ -1,6 +1,6 @@
 # Optimeet — Admin Front (Panel Web de Administración)
 
-Panel web **exclusivo para Administradores** (y `SuperAdmin`) del ecosistema Optimeet. Los empleados y empleados externos usan una **app mobile separada** ([`mobile-front`](../mobile-front)).
+Panel web **exclusivo para Administradores** (y `SuperAdmin`) del ecosistema Optimeet. Los empleados usan la **app mobile** ([`mobile-front`](../mobile-front)); los usuarios externos, la **web pública de coworking** ([`coworking-front`](../coworking-front)).
 
 ---
 
@@ -16,10 +16,10 @@ Aplicación web (SPA) construida con **React 19 + TypeScript + Vite** que consum
 | Usuarios | `/usuarios` | Invitar y gestionar usuarios de la organización |
 | Reservas | `/reservas` | Ver y cancelar reservas (las que llegan desde la mobile) |
 | Aprobaciones | `/aprobaciones` | Aprobar o rechazar reservas pendientes |
-| Tarifas | `/tarifas` | Gestionar tarifas de los espacios coworking |
+| Tarifas | `/tarifas` | Precio por hora y por día de cada espacio coworking, con simulador de cotización |
 | Super Admin | `/super-admin` | (solo `SuperAdmin`) Crear y gestionar organizaciones |
 
-**Lo que el admin NO hace acá:** no crea reservas ni explora coworking como usuario — eso es función de la app mobile. Los endpoints `/coworking/*` son consumidos por la mobile.
+**Lo que el admin NO hace acá:** no crea reservas ni explora coworking como usuario. Los empleados reservan desde la mobile; los externos, desde la web pública, que es quien consume los endpoints `/coworking/*`.
 
 Incluye además pantallas de autenticación: login, recuperar/restablecer contraseña, activación de cuenta y cambio de contraseña.
 

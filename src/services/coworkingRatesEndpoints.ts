@@ -1,41 +1,48 @@
 import api from "./api";
+import type { BusinessHoursDto } from "./spaceEndpoints";
 
-export interface CoworkingRateDto {
-  id: number;
+export interface SpaceRateDto {
   spaceId: number;
   spaceName: string;
-  period: string;
-  price: number;
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
+  coworkingPublicEnabled: boolean;
+  hourlyPrice: number | null;
+  dailyPrice: number | null;
   currency: string;
-  isActive: boolean;
+  updatedAt: string | null;
+  businessHours: BusinessHoursDto[];
 }
 
-export interface CoworkingRateBody {
+export interface UpsertSpaceRateBody {
+  hourlyPrice: number;
+  dailyPrice: number | null;
+}
+
+export interface QuoteDto {
   spaceId: number;
-  period: string;
-  price: number;
+  startTime: string;
+  endTime: string;
+  minutes: number;
+  hourlyPrice: number;
+  dailyPrice: number | null;
+  hourlySubtotal: number;
+  total: number;
   currency: string;
+  dailyCapApplied: boolean;
+  fullDayMinutes: number | null;
 }
 
-export interface UpdateCoworkingRateBody {
-  period: string;
-  price: number;
-  currency: string;
-  isActive: boolean;
-}
+export const getSpaceRates = () =>
+  api.get<SpaceRateDto[]>("/coworkingrates").then((r) => r.data);
 
-// endpoint para obtener las tarifas de coworking
-export const getCoworkingRates = () =>
-  api.get<CoworkingRateDto[]>("/coworkingrates").then((r) => r.data);
+export const upsertSpaceRate = (spaceId: number, body: UpsertSpaceRateBody) =>
+  api.put(`/coworkingrates/space/${spaceId}`, body);
 
-// endpoint para crear una nueva tarifa de coworking
-export const createCoworkingRate = (body: CoworkingRateBody) =>
-  api.post<CoworkingRateDto>("/coworkingrates", body).then((r) => r.data);
+export const deleteSpaceRate = (spaceId: number) =>
+  api.delete(`/coworkingrates/space/${spaceId}`);
 
-// endpoint para actualizar una tarifa de coworking existente
-export const updateCoworkingRate = (id: number, body: UpdateCoworkingRateBody) =>
-  api.put(`/coworkingrates/${id}`, body);
-
-// endpoint para eliminar una tarifa de coworking
-export const deleteCoworkingRate = (id: number) =>
-  api.delete(`/coworkingrates/${id}`);
+export const quoteSpaceRate = (spaceId: number, start: string, end: string) =>
+  api
+    .get<QuoteDto>(`/coworkingrates/space/${spaceId}/quote`, { params: { start, end } })
+    .then((r) => r.data);

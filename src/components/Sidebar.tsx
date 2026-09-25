@@ -68,7 +68,7 @@ const NAV_ITEMS: NavItem[] = [
     label: "Tarifas",
     path: "/tarifas",
     Icon: SellRoundedIcon,
-    hint: "Los precios de los espacios habilitados para coworking.",
+    hint: "Los precios por hora y por día de los espacios publicados en coworking.",
   },
 ];
 
