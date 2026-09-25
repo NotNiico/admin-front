@@ -1,18 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControl,
-  FormControlLabel,
-  FormHelperText,
-  MenuItem,
   Paper,
-  Select,
   Stack,
   Table,
   TableBody,
@@ -21,70 +12,85 @@ import {
   TableHead,
   TablePagination,
   TableRow,
-  TextField,
-  Typography
+  Tooltip,
+  Typography,
 } from "@mui/material";
-
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import DetailDrawer from "../components/DetailDrawer";
 import FilterBar from "../components/FilterBar";
+import FilterSelect from "../components/FilterSelect";
+import RateSimulator from "../components/RateSimulator";
 import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { MIN_PROGRESS_MS, useFilteredTable } from "../hooks/useFilteredTable";
-import { matchesSearch } from "../utils/textMatching";
+import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
+import { matchesSearch } from "../utils/textMatching";
+import { DAY_NAMES, formatDuration, sortByWeekOrder, summarize } from "../utils/businessHours";
+import { formatPesos, priceLine, publishStatus, rateHints } from "../utils/coworkingRates";
 import {
-  createCoworkingRate,
-  deleteCoworkingRate,
-  getCoworkingRates,
-  updateCoworkingRate,
-  type CoworkingRateDto
+  deleteSpaceRate,
+  getSpaceRates,
+  upsertSpaceRate,
+  type SpaceRateDto,
 } from "../services/coworkingRatesEndpoints";
-import { getSpaces, type SpaceDto } from "../services/spaceEndpoints";
-
-const VALID_PERIODS = ["Hora", "Día", "Semana", "Mes"];
 
 const PAGE_SIZE = 10;
 
-const COLUMNS = ["Espacio", "Período", "Precio", "Moneda", "Estado", "Acciones"];
+const STATUS_OPTIONS = [
+  { value: "Publicado", label: "Publicado" },
+  { value: "Sin tarifa", label: "Sin tarifa" },
+  { value: "Coworking deshabilitado", label: "Coworking deshabilitado" },
+];
+
+const COLUMNS = ["Espacio", "Horario", "Por hora", "Por día", "Estado", "Acciones"];
+
+const RATE_FIELDS: FieldDef[] = [
+  {
+    type: "custom",
+    name: "spaceName",
+    defaultValue: "",
+    render: (value) => (
+      <Typography variant="body2" color="text.secondary">
+        Espacio: <strong>{value}</strong>
+      </Typography>
+    ),
+  },
+  {
+    type: "row",
+    label: "Precios en pesos, sin centavos",
+    fields: [
+      { type: "number", name: "hourlyPrice", label: "Por hora", required: true, min: 1 },
+      { type: "number", name: "dailyPrice", label: "Por día (0 = sin tope)", min: 0 },
+    ],
+  },
+];
+
+const Dash = () => (
+  <Typography variant="body2" color="text.disabled" component="span">
+    —
+  </Typography>
+);
 
 export default function Rates() {
-  const [rates, setRates] = useState<CoworkingRateDto[]>([]);
-  const [coworkingSpaces, setCoworkingSpaces] = useState<SpaceDto[]>([]);
+  const [rows, setRows] = useState<SpaceRateDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  const { search, setSearch, isFiltered, clearFilters, setPage, paginate } = useFilteredTable({
-    pageSize: PAGE_SIZE,
-  });
-
-  const [createOpen, setCreateOpen] = useState(false);
-  const [cSpaceId, setCSpaceId] = useState<number | "">("");
-  const [cPeriod, setCPeriod] = useState("");
-  const [cPrice, setCPrice] = useState("");
-  const [cCurrency, setCCurrency] = useState("ARS");
-  const [cSaving, setCSaving] = useState(false);
-  const [cErrors, setCErrors] = useState<Record<string, string>>({});
-
-  const [editOpen, setEditOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<CoworkingRateDto | null>(null);
-  const [ePeriod, setEPeriod] = useState("");
-  const [ePrice, setEPrice] = useState("");
-  const [eCurrency, setECurrency] = useState("ARS");
-  const [eIsActive, setEIsActive] = useState(true);
-  const [eSaving, setESaving] = useState(false);
-  const [eErrors, setEErrors] = useState<Record<string, string>>({});
+  const { search, setSearch, filters, setFilter, isFiltered, clearFilters, setPage, paginate } =
+    useFilteredTable({ pageSize: PAGE_SIZE, filters: { status: "" } });
 
   const snackbar = useSnackbar();
-  const confirmModal = useConfirmModal(snackbar.show);
-
   const { show } = snackbar;
 
   const [reloadKey, setReloadKey] = useState(0);
   const [fetching, setFetching] = useState(false);
   const refreshing = fetching && !loading;
-  const fetchData = useCallback(() => setReloadKey((k) => k + 1), []);
+  const fetchRates = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
     let ignore = false;
@@ -93,15 +99,14 @@ export default function Rates() {
       setFetching(true);
       const startedAt = Date.now();
       try {
-        const [ratesData, spacesData] = await Promise.all([getCoworkingRates(), getSpaces()]);
+        const data = await getSpaceRates();
         if (ignore) return;
 
         const remaining = MIN_PROGRESS_MS - (Date.now() - startedAt);
         if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
         if (ignore) return;
 
-        setRates(ratesData);
-        setCoworkingSpaces(spacesData.filter((s) => s.isCoworking && s.isActive));
+        setRows(data);
       } catch {
         if (!ignore) show("Error al cargar las tarifas", "error");
       } finally {
@@ -118,101 +123,91 @@ export default function Rates() {
     };
   }, [reloadKey, show]);
 
-  const openCreate = () => {
-    setCSpaceId("");
-    setCPeriod("");
-    setCPrice("");
-    setCCurrency("ARS");
-    setCErrors({});
-    setCreateOpen(true);
-  };
-
-  const handleCreate = async () => {
-    const errors: Record<string, string> = {};
-    if (!cSpaceId) errors.spaceId = "Requerido";
-    if (!cPeriod) errors.period = "Requerido";
-    const priceNum = parseFloat(cPrice);
-    if (!cPrice || isNaN(priceNum) || priceNum <= 0) errors.price = "Debe ser mayor a 0";
-    if (!cCurrency.trim()) errors.currency = "Requerido";
-    if (Object.keys(errors).length > 0) {
-      setCErrors(errors);
-      return;
-    }
-    setCSaving(true);
-    try {
-      await createCoworkingRate({
-        spaceId: Number(cSpaceId),
-        period: cPeriod,
-        price: priceNum,
-        currency: cCurrency.trim()
+  const formModal = useFormModal<SpaceRateDto>({
+    fields: RATE_FIELDS,
+    createTitle: "Tarifa",
+    editTitle: "Tarifa del espacio",
+    onSubmit: async (values, _mode, original) => {
+      const daily = Number(values.dailyPrice);
+      await upsertSpaceRate(original!.spaceId, {
+        hourlyPrice: Number(values.hourlyPrice),
+        dailyPrice: daily > 0 ? daily : null,
       });
-      snackbar.show("Tarifa creada correctamente", "success");
-      setCreateOpen(false);
-      await fetchData();
-    } catch {
-      snackbar.show("Error al crear la tarifa", "error");
-    } finally {
-      setCSaving(false);
-    }
-  };
+      await fetchRates();
+    },
+    onFeedback: snackbar.show,
+    successMessages: { edit: "Tarifa guardada" },
+    errorMessages: { edit: "Error al guardar la tarifa" },
+    validate: (values) => {
+      const errors: Record<string, string> = {};
+      if (!Number.isInteger(Number(values.hourlyPrice))) errors.hourlyPrice = "Sin centavos";
+      if (!Number.isInteger(Number(values.dailyPrice))) errors.dailyPrice = "Sin centavos";
+      return errors;
+    },
+  });
 
-  const openEdit = (rate: CoworkingRateDto) => {
-    setEditTarget(rate);
-    setEPeriod(rate.period);
-    setEPrice(String(rate.price));
-    setECurrency(rate.currency);
-    setEIsActive(rate.isActive);
-    setEErrors({});
-    setEditOpen(true);
-  };
+  const confirmModal = useConfirmModal(snackbar.show);
 
-  const handleEdit = async () => {
-    const errors: Record<string, string> = {};
-    if (!ePeriod) errors.period = "Requerido";
-    const priceNum = parseFloat(ePrice);
-    if (!ePrice || isNaN(priceNum) || priceNum <= 0) errors.price = "Debe ser mayor a 0";
-    if (!eCurrency.trim()) errors.currency = "Requerido";
-    if (Object.keys(errors).length > 0) {
-      setEErrors(errors);
-      return;
-    }
-    setESaving(true);
-    try {
-      await updateCoworkingRate(editTarget!.id, {
-        period: ePeriod,
-        price: priceNum,
-        currency: eCurrency.trim(),
-        isActive: eIsActive
-      });
-      snackbar.show("Tarifa actualizada correctamente", "success");
-      setEditOpen(false);
-      await fetchData();
-    } catch {
-      snackbar.show("Error al actualizar la tarifa", "error");
-    } finally {
-      setESaving(false);
-    }
-  };
+  const openEditor = (s: SpaceRateDto) =>
+    formModal.open(
+      { spaceName: s.spaceName, hourlyPrice: s.hourlyPrice ?? 0, dailyPrice: s.dailyPrice ?? 0 },
+      s,
+    );
 
-  const filtered = rates.filter((r) => matchesSearch(search, r.spaceName, r.period));
+  const askRemove = (s: SpaceRateDto) =>
+    confirmModal.open({
+      title: "Quitar tarifa",
+      description: `"${s.spaceName}" va a dejar de publicarse en coworking hasta que cargues un precio nuevo.`,
+      confirmLabel: "Quitar",
+      onConfirm: async () => {
+        await deleteSpaceRate(s.spaceId);
+        await fetchRates();
+      },
+      successMessage: "Tarifa quitada",
+      errorMessage: "Error al quitar la tarifa",
+    });
+
+  const filtered = rows.filter(
+    (s) =>
+      matchesSearch(search, s.spaceName) &&
+      (!filters.status || publishStatus(s) === filters.status),
+  );
 
   const { page: currentPage, rows: paginated } = paginate(filtered);
+
+  const selected = rows.find((s) => s.spaceId === selectedId) ?? null;
+  const selectedHints = selected ? rateHints(selected) : [];
+  const orgDisabled = rows.length > 0 && !rows[0].coworkingPublicEnabled;
 
   return (
     <AdminLayout>
       <PageHeader
         title="Tarifas"
-        subtitle="Gestioná los precios de los espacios de coworking"
+        subtitle="Precios por hora y por día de los espacios publicados en coworking"
       />
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, overflow: "hidden" }}>
         <FilterBar
           search={search}
           onSearchChange={setSearch}
-          placeholder="Buscar por espacio o período..."
-          onReload={fetchData}
+          placeholder="Buscar por espacio..."
+          onReload={fetchRates}
           reloading={loading}
-          action={{ label: "+ Nueva Tarifa", onClick: openCreate }}
-        />
+        >
+          <FilterSelect
+            label="Estado"
+            value={filters.status}
+            onChange={setFilter("status")}
+            options={STATUS_OPTIONS}
+            minWidth={200}
+          />
+        </FilterBar>
+
+        {orgDisabled && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            Tu organización no tiene habilitado el coworking público. Los precios se guardan,
+            pero ningún espacio se publica hasta que el SuperAdmin lo habilite.
+          </Alert>
+        )}
 
         <TableContainer
           component={Paper}
@@ -232,46 +227,62 @@ export default function Rates() {
                 loading={loading}
                 isEmpty={filtered.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="Todavía no hay tarifas configuradas"
+                emptyMessage="No hay espacios habilitados para coworking. Marcá «Es coworking» en Espacios."
                 isFiltered={isFiltered}
                 onClearFilters={clearFilters}
               >
-                {paginated.map((rate) => (
-                  <TableRow key={rate.id}>
-                    <TableCell>{rate.spaceName}</TableCell>
-                    <TableCell>{rate.period}</TableCell>
-                    <TableCell>${rate.price.toLocaleString("es-AR")}</TableCell>
-                    <TableCell>{rate.currency}</TableCell>
-                    <TableCell>
-                      <StatusBadge label={rate.isActive ? "Activo" : "Inactivo"} />
-                    </TableCell>
-                    <TableCell>
-                      <Stack direction="row" spacing={1}>
-                        <Button variant="outlined" onClick={() => openEdit(rate)}>
-                          Editar
-                        </Button>
-                        <Button
-                          variant="danger"
-                          onClick={() =>
-                            confirmModal.open({
-                              title: "Eliminar tarifa",
-                              description: `¿Seguro que querés eliminar la tarifa "${rate.period}" para "${rate.spaceName}"?`,
-                              confirmLabel: "Eliminar",
-                              onConfirm: async () => {
-                                await deleteCoworkingRate(rate.id);
-                                await fetchData();
-                              },
-                              successMessage: "Tarifa eliminada",
-                              errorMessage: "Error al eliminar la tarifa"
-                            })
-                          }
-                        >
-                          Eliminar
-                        </Button>
-                      </Stack>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {paginated.map((s) => {
+                  const hints = rateHints(s);
+                  return (
+                    <TableRow
+                      key={s.spaceId}
+                      hover
+                      onClick={() => setSelectedId(s.spaceId)}
+                      sx={{ cursor: "pointer" }}
+                    >
+                      <TableCell>{s.spaceName}</TableCell>
+                      <TableCell>
+                        <Typography variant="metaText" color="text.secondary">
+                          {summarize(s.businessHours)}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        {s.hourlyPrice === null ? <Dash /> : formatPesos(s.hourlyPrice)}
+                      </TableCell>
+                      <TableCell>
+                        {s.dailyPrice === null ? (
+                          <Dash />
+                        ) : (
+                          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                            <span>{formatPesos(s.dailyPrice)}</span>
+                            {hints.length > 0 && (
+                              <Tooltip title={hints.join(" ")}>
+                                <WarningAmberRoundedIcon
+                                  sx={{ fontSize: 16, color: "warning.main" }}
+                                />
+                              </Tooltip>
+                            )}
+                          </Stack>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge label={publishStatus(s)} />
+                      </TableCell>
+                      <TableCell onClick={(e) => e.stopPropagation()}>
+                        <Stack direction="row" spacing={1}>
+                          <Button variant="outlined" onClick={() => openEditor(s)}>
+                            {s.hourlyPrice === null ? "Cargar tarifa" : "Editar"}
+                          </Button>
+                          {s.hourlyPrice !== null && (
+                            <Button variant="danger" onClick={() => askRemove(s)}>
+                              Quitar
+                            </Button>
+                          )}
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableState>
             </TableBody>
           </Table>
@@ -287,144 +298,84 @@ export default function Rates() {
         </TableContainer>
       </Box>
 
-      {/* Create Dialog */}
-      <Dialog
-        open={createOpen}
-        onClose={() => !cSaving && setCreateOpen(false)}
-        maxWidth="xs"
-        fullWidth
+      <DetailDrawer
+        open={selected !== null}
+        onClose={() => setSelectedId(null)}
+        title={selected?.spaceName ?? ""}
+        subtitle={
+          selected
+            ? `Reservas de ${formatDuration(selected.minDurationMinutes)} a ${formatDuration(selected.maxDurationMinutes)}`
+            : undefined
+        }
+        statusLabel={selected ? publishStatus(selected) : undefined}
+        sections={
+          selected
+            ? [
+                {
+                  title: "Precios",
+                  rows: [
+                    {
+                      label: "Por hora",
+                      value: selected.hourlyPrice === null ? null : formatPesos(selected.hourlyPrice),
+                    },
+                    {
+                      label: "Por día",
+                      value: selected.dailyPrice === null ? null : formatPesos(selected.dailyPrice),
+                    },
+                    { label: "Cómo lo ve el cliente", value: priceLine(selected) },
+                    {
+                      label: "Última modificación",
+                      value: selected.updatedAt
+                        ? new Date(selected.updatedAt).toLocaleString("es-AR", {
+                            dateStyle: "short",
+                            timeStyle: "short",
+                          })
+                        : null,
+                    },
+                  ],
+                },
+                {
+                  title: "Horario",
+                  rows: sortByWeekOrder(selected.businessHours).map((h) => ({
+                    label: DAY_NAMES[h.dayOfWeek],
+                    value: h.isOpen ? (
+                      `${h.openTime} a ${h.closeTime}`
+                    ) : (
+                      <Typography variant="body2" color="text.disabled">
+                        Cerrado
+                      </Typography>
+                    ),
+                  })),
+                },
+              ]
+            : []
+        }
+        actions={
+          selected && (
+            <>
+              {selected.hourlyPrice !== null && (
+                <Button variant="danger" onClick={() => askRemove(selected)}>
+                  Quitar tarifa
+                </Button>
+              )}
+              <Button variant="contained" onClick={() => openEditor(selected)}>
+                {selected.hourlyPrice === null ? "Cargar tarifa" : "Editar tarifa"}
+              </Button>
+            </>
+          )
+        }
       >
-        <DialogTitle>Nueva Tarifa</DialogTitle>
-        <DialogContent>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
-            <FormControl size="small" fullWidth error={!!cErrors.spaceId}>
-              <Select
-                value={cSpaceId}
-                onChange={(e) => setCSpaceId(Number(e.target.value))}
-                displayEmpty
-              >
-                <MenuItem value="" disabled>Seleccioná un espacio</MenuItem>
-                {coworkingSpaces.map((s) => (
-                  <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
-                ))}
-              </Select>
-              {cErrors.spaceId && (
-                <FormHelperText>{cErrors.spaceId}</FormHelperText>
-              )}
-            </FormControl>
-            <FormControl size="small" fullWidth error={!!cErrors.period}>
-              <Select
-                value={cPeriod}
-                onChange={(e) => setCPeriod(e.target.value)}
-                displayEmpty
-              >
-                <MenuItem value="" disabled>Seleccioná un período</MenuItem>
-                {VALID_PERIODS.map((p) => (
-                  <MenuItem key={p} value={p}>{p}</MenuItem>
-                ))}
-              </Select>
-              {cErrors.period && (
-                <FormHelperText>{cErrors.period}</FormHelperText>
-              )}
-            </FormControl>
-            <TextField
-              label="Precio"
-              type="number"
-              size="small"
-              fullWidth
-              value={cPrice}
-              onChange={(e) => setCPrice(e.target.value)}
-              error={!!cErrors.price}
-              helperText={cErrors.price}
-              slotProps={{ htmlInput: { min: 0 } }}
-            />
-            <TextField
-              label="Moneda"
-              size="small"
-              fullWidth
-              value={cCurrency}
-              onChange={(e) => setCCurrency(e.target.value)}
-              error={!!cErrors.currency}
-              helperText={cErrors.currency}
-            />
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setCreateOpen(false)} disabled={cSaving}>
-            Cancelar
-          </Button>
-          <Button variant="contained" loading={cSaving} onClick={handleCreate}>
-            Crear
-          </Button>
-        </DialogActions>
-      </Dialog>
+        {selectedHints.map((hint) => (
+          <Alert key={hint} severity="warning" sx={{ mb: 3 }}>
+            {hint}
+          </Alert>
+        ))}
+        {selected && selected.hourlyPrice !== null && (
+          <RateSimulator key={selected.spaceId} space={selected} />
+        )}
+      </DetailDrawer>
 
-      {/* Edit Dialog */}
-      <Dialog
-        open={editOpen}
-        onClose={() => !eSaving && setEditOpen(false)}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle>Editar Tarifa — {editTarget?.spaceName}</DialogTitle>
-        <DialogContent>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
-            <FormControl size="small" fullWidth error={!!eErrors.period}>
-              <Select
-                value={ePeriod}
-                onChange={(e) => setEPeriod(e.target.value)}
-                displayEmpty
-              >
-                {VALID_PERIODS.map((p) => (
-                  <MenuItem key={p} value={p}>{p}</MenuItem>
-                ))}
-              </Select>
-              {eErrors.period && (
-                <FormHelperText>{eErrors.period}</FormHelperText>
-              )}
-            </FormControl>
-            <TextField
-              label="Precio"
-              type="number"
-              size="small"
-              fullWidth
-              value={ePrice}
-              onChange={(e) => setEPrice(e.target.value)}
-              error={!!eErrors.price}
-              helperText={eErrors.price}
-              slotProps={{ htmlInput: { min: 0 } }}
-            />
-            <TextField
-              label="Moneda"
-              size="small"
-              fullWidth
-              value={eCurrency}
-              onChange={(e) => setECurrency(e.target.value)}
-              error={!!eErrors.currency}
-              helperText={eErrors.currency}
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={eIsActive}
-                  onChange={(e) => setEIsActive(e.target.checked)}
-                  size="small"
-                />
-              }
-              label={<Typography variant="body2">Activa</Typography>}
-            />
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEditOpen(false)} disabled={eSaving}>
-            Cancelar
-          </Button>
-          <Button variant="contained" loading={eSaving} onClick={handleEdit}>
-            Guardar
-          </Button>
-        </DialogActions>
-      </Dialog>
-
+      {formModal.Modal}
       {confirmModal.Modal}
       {snackbar.Snackbar}
     </AdminLayout>
