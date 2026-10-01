@@ -37,11 +37,18 @@ export const changeUserRole = (id: number, role: 1 | 2 | 3) =>
 export const deactivateUser = (id: number) =>
   api.put(`/users/${id}/deactivate`);
 
-export const activateUser = (id: number) =>
-  api.put(`/users/${id}/activate`);
+export const activateUser = (id: number) => api.put(`/users/${id}/activate`);
 
-export const changeMyPassword = (currentPassword: string, newPassword: string) =>
-  api.put("/users/me/password", { currentPassword, newPassword });
+export const changeMyPassword = (
+  currentPassword: string,
+  newPassword: string,
+) =>
+  api
+    .put<{
+      token: string;
+      refreshToken: string;
+    }>("/users/me/password", { currentPassword, newPassword })
+    .then((r) => r.data);
 
 export const inviteUser = (fullName: string, email: string, role: 2 | 3) =>
   api.post("/users/invite", { fullName, email, role }).then((r) => r.data);

@@ -69,16 +69,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const refreshSession = useCallback(async (): Promise<void> => {
-    const storedRefreshToken = localStorage.getItem("auth_refresh_token");
-    if (!storedRefreshToken) throw new Error("No refresh token available");
-    const { data } = await api.post<{ token: string; refreshToken: string }>(
-      "/auth/refresh",
-      { refreshToken: storedRefreshToken },
-    );
-    await loginFromTokens(data.token, data.refreshToken);
-  }, [loginFromTokens]);
-
   const login = useCallback(
     async (email: string, password: string): Promise<{ mustChangePassword: boolean; role: string }> => {
       const { data } = await api.post("/auth/login", { email, password });
@@ -112,13 +102,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       login,
       loginFromTokens,
-      refreshSession,
       logout,
       isAdmin,
       isSuperAdmin,
       isLoading,
     }),
-    [user, login, loginFromTokens, refreshSession, logout, isAdmin, isSuperAdmin, isLoading],
+    [user, login, loginFromTokens, logout, isAdmin, isSuperAdmin, isLoading],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

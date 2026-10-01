@@ -9,7 +9,7 @@ import axios from "axios";
 
 export default function ChangePassword() {
   const navigate = useNavigate();
-  const { refreshSession } = useAuth();
+  const { loginFromTokens } = useAuth();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -33,8 +33,8 @@ export default function ChangePassword() {
     setLoading(true);
     setError("");
     try {
-      await changeMyPassword(currentPassword, newPassword);
-      await refreshSession();
+      const session = await changeMyPassword(currentPassword, newPassword);
+      await loginFromTokens(session.token, session.refreshToken);
       navigate("/dashboard", { replace: true });
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 400) {

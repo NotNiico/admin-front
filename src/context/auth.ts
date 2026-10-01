@@ -15,7 +15,6 @@ export interface AuthContextType {
   user: AuthUser | null;
   login: (email: string, password: string) => Promise<{ mustChangePassword: boolean; role: string }>;
   loginFromTokens: (token: string, refreshToken: string) => Promise<{ mustChangePassword: boolean }>;
-  refreshSession: () => Promise<void>;
   logout: () => Promise<void>;
   isAdmin: () => boolean;
   isSuperAdmin: () => boolean;
