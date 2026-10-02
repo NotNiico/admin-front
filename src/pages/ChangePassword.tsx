@@ -5,6 +5,7 @@ import AuthLayout from "../components/AuthLayout";
 import LabeledField from "../components/LabeledField";
 import { changeMyPassword } from "../services/userEndpoints";
 import { useAuth } from "../context/auth";
+import { passwordLengthError } from "../utils/password";
 import axios from "axios";
 
 export default function ChangePassword() {
@@ -22,8 +23,9 @@ export default function ChangePassword() {
       setError("Completá todos los campos.");
       return;
     }
-    if (newPassword.length < 8) {
-      setError("La nueva contraseña debe tener al menos 8 caracteres.");
+    const lengthError = passwordLengthError(newPassword);
+    if (lengthError) {
+      setError(lengthError);
       return;
     }
     if (newPassword !== confirmPassword) {

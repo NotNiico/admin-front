@@ -4,6 +4,7 @@ import { Alert, Box, Button, Link, Typography } from "@mui/material";
 import AuthLayout from "../components/AuthLayout";
 import LabeledField from "../components/LabeledField";
 import { resetPassword } from "../services/authEndpoints";
+import { passwordLengthError } from "../utils/password";
 import axios from "axios";
 
 export default function ResetPassword() {
@@ -23,8 +24,9 @@ export default function ResetPassword() {
       setError("Completá todos los campos.");
       return;
     }
-    if (newPassword.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres.");
+    const lengthError = passwordLengthError(newPassword);
+    if (lengthError) {
+      setError(lengthError);
       return;
     }
     if (newPassword !== confirmPassword) {
