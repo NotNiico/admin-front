@@ -26,7 +26,8 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config as typeof error.config & { _retry?: boolean };
 
-    if (error.response?.status !== 401 || original._retry) {
+    const authFlow = original.url?.startsWith("/auth/") && original.url !== "/auth/me";
+    if (error.response?.status !== 401 || original._retry || authFlow) {
       return Promise.reject(error);
     }
 

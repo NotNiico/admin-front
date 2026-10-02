@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import api from "../services/api";
-import { AuthContext, type AuthUser } from "./auth";
+import { AuthContext, InvalidCredentialsError, PANEL_ROLES, type AuthUser } from "./auth";
 
 function getStoredUser(): AuthUser | null {
   try {
@@ -71,7 +71,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string): Promise<{ mustChangePassword: boolean; role: string }> => {
-      const { data } = await api.post("/auth/login", { email, password });
+      const { data } = await api.post("/auth/login", { email, password, client: "panel" });
+      if (!PANEL_ROLES.includes(data.role)) {
+        await api.post("/auth/logout", { refreshToken: data.refreshToken }).catch(() => undefined);
+        throw new InvalidCredentialsError();
+      }
       localStorage.setItem("auth_token", data.token);
       localStorage.setItem("auth_refresh_token", data.refreshToken);
       const { data: me } = await api.get<AuthUser>("/auth/me");

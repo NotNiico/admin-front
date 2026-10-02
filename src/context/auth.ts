@@ -11,6 +11,15 @@ export interface AuthUser {
   invitationPending?: boolean;
 }
 
+export const PANEL_ROLES = ["Administrador", "SuperAdmin"];
+
+export class InvalidCredentialsError extends Error {
+  constructor() {
+    super("Credenciales inválidas.");
+    this.name = "InvalidCredentialsError";
+  }
+}
+
 export interface AuthContextType {
   user: AuthUser | null;
   login: (email: string, password: string) => Promise<{ mustChangePassword: boolean; role: string }>;

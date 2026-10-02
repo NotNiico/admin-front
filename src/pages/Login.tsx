@@ -3,7 +3,8 @@ import { useNavigate, Link as RouterLink } from "react-router-dom";
 import { Alert, Box, Button, Link, Stack, Typography } from "@mui/material";
 import AuthLayout from "../components/AuthLayout";
 import LabeledField from "../components/LabeledField";
-import { useAuth } from "../context/auth";
+import axios from "axios";
+import { InvalidCredentialsError, useAuth } from "../context/auth";
 
 // Development-only quick logins
 const DEV_ACCOUNTS = [
@@ -14,7 +15,7 @@ const DEV_ACCOUNTS = [
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login, logout } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -25,18 +26,15 @@ export default function Login() {
     setError("");
     try {
       const { mustChangePassword, role } = await login(loginEmail, loginPassword);
-      if (role === "Empleado" || role === "EmpleadoExterno") {
-        await logout();
-        setError("Debes ingresar desde la App movil de Optimeet para empezar a usar sus funcionalidades.");
-        return;
-      }
       if (mustChangePassword) {
         navigate("/change-password");
         return;
       }
       navigate(role === "SuperAdmin" ? "/super-admin" : "/dashboard");
-    } catch {
-      setError("Credenciales incorrectas. Verificá tu email y contraseña.");
+    } catch (err) {
+      if (err instanceof InvalidCredentialsError || (axios.isAxiosError(err) && err.response?.status === 401))
+        setError("Credenciales incorrectas. Verificá tu email y contraseña.");
+      else setError("No se pudo iniciar sesión. Intentá nuevamente en unos minutos.");
     } finally {
       setLoading(false);
     }
@@ -52,7 +50,10 @@ export default function Login() {
 
   return (
     <AuthLayout>
-      <Typography sx={{ mb: 3 }}>Ingresá a tu panel de administración</Typography>
+      <Typography sx={{ mb: 1 }}>Ingresá a tu panel de administración</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        El panel es solo para administradores. Si sos empleado, ingresá desde la app móvil de Optimeet.
+      </Typography>
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
