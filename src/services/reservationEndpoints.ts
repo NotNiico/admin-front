@@ -29,6 +29,8 @@ export interface ReservationQuery {
   status?: string;
   type?: string;
   search?: string;
+  sortBy?: string;
+  sortDir?: "asc" | "desc";
 }
 
 export const getReservations = (params: ReservationQuery = {}) =>

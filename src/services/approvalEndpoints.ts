@@ -30,6 +30,8 @@ export interface ApprovalQuery {
   pageSize?: number;
   status?: string;
   search?: string;
+  sortBy?: string;
+  sortDir?: "asc" | "desc";
 }
 
 export const getApprovals = (params: ApprovalQuery = { status: "Pending" }) =>

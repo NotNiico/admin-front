@@ -10,7 +10,6 @@ import {
   TableBody,
   TableCell,
   TableContainer,
-  TableHead,
   TablePagination,
   TableRow,
   Tooltip,
@@ -24,6 +23,7 @@ import FilterBar from "../components/FilterBar";
 import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
+import SortableTableHead, { type TableColumn } from "../components/SortableTableHead";
 import DetailDrawer from "../components/DetailDrawer";
 import { usePendingApprovals } from "../context/pendingApprovals";
 import { useSnackbar } from "../hooks/useSnackbar";
@@ -61,14 +61,14 @@ const isResource = (type: string) => type === "Resource";
 
 const PAGE_SIZE = 10;
 
-const COLUMNS = [
-  "# Solicitud",
-  "Solicitante",
-  "Espacio / Recurso",
-  "Fecha",
-  "Horario",
-  "Estado",
-  "Acciones",
+const COLUMNS: TableColumn[] = [
+  { label: "# Solicitud" },
+  { label: "Solicitante", sortKey: "user" },
+  { label: "Espacio / Recurso" },
+  { label: "Fecha", sortKey: "date" },
+  { label: "Horario", sortKey: "time" },
+  { label: "Estado" },
+  { label: "Acciones" },
 ];
 
 const formatDateTime = (iso: string) => {
@@ -101,6 +101,8 @@ export default function Approvals() {
     clearFilters,
     page,
     setPage,
+    sort,
+    setSort,
   } = useFilteredTable({
     pageSize: PAGE_SIZE,
     filters: { status: "" },
@@ -111,6 +113,8 @@ export default function Approvals() {
         search: query.search || undefined,
         page: query.page,
         pageSize: query.pageSize,
+        sortBy: query.sort?.field,
+        sortDir: query.sort?.direction,
       }),
     onError: (message) => snackbar.show(message, "error"),
     errorMessage: "Error al cargar las solicitudes",
@@ -204,13 +208,7 @@ export default function Approvals() {
           sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
         >
           <Table size="small">
-            <TableHead>
-              <TableRow>
-                {COLUMNS.map((col) => (
-                  <TableCell key={col}>{col}</TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
+            <SortableTableHead columns={COLUMNS} sort={sort} onSort={setSort} />
             <TableBody>
               <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState

@@ -10,17 +10,26 @@ export interface PagedResult<T> {
   totalCount: number;
 }
 
+export type SortDirection = "asc" | "desc";
+
+export interface TableSort {
+  field: string;
+  direction: SortDirection;
+}
+
 export interface TableQuery<F extends string> {
   page: number;
   pageSize: number;
   search: string;
   filters: Record<F, string>;
+  sort: TableSort | null;
 }
 
 interface UseFilteredTableOptions<T, F extends string> {
   pageSize: number;
   filters?: Record<F, string>;
   initialFilters?: Partial<Record<F, string>>;
+  defaultSort?: TableSort | null;
   fetcher?: (query: TableQuery<F>) => Promise<PagedResult<T>>;
   onError?: (message: string) => void;
   errorMessage?: string;
@@ -30,6 +39,7 @@ export function useFilteredTable<T = never, F extends string = never>({
   pageSize,
   filters: neutral = {} as Record<F, string>,
   initialFilters,
+  defaultSort = null,
   fetcher,
   onError,
   errorMessage = "Error al cargar los datos",
@@ -50,20 +60,44 @@ export function useFilteredTable<T = never, F extends string = never>({
   );
   const filters = useMemo(() => JSON.parse(filtersKey) as Record<F, string>, [filtersKey]);
 
-  const patch = (changes: Record<string, string | number>) =>
+  const sortField = params.get("sortBy");
+  const sortDirection: SortDirection = params.get("sortDir") === "desc" ? "desc" : "asc";
+  const defaultField = defaultSort?.field ?? null;
+  const defaultDirection = defaultSort?.direction ?? null;
+  const sort = useMemo<TableSort | null>(() => {
+    if (sortField) return { field: sortField, direction: sortDirection };
+    return defaultField && defaultDirection ? { field: defaultField, direction: defaultDirection } : null;
+  }, [sortField, sortDirection, defaultField, defaultDirection]);
+
+  const patch = (changes: Record<string, string | number | null>) =>
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
         for (const [key, value] of Object.entries(changes)) {
           const omitWhen =
             key === "page" ? "1" : key === "search" ? "" : onFirstVisit[key as F];
-          if (String(value) === omitWhen) next.delete(key);
+          if (value === null || String(value) === omitWhen) next.delete(key);
           else next.set(key, String(value));
         }
         return next;
       },
       { replace: true },
     );
+
+  const setSort = (field: string) => {
+    if (!defaultField && sort?.field === field && sort.direction === "desc") {
+      patch({ sortBy: null, sortDir: null, page: 1 });
+      return;
+    }
+    const direction: SortDirection =
+      sort?.field === field ? (sort.direction === "asc" ? "desc" : "asc") : "asc";
+    const isDefault = field === defaultField && direction === defaultDirection;
+    patch({
+      sortBy: isDefault ? null : field,
+      sortDir: isDefault ? null : direction,
+      page: 1,
+    });
+  };
 
   const setSearch = (value: string) => patch({ search: value, page: 1 });
   const setFilter = (name: F) => (value: string) => patch({ [name]: value, page: 1 });
@@ -103,7 +137,7 @@ export function useFilteredTable<T = never, F extends string = never>({
       setFetching(true);
       const startedAt = Date.now();
       try {
-        const data = await run({ page, pageSize, search: debouncedSearch, filters });
+        const data = await run({ page, pageSize, search: debouncedSearch, filters, sort });
         if (ignore) return;
 
         const remaining = MIN_PROGRESS_MS - (Date.now() - startedAt);
@@ -130,7 +164,7 @@ export function useFilteredTable<T = never, F extends string = never>({
     return () => {
       ignore = true;
     };
-  }, [page, pageSize, debouncedSearch, filters, reloadKey, errorMessage]);
+  }, [page, pageSize, debouncedSearch, filters, sort, reloadKey, errorMessage]);
 
   return {
     search,
@@ -141,6 +175,8 @@ export function useFilteredTable<T = never, F extends string = never>({
     clearFilters,
     page,
     setPage,
+    sort,
+    setSort,
     paginate,
     rows,
     totalCount,

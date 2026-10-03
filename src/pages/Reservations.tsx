@@ -6,7 +6,6 @@ import {
   TableBody,
   TableCell,
   TableContainer,
-  TableHead,
   TablePagination,
   TableRow,
   Typography,
@@ -18,6 +17,7 @@ import FilterBar from "../components/FilterBar";
 import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
+import SortableTableHead, { type TableColumn } from "../components/SortableTableHead";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useConfirmModal } from "../hooks/useConfirmModal";
@@ -57,14 +57,14 @@ const canCancel = (r: { status: string; endTime: string }) =>
 
 const PAGE_SIZE = 10;
 
-const COLUMNS = [
-  "Usuario",
-  "Tipo",
-  "Espacio / Recurso",
-  "Fecha",
-  "Horario",
-  "Estado",
-  "Acciones",
+const COLUMNS: TableColumn[] = [
+  { label: "Usuario", sortKey: "user" },
+  { label: "Tipo" },
+  { label: "Espacio / Recurso" },
+  { label: "Fecha", sortKey: "date" },
+  { label: "Horario", sortKey: "time" },
+  { label: "Estado" },
+  { label: "Acciones" },
 ];
 
 const isResource = (type: string) => type === "Resource";
@@ -86,9 +86,12 @@ export default function Reservations() {
     clearFilters,
     page,
     setPage,
+    sort,
+    setSort,
   } = useFilteredTable({
     pageSize: PAGE_SIZE,
     filters: { type: "", status: "" },
+    defaultSort: { field: "date", direction: "desc" },
     fetcher: (query) =>
       getReservations({
         page: query.page,
@@ -96,6 +99,8 @@ export default function Reservations() {
         status: query.filters.status || BOOKING_STATUSES.join(","),
         type: query.filters.type || undefined,
         search: query.search || undefined,
+        sortBy: query.sort?.field,
+        sortDir: query.sort?.direction,
       }),
     onError: (message) => snackbar.show(message, "error"),
     errorMessage: "Error al cargar las reservas",
@@ -134,13 +139,7 @@ export default function Reservations() {
           sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
         >
           <Table size="small">
-            <TableHead>
-              <TableRow>
-                {COLUMNS.map((col) => (
-                  <TableCell key={col}>{col}</TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
+            <SortableTableHead columns={COLUMNS} sort={sort} onSort={setSort} />
             <TableBody>
               <TableProgressBar columns={COLUMNS.length} active={refreshing} />
               <TableState
