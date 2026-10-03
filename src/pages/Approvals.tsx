@@ -41,6 +41,7 @@ const STATUS_LABEL: Record<string, string> = {
   Approved: "Aprobado",
   Rejected: "Rechazado",
   Expired: "Vencida",
+  Cancelled: "Cancelado",
 };
 
 const formatDate = (iso: string) => {
@@ -197,6 +198,7 @@ export default function Approvals() {
               { value: "Approved", label: "Aprobadas" },
               { value: "Rejected", label: "Rechazadas" },
               { value: "Expired", label: "Vencidas" },
+              { value: "Cancelled", label: "Canceladas" },
             ]}
             allLabel="Todas"
             minWidth={160}
