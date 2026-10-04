@@ -11,7 +11,7 @@ import {
 import { useAuth } from "../context/auth";
 import { usePendingApprovals } from "../context/pendingApprovals";
 import BrandLogo from "./BrandLogo";
-import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
+import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import MeetingRoomRoundedIcon from "@mui/icons-material/MeetingRoomRounded";
 import WidgetsRoundedIcon from "@mui/icons-material/WidgetsRounded";
 import EventNoteRoundedIcon from "@mui/icons-material/EventNoteRounded";
@@ -32,9 +32,9 @@ interface NavItem {
 }
 const NAV_ITEMS: NavItem[] = [
   {
-    label: "Dashboard",
-    path: "/dashboard",
-    Icon: DashboardRoundedIcon,
+    label: "Calendario",
+    path: "/calendario",
+    Icon: CalendarMonthRoundedIcon,
   },
   {
     label: "Espacios",

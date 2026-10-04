@@ -9,7 +9,7 @@ import ResetPassword from "./pages/ResetPassword";
 import ActivateAccount from "./pages/ActivateAccount";
 import ChangePassword from "./pages/ChangePassword";
 import SuperAdmin from "./pages/SuperAdmin";
-import Dashboard from "./pages/Dashboard";
+import Calendar from "./pages/Calendar";
 import Spaces from "./pages/Spaces";
 import Reservations from "./pages/Reservations";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -23,7 +23,7 @@ import type { ReactNode } from "react";
 
 function HomeRedirect() {
   const { isSuperAdmin } = useAuth();
-  return <Navigate to={isSuperAdmin() ? "/super-admin" : "/dashboard"} replace />;
+  return <Navigate to={isSuperAdmin() ? "/super-admin" : "/calendario"} replace />;
 }
 
 function ProtectedRoute({
@@ -67,7 +67,7 @@ function SuperAdminRoute({ children }: { children: ReactNode }) {
     return <Navigate to="/login" replace />;
   }
   if (!isSuperAdmin()) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/calendario" replace />;
   }
   return <>{children}</>;
 }
@@ -118,13 +118,14 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/dashboard"
+        path="/calendario"
         element={
           <ProtectedRoute>
-            <Dashboard />
+            <Calendar />
           </ProtectedRoute>
         }
       />
+      <Route path="/dashboard" element={<Navigate to="/calendario" replace />} />
       <Route
         path="/espacios"
         element={

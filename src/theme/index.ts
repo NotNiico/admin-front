@@ -444,6 +444,61 @@ export function buildTheme(mode: "light" | "dark") {
         styleOverrides: { root: { borderColor: s.divider } },
       },
 
+      MuiTabs: {
+        styleOverrides: {
+          root: { minHeight: 44 },
+          indicator: { height: 2, backgroundColor: s.brandMain },
+        },
+      },
+      MuiTab: {
+        styleOverrides: {
+          root: {
+            minHeight: 44,
+            minWidth: 0,
+            padding: "10px 4px",
+            marginRight: 24,
+            fontSize: 14,
+            fontWeight: 600,
+            textTransform: "none",
+            color: s.textSecondary,
+            "& .MuiTab-icon": { fontSize: 18 },
+            "&.Mui-selected": { color: s.textPrimary },
+          },
+        },
+      },
+
+      MuiToggleButtonGroup: {
+        styleOverrides: {
+          root: {
+            padding: 3,
+            gap: 2,
+            borderRadius: 8,
+            backgroundColor: isLight ? slate[100] : navy[900],
+          },
+          grouped: {
+            border: "none",
+            borderRadius: "6px !important",
+          },
+        },
+      },
+      MuiToggleButton: {
+        styleOverrides: {
+          root: {
+            padding: "5px 14px",
+            fontSize: 13,
+            fontWeight: 600,
+            textTransform: "none",
+            color: s.textSecondary,
+            "&.Mui-selected": {
+              color: s.textPrimary,
+              backgroundColor: s.bgPaper,
+              boxShadow: `0 0 0 1px ${s.divider}`,
+              "&:hover": { backgroundColor: s.bgPaper },
+            },
+          },
+        },
+      },
+
       MuiListItemButton: {
         styleOverrides: { root: { borderRadius: 7, transition: "all 150ms ease" } },
         variants: [
