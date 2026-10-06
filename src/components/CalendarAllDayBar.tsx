@@ -1,9 +1,10 @@
-import { Box, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Tooltip, Typography } from "@mui/material";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import dayjs from "dayjs";
 import type { PlacedAllDay } from "../utils/calendarLayout";
 import { eventSkin } from "../utils/eventSkin";
+import ReservationTooltipContent from "./ReservationTooltipContent";
 
 interface CalendarAllDayBarProps {
   item: Pick<PlacedAllDay, "reservation" | "continuesBefore" | "continuesAfter">;
@@ -20,17 +21,14 @@ export default function CalendarAllDayBar({ item, timeZone, geometry }: Calendar
   const units = reservation.quantity && reservation.quantity > 1 ? ` × ${reservation.quantity}` : "";
 
   const tooltip = (
-    <Stack spacing={0.25}>
-      <Typography variant="metaText" sx={{ fontWeight: 700 }}>
-        {reservation.targetName}
-        {units} · Préstamo por días
-      </Typography>
-      <Typography variant="metaText">
-        {moment(reservation.startTime, timeZone)} → {moment(reservation.endTime, timeZone)}
-      </Typography>
-      <Typography variant="metaText">{reservation.userFullName}</Typography>
-      {pending && <Typography variant="metaText">Esperando tu decisión</Typography>}
-    </Stack>
+    <ReservationTooltipContent
+      title={`${reservation.targetName}${units} · Préstamo por días`}
+      lines={[
+        `${moment(reservation.startTime, timeZone)} → ${moment(reservation.endTime, timeZone)}`,
+        reservation.userFullName,
+      ]}
+      pending={pending}
+    />
   );
 
   return (

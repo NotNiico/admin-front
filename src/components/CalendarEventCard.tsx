@@ -4,6 +4,7 @@ import WidgetsRoundedIcon from "@mui/icons-material/WidgetsRounded";
 import type { CalendarReservation } from "../services/dashboardEndpoints";
 import { clockIn } from "../utils/calendar";
 import { eventSkin, eventTint } from "../utils/eventSkin";
+import ReservationTooltipContent from "./ReservationTooltipContent";
 
 const FULL_CARD_HEIGHT = 64;
 const TWO_LINE_HEIGHT = 40;
@@ -23,14 +24,11 @@ export default function CalendarEventCard({ reservation, timeZone, height, showT
   const typeLabel = reservation.type === "Resource" ? "Recurso" : "Espacio";
 
   const tooltip = (
-    <Stack spacing={0.25}>
-      <Typography variant="metaText" sx={{ fontWeight: 700 }}>
-        {reservation.targetName} · {typeLabel}
-      </Typography>
-      <Typography variant="metaText">{time}</Typography>
-      <Typography variant="metaText">{reservation.userFullName}</Typography>
-      {pending && <Typography variant="metaText">Esperando tu decisión</Typography>}
-    </Stack>
+    <ReservationTooltipContent
+      title={`${reservation.targetName} · ${typeLabel}`}
+      lines={[time, reservation.userFullName]}
+      pending={pending}
+    />
   );
 
   const title = (
