@@ -1,0 +1,116 @@
+import dayjs, { type Dayjs } from "dayjs";
+import type { CalendarReservation } from "../services/dashboardEndpoints";
+import type { BusinessHoursDto } from "../services/spaceEndpoints";
+
+const DEFAULT_START_HOUR = 8;
+const DEFAULT_END_HOUR = 20;
+const MINUTES_PER_DAY = 1440;
+
+export interface PlacedReservation {
+  reservation: CalendarReservation;
+  startMin: number;
+  endMin: number;
+  lane: number;
+  lanes: number;
+}
+
+export interface BookableTarget {
+  type: "Space" | "Resource";
+  allDay: boolean;
+  businessHours: BusinessHoursDto[];
+}
+
+export const isAllDay = (reservation: CalendarReservation) => reservation.bookingMode === "Daily";
+
+export function assignLanes<T extends { startMin: number; endMin: number; lane: number; lanes: number }>(
+  items: T[],
+): T[] {
+  const sorted = [...items].sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin);
+  let cluster: T[] = [];
+  let clusterEnd = -1;
+  let laneEnds: number[] = [];
+
+  const closeCluster = () => {
+    for (const item of cluster) item.lanes = laneEnds.length;
+    cluster = [];
+    laneEnds = [];
+  };
+
+  for (const item of sorted) {
+    if (cluster.length > 0 && item.startMin >= clusterEnd) closeCluster();
+    let lane = laneEnds.findIndex((end) => end <= item.startMin);
+    if (lane === -1) {
+      lane = laneEnds.length;
+      laneEnds.push(0);
+    }
+    laneEnds[lane] = item.endMin;
+    item.lane = lane;
+    cluster.push(item);
+    clusterEnd = Math.max(clusterEnd, item.endMin);
+  }
+  closeCluster();
+
+  return sorted;
+}
+
+export function placeOnDay(reservations: CalendarReservation[], dayStart: Dayjs): PlacedReservation[] {
+  const dayEnd = dayStart.add(1, "day");
+  const placed: PlacedReservation[] = [];
+
+  for (const reservation of reservations) {
+    if (isAllDay(reservation)) continue;
+    const start = dayjs(reservation.startTime);
+    const end = dayjs(reservation.endTime);
+    if (!start.isBefore(dayEnd) || !end.isAfter(dayStart)) continue;
+
+    const startMin = Math.max(0, start.diff(dayStart, "minute"));
+    const endMin = Math.min(MINUTES_PER_DAY, end.diff(dayStart, "minute"));
+    if (endMin <= startMin) continue;
+
+    placed.push({ reservation, startMin, endMin, lane: 0, lanes: 1 });
+  }
+
+  return assignLanes(placed);
+}
+
+const toMinutes = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+};
+
+export function hourWindow(targets: BookableTarget[], placed: PlacedReservation[]) {
+  let startMin = Infinity;
+  let endMin = -Infinity;
+
+  for (const target of targets) {
+    if (target.allDay) continue;
+    for (const hours of target.businessHours) {
+      if (!hours.isOpen) continue;
+      startMin = Math.min(startMin, toMinutes(hours.openTime));
+      endMin = Math.max(endMin, toMinutes(hours.closeTime));
+    }
+  }
+
+  if (!Number.isFinite(startMin)) {
+    startMin = DEFAULT_START_HOUR * 60;
+    endMin = DEFAULT_END_HOUR * 60;
+  }
+
+  for (const item of placed) {
+    startMin = Math.min(startMin, item.startMin);
+    endMin = Math.max(endMin, item.endMin);
+  }
+
+  return { startHour: Math.floor(startMin / 60), endHour: Math.ceil(endMin / 60) };
+}
+
+export function openWeekdays(targets: BookableTarget[]): Set<number> | null {
+  if (targets.length === 0) return null;
+  const open = new Set<number>();
+  for (const target of targets) {
+    for (const hours of target.businessHours) {
+      if (hours.isOpen) open.add(hours.dayOfWeek);
+    }
+  }
+  return open;
+}

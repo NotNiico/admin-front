@@ -76,6 +76,18 @@ export function rangeLabel(view: CalendarView, anchor: Dayjs): string {
   return `${shortDay(from)} – ${shortDay(to)} ${to.year()}`;
 }
 
+export function zonedDays(from: Dayjs, to: Dayjs, timeZone: string): Dayjs[] {
+  const days: Dayjs[] = [];
+  for (let day = from; !day.isAfter(to, "day"); day = day.add(1, "day")) {
+    days.push(dayjs.tz(toIsoDay(day), timeZone));
+  }
+  return days;
+}
+
+export const zonedNow = (timeZone: string) => dayjs().tz(timeZone);
+
+export const clockIn = (iso: string, timeZone: string) => dayjs(iso).tz(timeZone).format("HH:mm");
+
 export function isInRange(day: Dayjs, view: CalendarView, anchor: Dayjs): boolean {
   const { from, to } = visibleRange(view, anchor);
   return !day.isBefore(from, "day") && !day.isAfter(to, "day");
