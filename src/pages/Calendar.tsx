@@ -5,10 +5,12 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import CalendarTabs from "../components/CalendarTabs";
 import CalendarToolbar from "../components/CalendarToolbar";
+import CalendarWeekView from "../components/CalendarWeekView";
+import { useBookableTargets } from "../hooks/useBookableTargets";
 import { useCalendarData } from "../hooks/useCalendarData";
 import { useCalendarState } from "../hooks/useCalendarState";
 import { getDashboard, type DashboardDto } from "../services/dashboardEndpoints";
-import { SCOPE_TYPE, toIsoDay, visibleRange } from "../utils/calendar";
+import { SCOPE_TYPE, toIsoDay, visibleRange, zonedDays } from "../utils/calendar";
 
 function summaryLine(summary: DashboardDto | null): string | undefined {
   if (!summary) return undefined;
@@ -27,6 +29,7 @@ export default function Calendar() {
   const { view, scope, anchor, setView, setScope, setDate } = useCalendarState();
   const { from, to } = visibleRange(view, anchor);
   const calendar = useCalendarData(toIsoDay(from), toIsoDay(to), SCOPE_TYPE[scope]);
+  const targets = useBookableTargets(scope);
 
   const [summary, setSummary] = useState<DashboardDto | null>(null);
   const [summaryKey, setSummaryKey] = useState(0);
@@ -74,22 +77,40 @@ export default function Calendar() {
         <Stack spacing={2.5} sx={{ pt: 2.5 }}>
           <CalendarToolbar view={view} anchor={anchor} onViewChange={setView} onDateChange={setDate} />
 
-          <Paper sx={{ minHeight: 480, p: 3 }}>
-            {calendar.loading && !calendar.data ? (
-              <Skeleton variant="rounded" height={432} />
-            ) : calendar.error ? (
+          {calendar.loading && !calendar.data ? (
+            <Skeleton variant="rounded" height={480} />
+          ) : calendar.error || !calendar.data ? (
+            <Paper sx={{ p: 3 }}>
               <Stack spacing={2} sx={{ alignItems: "flex-start" }}>
                 <Typography>No se pudo cargar el calendario.</Typography>
                 <Button variant="outlined" onClick={calendar.reload}>
                   Reintentar
                 </Button>
               </Stack>
-            ) : (
-              <Typography color="text.secondary">
-                {calendar.data?.reservations.length ?? 0} reservas en este período.
-              </Typography>
-            )}
-          </Paper>
+            </Paper>
+          ) : (
+            <Paper
+              sx={{
+                overflow: "hidden",
+                opacity: calendar.loading ? 0.55 : 1,
+                transition: "opacity 150ms ease",
+              }}
+            >
+              {view === "semana" ? (
+                <CalendarWeekView
+                  days={zonedDays(from, to, calendar.data.timeZoneId)}
+                  reservations={calendar.data.reservations}
+                  timeZone={calendar.data.timeZoneId}
+                  targets={targets}
+                  showType={scope === "todas"}
+                />
+              ) : (
+                <Typography color="text.secondary" sx={{ p: 3 }}>
+                  {calendar.data.reservations.length} reservas en este período.
+                </Typography>
+              )}
+            </Paper>
+          )}
         </Stack>
       </Box>
     </AdminLayout>
