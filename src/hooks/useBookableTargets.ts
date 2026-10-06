@@ -33,13 +33,22 @@ export function useBookableTargets(scope: CalendarScope) {
     const targets: BookableTarget[] = [];
     if (scope !== "recursos") {
       for (const space of spaces) {
-        if (space.isActive) targets.push({ type: "Space", allDay: false, businessHours: space.businessHours });
+        if (space.isActive)
+          targets.push({
+            id: space.id,
+            name: space.name,
+            type: "Space",
+            allDay: false,
+            businessHours: space.businessHours,
+          });
       }
     }
     if (scope !== "espacios") {
       for (const resource of resources) {
         if (resource.isActive)
           targets.push({
+            id: resource.id,
+            name: resource.name,
             type: "Resource",
             allDay: resource.bookingMode === "Daily",
             businessHours: resource.businessHours,

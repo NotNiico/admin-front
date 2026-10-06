@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import CalendarTabs from "../components/CalendarTabs";
+import CalendarDayView from "../components/CalendarDayView";
 import CalendarToolbar from "../components/CalendarToolbar";
 import CalendarWeekView from "../components/CalendarWeekView";
 import { useBookableTargets } from "../hooks/useBookableTargets";
@@ -103,6 +104,14 @@ export default function Calendar() {
                   timeZone={calendar.data.timeZoneId}
                   targets={targets}
                   showType={scope === "todas"}
+                />
+              ) : view === "dia" ? (
+                <CalendarDayView
+                  day={zonedDays(from, to, calendar.data.timeZoneId)[0]}
+                  reservations={calendar.data.reservations}
+                  timeZone={calendar.data.timeZoneId}
+                  targets={targets}
+                  scope={scope}
                 />
               ) : (
                 <Typography color="text.secondary" sx={{ p: 3 }}>

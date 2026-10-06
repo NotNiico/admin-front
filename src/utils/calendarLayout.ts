@@ -2,6 +2,12 @@ import dayjs, { type Dayjs } from "dayjs";
 import type { CalendarReservation } from "../services/dashboardEndpoints";
 import type { BusinessHoursDto } from "../services/spaceEndpoints";
 
+export const ALL_DAY_ROW_HEIGHT = 26;
+export const ALL_DAY_PADDING = 6;
+
+export const allDayBarTop = (row: number) => ALL_DAY_PADDING + row * ALL_DAY_ROW_HEIGHT + 1;
+export const ALL_DAY_BAR_HEIGHT = ALL_DAY_ROW_HEIGHT - 4;
+
 const DEFAULT_START_HOUR = 8;
 const DEFAULT_END_HOUR = 20;
 const MINUTES_PER_DAY = 1440;
@@ -15,9 +21,16 @@ export interface PlacedReservation {
 }
 
 export interface BookableTarget {
+  id: number;
+  name: string;
   type: "Space" | "Resource";
   allDay: boolean;
   businessHours: BusinessHoursDto[];
+}
+
+export interface MinuteRange {
+  fromMin: number;
+  toMin: number;
 }
 
 export const isAllDay = (reservation: CalendarReservation) => reservation.bookingMode === "Daily";
@@ -132,7 +145,7 @@ const toMinutes = (time: string) => {
   return h * 60 + m;
 };
 
-export function hourWindow(targets: BookableTarget[], placed: PlacedReservation[]) {
+export function hourWindow(targets: BookableTarget[], placed: PlacedReservation[], dayOfWeek?: number) {
   let startMin = Infinity;
   let endMin = -Infinity;
 
@@ -140,6 +153,7 @@ export function hourWindow(targets: BookableTarget[], placed: PlacedReservation[
     if (target.allDay) continue;
     for (const hours of target.businessHours) {
       if (!hours.isOpen) continue;
+      if (dayOfWeek !== undefined && hours.dayOfWeek !== dayOfWeek) continue;
       startMin = Math.min(startMin, toMinutes(hours.openTime));
       endMin = Math.max(endMin, toMinutes(hours.closeTime));
     }
@@ -156,6 +170,27 @@ export function hourWindow(targets: BookableTarget[], placed: PlacedReservation[
   }
 
   return { startHour: Math.floor(startMin / 60), endHour: Math.ceil(endMin / 60) };
+}
+
+export function closedRanges(target: BookableTarget, dayOfWeek: number): MinuteRange[] {
+  const hours = target.businessHours.find((h) => h.dayOfWeek === dayOfWeek);
+  if (!hours) return [];
+  if (!hours.isOpen) return [{ fromMin: 0, toMin: MINUTES_PER_DAY }];
+  return [
+    { fromMin: 0, toMin: toMinutes(hours.openTime) },
+    { fromMin: toMinutes(hours.closeTime), toMin: MINUTES_PER_DAY },
+  ];
+}
+
+export function placeAllDayOnDay(reservations: CalendarReservation[], dayStart: Dayjs) {
+  const dayEnd = dayStart.add(1, "day");
+  return reservations
+    .filter((r) => isAllDay(r) && dayjs(r.startTime).isBefore(dayEnd) && dayjs(r.endTime).isAfter(dayStart))
+    .map((reservation) => ({
+      reservation,
+      continuesBefore: dayjs(reservation.startTime).isBefore(dayStart),
+      continuesAfter: dayjs(reservation.endTime).isAfter(dayEnd),
+    }));
 }
 
 export function openWeekdays(targets: BookableTarget[]): Set<number> | null {

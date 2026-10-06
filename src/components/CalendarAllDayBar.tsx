@@ -6,7 +6,7 @@ import type { PlacedAllDay } from "../utils/calendarLayout";
 import { eventSkin } from "../utils/eventSkin";
 
 interface CalendarAllDayBarProps {
-  item: PlacedAllDay;
+  item: Pick<PlacedAllDay, "reservation" | "continuesBefore" | "continuesAfter">;
   timeZone: string;
   geometry: { top: number; height: number; left: string; width: string };
 }
