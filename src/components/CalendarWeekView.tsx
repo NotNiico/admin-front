@@ -35,23 +35,39 @@ const labelShift = (index: number, count: number) => {
   return "translateY(-50%)";
 };
 
-export default function CalendarWeekView({ days, reservations, timeZone, targets, showType }: CalendarWeekViewProps) {
+export default function CalendarWeekView({
+  days,
+  reservations,
+  timeZone,
+  targets,
+  showType,
+}: CalendarWeekViewProps) {
   const now = useMinuteClock();
 
-  const placedByDay = useMemo(() => days.map((day) => placeOnDay(reservations, day)), [days, reservations]);
-  const { startHour, endHour } = useMemo(() => hourWindow(targets, placedByDay.flat()), [targets, placedByDay]);
+  const placedByDay = useMemo(
+    () => days.map((day) => placeOnDay(reservations, day)),
+    [days, reservations],
+  );
+  const { startHour, endHour } = useMemo(
+    () => hourWindow(targets, placedByDay.flat()),
+    [targets, placedByDay],
+  );
   const openDays = useMemo(() => openWeekdays(targets), [targets]);
 
   const hours = endHour - startHour;
   const bodyHeight = hours * HOUR_HEIGHT;
   const hourMarks = Array.from({ length: hours + 1 }, (_, i) => startHour + i);
-  const offset = (minutes: number) => ((minutes - startHour * 60) / 60) * HOUR_HEIGHT;
+  const offset = (minutes: number) =>
+    ((minutes - startHour * 60) / 60) * HOUR_HEIGHT;
 
   const zonedNow = dayjs(now).tz(timeZone);
   const todayIso = toIsoDay(zonedNow);
   const nowMinutes = zonedNow.hour() * 60 + zonedNow.minute();
   const todayIndex = days.findIndex((day) => toIsoDay(day) === todayIso);
-  const showNow = todayIndex >= 0 && nowMinutes >= startHour * 60 && nowMinutes <= endHour * 60;
+  const showNow =
+    todayIndex >= 0 &&
+    nowMinutes >= startHour * 60 &&
+    nowMinutes <= endHour * 60;
   const isEmpty = placedByDay.every((day) => day.length === 0);
 
   return (
@@ -64,7 +80,15 @@ export default function CalendarWeekView({ days, reservations, timeZone, targets
           minWidth: GUTTER_WIDTH + days.length * COLUMN_MIN_WIDTH,
         }}
       >
-        <Box sx={{ gridRow: 1, gridColumn: 1, borderRight: 1, borderBottom: 1, borderColor: "divider" }} />
+        <Box
+          sx={{
+            gridRow: 1,
+            gridColumn: 1,
+            borderRight: 1,
+            borderBottom: 1,
+            borderColor: "divider",
+          }}
+        />
 
         {days.map((day, index) => {
           const isToday = index === todayIndex;
@@ -98,7 +122,15 @@ export default function CalendarWeekView({ days, reservations, timeZone, targets
           );
         })}
 
-        <Box sx={{ gridRow: 2, gridColumn: 1, position: "relative", borderRight: 1, borderColor: "divider" }}>
+        <Box
+          sx={{
+            gridRow: 2,
+            gridColumn: 1,
+            position: "relative",
+            borderRight: 1,
+            borderColor: "divider",
+          }}
+        >
           {hourMarks.map((hour, index) => (
             <Typography
               key={hour}
@@ -139,7 +171,10 @@ export default function CalendarWeekView({ days, reservations, timeZone, targets
                 gridRow: 2,
                 gridColumn: index + 2,
                 position: "relative",
-                borderRight: index < days.length - 1 ? `1px solid ${theme.palette.divider}` : 0,
+                borderRight:
+                  index < days.length - 1
+                    ? `1px solid ${theme.palette.divider}`
+                    : 0,
                 backgroundImage: closed
                   ? `repeating-linear-gradient(135deg, transparent 0 7px, ${alpha(theme.palette.text.primary, 0.05)} 7px 8px)`
                   : "none",
@@ -160,7 +195,10 @@ export default function CalendarWeekView({ days, reservations, timeZone, targets
               ))}
 
               {placedByDay[index].map((item) => {
-                const height = Math.max(((item.endMin - item.startMin) / 60) * HOUR_HEIGHT - 2, MIN_CARD_HEIGHT);
+                const height = Math.max(
+                  ((item.endMin - item.startMin) / 60) * HOUR_HEIGHT - 2,
+                  MIN_CARD_HEIGHT,
+                );
                 return (
                   <CalendarEventCard
                     key={item.reservation.id}
@@ -185,9 +223,11 @@ export default function CalendarWeekView({ days, reservations, timeZone, targets
                     top: offset(nowMinutes),
                     left: 0,
                     right: 0,
-                    height: isToday ? 2 : 1,
+                    height: "2px",
                     transform: "translateY(-50%)",
-                    background: isToday ? theme.palette.brand.gradient : alpha(theme.palette.primary.main, 0.25),
+                    background: isToday
+                      ? theme.palette.brand.gradient
+                      : alpha(theme.palette.primary.main, 0.35),
                     pointerEvents: "none",
                     zIndex: 2,
                   })}
