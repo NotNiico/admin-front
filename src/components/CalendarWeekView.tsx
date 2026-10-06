@@ -7,9 +7,11 @@ import { toIsoDay } from "../utils/calendar";
 import {
   hourWindow,
   openWeekdays,
+  placeAllDay,
   placeOnDay,
   type BookableTarget,
 } from "../utils/calendarLayout";
+import CalendarAllDayBar from "./CalendarAllDayBar";
 import CalendarEventCard from "./CalendarEventCard";
 import NowBadge from "./NowBadge";
 
@@ -18,6 +20,8 @@ const GUTTER_WIDTH = 64;
 const HEADER_HEIGHT = 56;
 const COLUMN_MIN_WIDTH = 128;
 const MIN_CARD_HEIGHT = 22;
+const ALL_DAY_ROW_HEIGHT = 26;
+const ALL_DAY_PADDING = 6;
 
 interface CalendarWeekViewProps {
   days: Dayjs[];
@@ -53,6 +57,10 @@ export default function CalendarWeekView({
     [targets, placedByDay],
   );
   const openDays = useMemo(() => openWeekdays(targets), [targets]);
+  const allDay = useMemo(() => placeAllDay(reservations, days), [reservations, days]);
+  const hasAllDay = allDay.rows > 0;
+  const allDayHeight = allDay.rows * ALL_DAY_ROW_HEIGHT + ALL_DAY_PADDING * 2;
+  const bodyRow = hasAllDay ? 3 : 2;
 
   const hours = endHour - startHour;
   const bodyHeight = hours * HOUR_HEIGHT;
@@ -68,7 +76,7 @@ export default function CalendarWeekView({
     todayIndex >= 0 &&
     nowMinutes >= startHour * 60 &&
     nowMinutes <= endHour * 60;
-  const isEmpty = placedByDay.every((day) => day.length === 0);
+  const isEmpty = !hasAllDay && placedByDay.every((day) => day.length === 0);
 
   return (
     <Box sx={{ overflowX: "auto" }}>
@@ -76,7 +84,9 @@ export default function CalendarWeekView({
         sx={{
           display: "grid",
           gridTemplateColumns: `${GUTTER_WIDTH}px repeat(${days.length}, minmax(${COLUMN_MIN_WIDTH}px, 1fr))`,
-          gridTemplateRows: `${HEADER_HEIGHT}px ${bodyHeight}px`,
+          gridTemplateRows: hasAllDay
+            ? `${HEADER_HEIGHT}px ${allDayHeight}px ${bodyHeight}px`
+            : `${HEADER_HEIGHT}px ${bodyHeight}px`,
           minWidth: GUTTER_WIDTH + days.length * COLUMN_MIN_WIDTH,
         }}
       >
@@ -122,9 +132,60 @@ export default function CalendarWeekView({
           );
         })}
 
+        {hasAllDay && (
+          <>
+            <Box
+              sx={{
+                gridRow: 2,
+                gridColumn: 1,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-end",
+                pr: 1.25,
+                borderRight: 1,
+                borderBottom: 1,
+                borderColor: "divider",
+              }}
+            >
+              <Typography variant="metaText" sx={{ color: "text.disabled", textAlign: "right", lineHeight: "14px" }}>
+                Todo el día
+              </Typography>
+            </Box>
+            {days.map((day, index) => (
+              <Box
+                key={`all-day-${toIsoDay(day)}`}
+                sx={{
+                  gridRow: 2,
+                  gridColumn: index + 2,
+                  borderBottom: 1,
+                  borderRight: index < days.length - 1 ? 1 : 0,
+                  borderColor: "divider",
+                }}
+              />
+            ))}
+            <Box sx={{ gridRow: 2, gridColumn: "2 / -1", position: "relative" }}>
+              {allDay.items.map((item) => (
+                <CalendarAllDayBar
+                  key={item.reservation.id}
+                  item={item}
+                  timeZone={timeZone}
+                  geometry={{
+                    top: ALL_DAY_PADDING + item.row * ALL_DAY_ROW_HEIGHT + 1,
+                    height: ALL_DAY_ROW_HEIGHT - 4,
+                    left: `calc(${(item.startIndex * 100) / days.length}% + ${item.continuesBefore ? 0 : 3}px)`,
+                    width: `calc(${((item.endIndex - item.startIndex + 1) * 100) / days.length}% - ${
+                      (item.continuesBefore ? 0 : 3) + (item.continuesAfter ? 0 : 3)
+                    }px)`,
+                  }}
+                />
+              ))}
+            </Box>
+          </>
+        )}
+
         <Box
           sx={{
-            gridRow: 2,
+            gridRow: bodyRow,
             gridColumn: 1,
             position: "relative",
             borderRight: 1,
@@ -168,7 +229,7 @@ export default function CalendarWeekView({
             <Box
               key={`body-${toIsoDay(day)}`}
               sx={(theme) => ({
-                gridRow: 2,
+                gridRow: bodyRow,
                 gridColumn: index + 2,
                 position: "relative",
                 borderRight:
@@ -240,7 +301,7 @@ export default function CalendarWeekView({
         {isEmpty && (
           <Box
             sx={{
-              gridRow: 2,
+              gridRow: bodyRow,
               gridColumn: "2 / -1",
               display: "flex",
               justifyContent: "center",

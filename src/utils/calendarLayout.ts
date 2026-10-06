@@ -73,6 +73,60 @@ export function placeOnDay(reservations: CalendarReservation[], dayStart: Dayjs)
   return assignLanes(placed);
 }
 
+export interface PlacedAllDay {
+  reservation: CalendarReservation;
+  startIndex: number;
+  endIndex: number;
+  row: number;
+  continuesBefore: boolean;
+  continuesAfter: boolean;
+}
+
+export function placeAllDay(reservations: CalendarReservation[], days: Dayjs[]) {
+  const items: PlacedAllDay[] = [];
+  if (days.length === 0) return { items, rows: 0 };
+
+  const first = days[0];
+  const afterLast = days[days.length - 1].add(1, "day");
+  const indexOf = (instant: Dayjs) => {
+    if (instant.isBefore(first)) return -1;
+    const index = days.findIndex((day, i) => instant.isBefore(days[i + 1] ?? afterLast) && !instant.isBefore(day));
+    return index === -1 ? days.length : index;
+  };
+
+  for (const reservation of reservations) {
+    if (!isAllDay(reservation)) continue;
+    const start = dayjs(reservation.startTime);
+    const end = dayjs(reservation.endTime);
+    if (!start.isBefore(afterLast) || !end.isAfter(first)) continue;
+
+    const rawStart = indexOf(start);
+    const rawEnd = indexOf(end.subtract(1, "minute"));
+    items.push({
+      reservation,
+      startIndex: Math.max(0, rawStart),
+      endIndex: Math.min(days.length - 1, rawEnd),
+      row: 0,
+      continuesBefore: rawStart < 0,
+      continuesAfter: rawEnd > days.length - 1,
+    });
+  }
+
+  items.sort((a, b) => a.startIndex - b.startIndex || b.endIndex - a.endIndex);
+  const rowEnds: number[] = [];
+  for (const item of items) {
+    let row = rowEnds.findIndex((end) => end < item.startIndex);
+    if (row === -1) {
+      row = rowEnds.length;
+      rowEnds.push(0);
+    }
+    rowEnds[row] = item.endIndex;
+    item.row = row;
+  }
+
+  return { items, rows: rowEnds.length };
+}
+
 const toMinutes = (time: string) => {
   const [h, m] = time.split(":").map(Number);
   return h * 60 + m;
