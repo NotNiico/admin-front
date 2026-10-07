@@ -1,21 +1,23 @@
-import { Box, Tooltip, Typography } from "@mui/material";
+import { ButtonBase, Tooltip, Typography, alpha } from "@mui/material";
+import type { CalendarReservation } from "../services/dashboardEndpoints";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import dayjs from "dayjs";
 import type { PlacedAllDay } from "../utils/calendarLayout";
-import { eventSkin } from "../utils/eventSkin";
+import { eventSkin, eventTint } from "../utils/eventSkin";
 import ReservationTooltipContent from "./ReservationTooltipContent";
 
 interface CalendarAllDayBarProps {
   item: Pick<PlacedAllDay, "reservation" | "continuesBefore" | "continuesAfter">;
   timeZone: string;
   geometry: { top: number; height: number; left: string; width: string };
+  onSelect: (reservation: CalendarReservation) => void;
 }
 
 const moment = (iso: string, timeZone: string) =>
   dayjs(iso).tz(timeZone).locale("es").format("ddd D MMM HH:mm").replace(/\./g, "");
 
-export default function CalendarAllDayBar({ item, timeZone, geometry }: CalendarAllDayBarProps) {
+export default function CalendarAllDayBar({ item, timeZone, geometry, onSelect }: CalendarAllDayBarProps) {
   const { reservation, continuesBefore, continuesAfter } = item;
   const pending = reservation.status === "Pending";
   const units = reservation.quantity && reservation.quantity > 1 ? ` × ${reservation.quantity}` : "";
@@ -33,7 +35,9 @@ export default function CalendarAllDayBar({ item, timeZone, geometry }: Calendar
 
   return (
     <Tooltip title={tooltip} placement="bottom-start" enterDelay={300}>
-      <Box
+      <ButtonBase
+        onClick={() => onSelect(reservation)}
+        aria-label={`${reservation.targetName}${units}, préstamo por días, ${reservation.userFullName}${pending ? ", esperando tu decisión" : ""}`}
         sx={(theme) => ({
           ...geometry,
           ...eventSkin(theme, pending),
@@ -41,9 +45,14 @@ export default function CalendarAllDayBar({ item, timeZone, geometry }: Calendar
           position: "absolute",
           display: "flex",
           alignItems: "center",
+          justifyContent: "flex-start",
           gap: 0.5,
           px: 1,
           overflow: "hidden",
+          textAlign: "left",
+          transition: "background-color 150ms ease, box-shadow 150ms ease",
+          "&:hover": { backgroundColor: alpha(eventTint(theme, pending), 0.24) },
+          "&.Mui-focusVisible": { boxShadow: `0 0 0 2px ${theme.palette.primary.main}` },
           borderTopLeftRadius: continuesBefore ? 0 : "6px",
           borderBottomLeftRadius: continuesBefore ? 0 : "6px",
           borderTopRightRadius: continuesAfter ? 0 : "6px",
@@ -60,7 +69,7 @@ export default function CalendarAllDayBar({ item, timeZone, geometry }: Calendar
           </Typography>
         </Typography>
         {continuesAfter && <ChevronRightRoundedIcon sx={{ fontSize: 14, flexShrink: 0 }} />}
-      </Box>
+      </ButtonBase>
     </Tooltip>
   );
 }

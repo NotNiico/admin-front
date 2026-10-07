@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { CalendarReservation } from "../services/dashboardEndpoints";
 import { Box, Typography, alpha } from "@mui/material";
 import {
   ALL_DAY_PADDING,
@@ -34,6 +35,7 @@ interface CalendarTimeGridProps {
   allDayRows: number;
   allDayLayer?: ReactNode;
   isEmpty: boolean;
+  onSelect: (reservation: CalendarReservation) => void;
 }
 
 const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
@@ -55,6 +57,7 @@ export default function CalendarTimeGrid({
   allDayRows,
   allDayLayer,
   isEmpty,
+  onSelect,
 }: CalendarTimeGridProps) {
   const hours = endHour - startHour;
   const bodyHeight = hours * HOUR_HEIGHT;
@@ -208,6 +211,7 @@ export default function CalendarTimeGrid({
                   timeZone={timeZone}
                   height={height}
                   showType={showType}
+                  onSelect={onSelect}
                   geometry={{
                     top: offset(item.startMin) + 1,
                     height,

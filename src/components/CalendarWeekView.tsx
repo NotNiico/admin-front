@@ -25,9 +25,17 @@ interface CalendarWeekViewProps {
   timeZone: string;
   targets: BookableTarget[];
   showType: boolean;
+  onSelect: (reservation: CalendarReservation) => void;
 }
 
-export default function CalendarWeekView({ days, reservations, timeZone, targets, showType }: CalendarWeekViewProps) {
+export default function CalendarWeekView({
+  days,
+  reservations,
+  timeZone,
+  targets,
+  showType,
+  onSelect,
+}: CalendarWeekViewProps) {
   const now = useMinuteClock();
 
   const placedByDay = useMemo(() => days.map((day) => placeOnDay(reservations, day)), [days, reservations]);
@@ -77,6 +85,7 @@ export default function CalendarWeekView({ days, reservations, timeZone, targets
           : null
       }
       allDayRows={allDay.rows}
+      onSelect={onSelect}
       isEmpty={allDay.rows === 0 && placedByDay.every((day) => day.length === 0)}
       allDayLayer={allDay.items.map((item) => {
         const leftGap = item.continuesBefore ? 0 : 3;
@@ -86,6 +95,7 @@ export default function CalendarWeekView({ days, reservations, timeZone, targets
             key={item.reservation.id}
             item={item}
             timeZone={timeZone}
+            onSelect={onSelect}
             geometry={{
               top: allDayBarTop(item.row),
               height: ALL_DAY_BAR_HEIGHT,

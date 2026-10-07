@@ -7,10 +7,13 @@ import CalendarTabs from "../components/CalendarTabs";
 import CalendarDayView from "../components/CalendarDayView";
 import CalendarToolbar from "../components/CalendarToolbar";
 import CalendarWeekView from "../components/CalendarWeekView";
+import ReservationDetailDrawer from "../components/ReservationDetailDrawer";
+import { usePendingApprovals } from "../context/pendingApprovals";
+import { useApprovalDecision } from "../hooks/useApprovalDecision";
 import { useBookableTargets } from "../hooks/useBookableTargets";
 import { useCalendarData } from "../hooks/useCalendarData";
 import { useCalendarState } from "../hooks/useCalendarState";
-import { getDashboard, type DashboardDto } from "../services/dashboardEndpoints";
+import { getDashboard, type CalendarReservation, type DashboardDto } from "../services/dashboardEndpoints";
 import { SCOPE_TYPE, toIsoDay, visibleRange, zonedDays } from "../utils/calendar";
 
 function summaryLine(summary: DashboardDto | null): string | undefined {
@@ -55,6 +58,14 @@ export default function Calendar() {
     calendar.reload();
     setSummaryKey((k) => k + 1);
   };
+
+  const [selected, setSelected] = useState<CalendarReservation | null>(null);
+  const { refresh: refreshPendingBadge } = usePendingApprovals();
+  const decision = useApprovalDecision(() => {
+    setSelected(null);
+    reload();
+    refreshPendingBadge();
+  });
 
   const pending = summary?.pendingApprovals ?? 0;
 
@@ -104,6 +115,7 @@ export default function Calendar() {
                   timeZone={calendar.data.timeZoneId}
                   targets={targets}
                   showType={scope === "todas"}
+                  onSelect={setSelected}
                 />
               ) : view === "dia" ? (
                 <CalendarDayView
@@ -112,6 +124,7 @@ export default function Calendar() {
                   timeZone={calendar.data.timeZoneId}
                   targets={targets}
                   scope={scope}
+                  onSelect={setSelected}
                 />
               ) : (
                 <Typography color="text.secondary" sx={{ p: 3 }}>
@@ -122,6 +135,15 @@ export default function Calendar() {
           )}
         </Stack>
       </Box>
+
+      <ReservationDetailDrawer
+        reservation={selected}
+        timeZone={calendar.data?.timeZoneId ?? "America/Argentina/Buenos_Aires"}
+        onClose={() => setSelected(null)}
+        onDecide={decision.decide}
+      />
+      {decision.confirmModal.Modal}
+      {decision.snackbar.Snackbar}
     </AdminLayout>
   );
 }

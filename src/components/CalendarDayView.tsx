@@ -24,6 +24,7 @@ interface CalendarDayViewProps {
   timeZone: string;
   targets: BookableTarget[];
   scope: CalendarScope;
+  onSelect: (reservation: CalendarReservation) => void;
 }
 
 interface DayColumnSource {
@@ -60,7 +61,14 @@ function buildSources(targets: BookableTarget[], reservations: CalendarReservati
 const typeCaption = (source: DayColumnSource) =>
   source.type === "Space" ? "Espacio" : source.allDay ? "Recurso · por días" : "Recurso";
 
-export default function CalendarDayView({ day, reservations, timeZone, targets, scope }: CalendarDayViewProps) {
+export default function CalendarDayView({
+  day,
+  reservations,
+  timeZone,
+  targets,
+  scope,
+  onSelect,
+}: CalendarDayViewProps) {
   const now = useMinuteClock();
 
   const sources = useMemo(() => buildSources(targets, reservations), [targets, reservations]);
@@ -123,6 +131,7 @@ export default function CalendarDayView({ day, reservations, timeZone, targets, 
       showType={false}
       now={isToday ? { minutes: zonedNow.hour() * 60 + zonedNow.minute(), clock: zonedNow.format("HH:mm") } : null}
       allDayRows={allDayRows}
+      onSelect={onSelect}
       isEmpty={perColumn.every((c) => c.placed.length === 0 && c.allDay.length === 0)}
       allDayLayer={perColumn.flatMap((column, index) =>
         column.allDay.map((item, row) => (
@@ -130,6 +139,7 @@ export default function CalendarDayView({ day, reservations, timeZone, targets, 
             key={item.reservation.id}
             item={item}
             timeZone={timeZone}
+            onSelect={onSelect}
             geometry={{
               top: allDayBarTop(row),
               height: ALL_DAY_BAR_HEIGHT,
