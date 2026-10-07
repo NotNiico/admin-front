@@ -1,4 +1,4 @@
-import { Box, Stack, Tooltip, Typography, alpha } from "@mui/material";
+import { ButtonBase, Stack, Tooltip, Typography, alpha } from "@mui/material";
 import MeetingRoomRoundedIcon from "@mui/icons-material/MeetingRoomRounded";
 import WidgetsRoundedIcon from "@mui/icons-material/WidgetsRounded";
 import type { CalendarReservation } from "../services/dashboardEndpoints";
@@ -15,9 +15,17 @@ interface CalendarEventCardProps {
   height: number;
   showType: boolean;
   geometry: { top: number; height: number; left: string; width: string };
+  onSelect: (reservation: CalendarReservation) => void;
 }
 
-export default function CalendarEventCard({ reservation, timeZone, height, showType, geometry }: CalendarEventCardProps) {
+export default function CalendarEventCard({
+  reservation,
+  timeZone,
+  height,
+  showType,
+  geometry,
+  onSelect,
+}: CalendarEventCardProps) {
   const pending = reservation.status === "Pending";
   const time = `${clockIn(reservation.startTime, timeZone)} – ${clockIn(reservation.endTime, timeZone)}`;
   const TypeIcon = reservation.type === "Resource" ? WidgetsRoundedIcon : MeetingRoomRoundedIcon;
@@ -42,7 +50,9 @@ export default function CalendarEventCard({ reservation, timeZone, height, showT
 
   return (
     <Tooltip title={tooltip} placement="right" enterDelay={300}>
-      <Box
+      <ButtonBase
+        onClick={() => onSelect(reservation)}
+        aria-label={`${reservation.targetName}, ${time}, ${reservation.userFullName}${pending ? ", esperando tu decisión" : ""}`}
         sx={(theme) => ({
           ...geometry,
           ...eventSkin(theme, pending),
@@ -54,7 +64,18 @@ export default function CalendarEventCard({ reservation, timeZone, height, showT
           py: height >= TWO_LINE_HEIGHT ? 0.75 : 0.25,
           display: "flex",
           flexDirection: "column",
+          alignItems: "stretch",
           justifyContent: height >= TWO_LINE_HEIGHT ? "flex-start" : "center",
+          textAlign: "left",
+          transition: "background-color 150ms ease, box-shadow 150ms ease",
+          "&:hover": {
+            backgroundColor: alpha(eventTint(theme, pending), 0.24),
+            zIndex: 2,
+          },
+          "&.Mui-focusVisible": {
+            boxShadow: `0 0 0 2px ${theme.palette.primary.main}`,
+            zIndex: 2,
+          },
         })}
       >
         {height >= FULL_CARD_HEIGHT ? (
@@ -89,7 +110,7 @@ export default function CalendarEventCard({ reservation, timeZone, height, showT
             {clockIn(reservation.startTime, timeZone)} {reservation.targetName}
           </Typography>
         )}
-      </Box>
+      </ButtonBase>
     </Tooltip>
   );
 }
