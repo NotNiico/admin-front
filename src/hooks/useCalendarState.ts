@@ -52,5 +52,6 @@ export function useCalendarState() {
     setView: (vista: CalendarView) => patch({ vista }),
     setScope: (tipo: CalendarScope) => patch({ tipo }),
     setDate: (fecha: string) => patch({ fecha }),
+    openDay: (fecha: string) => patch({ vista: "dia", fecha }),
   };
 }

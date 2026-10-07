@@ -8,6 +8,8 @@ export const ALL_DAY_PADDING = 6;
 export const allDayBarTop = (row: number) => ALL_DAY_PADDING + row * ALL_DAY_ROW_HEIGHT + 1;
 export const ALL_DAY_BAR_HEIGHT = ALL_DAY_ROW_HEIGHT - 4;
 
+export const MONTH_ITEM_HEIGHT = 20;
+
 const DEFAULT_START_HOUR = 8;
 const DEFAULT_END_HOUR = 20;
 const MINUTES_PER_DAY = 1440;

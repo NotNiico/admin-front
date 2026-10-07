@@ -5,6 +5,7 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import CalendarTabs from "../components/CalendarTabs";
 import CalendarDayView from "../components/CalendarDayView";
+import CalendarMonthView from "../components/CalendarMonthView";
 import CalendarToolbar from "../components/CalendarToolbar";
 import CalendarWeekView from "../components/CalendarWeekView";
 import ReservationDetailDrawer from "../components/ReservationDetailDrawer";
@@ -30,7 +31,7 @@ function summaryLine(summary: DashboardDto | null): string | undefined {
 
 export default function Calendar() {
   const navigate = useNavigate();
-  const { view, scope, anchor, setView, setScope, setDate } = useCalendarState();
+  const { view, scope, anchor, setView, setScope, setDate, openDay } = useCalendarState();
   const { from, to } = visibleRange(view, anchor);
   const calendar = useCalendarData(toIsoDay(from), toIsoDay(to), SCOPE_TYPE[scope]);
   const targets = useBookableTargets(scope);
@@ -127,9 +128,15 @@ export default function Calendar() {
                   onSelect={setSelected}
                 />
               ) : (
-                <Typography color="text.secondary" sx={{ p: 3 }}>
-                  {calendar.data.reservations.length} reservas en este período.
-                </Typography>
+                <CalendarMonthView
+                  days={zonedDays(from, to, calendar.data.timeZoneId)}
+                  month={anchor.month()}
+                  reservations={calendar.data.reservations}
+                  timeZone={calendar.data.timeZoneId}
+                  targets={targets}
+                  onSelect={setSelected}
+                  onOpenDay={openDay}
+                />
               )}
             </Paper>
           )}
