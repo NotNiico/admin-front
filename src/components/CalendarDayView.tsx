@@ -37,25 +37,29 @@ interface DayColumnSource {
 
 const targetKey = (type: string, id: number) => `${type}:${id}`;
 
-function buildSources(targets: BookableTarget[], reservations: CalendarReservation[]): DayColumnSource[] {
+function buildColumns(targets: BookableTarget[], reservations: CalendarReservation[], day: Dayjs) {
+  const byKey = new Map(targets.map((target) => [targetKey(target.type, target.id), target]));
   const sources = new Map<string, DayColumnSource>();
-  for (const target of targets) {
-    sources.set(targetKey(target.type, target.id), {
-      key: targetKey(target.type, target.id),
-      name: target.name,
-      type: target.type,
-      allDay: target.allDay,
+  for (const r of reservations) {
+    const key = targetKey(r.type, r.targetId);
+    if (sources.has(key)) continue;
+    const target = byKey.get(key) ?? null;
+    sources.set(key, {
+      key,
+      name: target?.name ?? r.targetName,
+      type: r.type,
+      allDay: target?.allDay ?? r.bookingMode === "Daily",
       target,
     });
   }
-  for (const r of reservations) {
-    const key = targetKey(r.type, r.targetId);
-    if (!sources.has(key))
-      sources.set(key, { key, name: r.targetName, type: r.type, allDay: r.bookingMode === "Daily", target: null });
-  }
-  return [...sources.values()].sort(
-    (a, b) => (a.type === b.type ? a.name.localeCompare(b.name, "es") : a.type === "Space" ? -1 : 1),
-  );
+
+  return [...sources.values()]
+    .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name, "es") : a.type === "Space" ? -1 : 1))
+    .map((source) => {
+      const own = reservations.filter((r) => targetKey(r.type, r.targetId) === source.key);
+      return { source, placed: placeOnDay(own, day), allDay: placeAllDayOnDay(own, day) };
+    })
+    .filter((column) => column.placed.length > 0 || column.allDay.length > 0);
 }
 
 const typeCaption = (source: DayColumnSource) =>
@@ -71,43 +75,39 @@ export default function CalendarDayView({
 }: CalendarDayViewProps) {
   const now = useMinuteClock();
 
-  const sources = useMemo(() => buildSources(targets, reservations), [targets, reservations]);
-
-  const perColumn = useMemo(
-    () =>
-      sources.map((source) => {
-        const own = reservations.filter((r) => targetKey(r.type, r.targetId) === source.key);
-        return { placed: placeOnDay(own, day), allDay: placeAllDayOnDay(own, day) };
-      }),
-    [sources, reservations, day],
-  );
+  const active = useMemo(() => buildColumns(targets, reservations, day), [targets, reservations, day]);
 
   const { startHour, endHour } = useMemo(
-    () => hourWindow(targets, perColumn.flatMap((c) => c.placed), day.day()),
-    [targets, perColumn, day],
+    () =>
+      hourWindow(
+        active.flatMap((column) => (column.source.target ? [column.source.target] : [])),
+        active.flatMap((column) => column.placed),
+        day.day(),
+      ),
+    [active, day],
   );
 
-  if (sources.length === 0) {
+  if (active.length === 0) {
     return (
       <Typography color="text.secondary" sx={{ p: 3 }}>
         {scope === "recursos"
-          ? "No hay recursos activos."
+          ? "No hay reservas de recursos este día."
           : scope === "espacios"
-            ? "No hay espacios activos."
-            : "No hay espacios ni recursos activos."}
+            ? "No hay reservas de espacios este día."
+            : "No hay reservas este día."}
       </Typography>
     );
   }
 
   const zonedNow = dayjs(now).tz(timeZone);
   const isToday = toIsoDay(zonedNow) === toIsoDay(day);
-  const allDayRows = Math.max(0, ...perColumn.map((c) => c.allDay.length));
+  const allDayRows = Math.max(0, ...active.map((column) => column.allDay.length));
 
-  const columns: TimeGridColumn[] = sources.map((source, index) => ({
+  const columns: TimeGridColumn[] = active.map(({ source, placed }) => ({
     key: source.key,
     highlight: false,
     strongNow: true,
-    placed: perColumn[index].placed,
+    placed,
     shaded: source.target ? closedRanges(source.target, day.day()) : [],
     header: (
       <>
@@ -132,8 +132,8 @@ export default function CalendarDayView({
       now={isToday ? { minutes: zonedNow.hour() * 60 + zonedNow.minute(), clock: zonedNow.format("HH:mm") } : null}
       allDayRows={allDayRows}
       onSelect={onSelect}
-      isEmpty={perColumn.every((c) => c.placed.length === 0 && c.allDay.length === 0)}
-      allDayLayer={perColumn.flatMap((column, index) =>
+      isEmpty={false}
+      allDayLayer={active.flatMap((column, index) =>
         column.allDay.map((item, row) => (
           <CalendarAllDayBar
             key={item.reservation.id}
@@ -143,8 +143,8 @@ export default function CalendarDayView({
             geometry={{
               top: allDayBarTop(row),
               height: ALL_DAY_BAR_HEIGHT,
-              left: `calc(${(index * 100) / sources.length}% + ${item.continuesBefore ? 0 : 3}px)`,
-              width: `calc(${100 / sources.length}% - ${(item.continuesBefore ? 0 : 3) + (item.continuesAfter ? 0 : 3)}px)`,
+              left: `calc(${(index * 100) / active.length}% + ${item.continuesBefore ? 0 : 3}px)`,
+              width: `calc(${100 / active.length}% - ${(item.continuesBefore ? 0 : 3) + (item.continuesAfter ? 0 : 3)}px)`,
             }}
           />
         )),
