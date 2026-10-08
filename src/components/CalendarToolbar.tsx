@@ -50,9 +50,9 @@ export default function CalendarToolbar({ view, anchor, onViewChange, onDateChan
       sx={{ justifyContent: "space-between", alignItems: { xs: "flex-start", md: "center" } }}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-        <Typography variant="h3" component="h2" sx={{ minWidth: { md: 220 } }}>
-          {periodTitle(view, anchor)}
-        </Typography>
+        <Button variant="outlined" disabled={showingToday} onClick={() => onDateChange(toIsoDay(today()))}>
+          Hoy
+        </Button>
         <Tooltip title={previous}>
           <IconButton size="small" variant="soft" aria-label={previous} onClick={() => onDateChange(toIsoDay(shiftAnchor(view, anchor, -1)))}>
             <ChevronLeftRoundedIcon fontSize="small" />
@@ -63,9 +63,9 @@ export default function CalendarToolbar({ view, anchor, onViewChange, onDateChan
             <ChevronRightRoundedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-        <Button variant="outlined" disabled={showingToday} onClick={() => onDateChange(toIsoDay(today()))}>
-          Hoy
-        </Button>
+        <Typography variant="h3" component="h2" sx={{ pl: 0.5 }}>
+          {periodTitle(view, anchor)}
+        </Typography>
       </Stack>
 
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap" }} useFlexGap>
