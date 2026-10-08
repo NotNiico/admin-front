@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Autocomplete,
   Button,
@@ -14,9 +14,12 @@ import {
 import SearchIcon from "@mui/icons-material/Search";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import FilterListRoundedIcon from "@mui/icons-material/FilterListRounded";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import type { CalendarStatusFilter } from "../utils/calendar";
 import type { BookableTarget } from "../utils/calendarLayout";
 import { activeFilterCount, targetFilterKey, type CalendarFilters as Filters } from "../utils/calendarFilters";
+
+const SEARCH_DELAY_MS = 300;
 
 const STATUS_OPTIONS: { value: CalendarStatusFilter; label: string }[] = [
   { value: "todas", label: "Todas" },
@@ -50,6 +53,24 @@ export default function CalendarFilters({
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const count = activeFilterCount(filters);
 
+  const [text, setText] = useState(filters.search);
+  const [syncedSearch, setSyncedSearch] = useState(filters.search);
+  const settled = useDebouncedValue(text, SEARCH_DELAY_MS);
+
+  if (filters.search !== syncedSearch) {
+    setSyncedSearch(filters.search);
+    if (filters.search !== settled) setText(filters.search);
+  }
+
+  useEffect(() => {
+    if (settled === text && settled !== filters.search) onSearchChange(settled);
+  }, [settled, text, filters.search, onSearchChange]);
+
+  const clearSearch = () => {
+    setText("");
+    onSearchChange("");
+  };
+
   const options: TargetOption[] = targets
     .map((target) => ({
       key: targetFilterKey(target.type, target.id),
@@ -64,8 +85,8 @@ export default function CalendarFilters({
       <TextField
         size="small"
         placeholder="Buscar persona o espacio..."
-        value={filters.search}
-        onChange={(event) => onSearchChange(event.target.value)}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
         sx={{ width: { xs: "100%", sm: 240 } }}
         slotProps={{
           htmlInput: { "aria-label": "Buscar en el calendario" },
@@ -75,9 +96,9 @@ export default function CalendarFilters({
                 <SearchIcon sx={{ fontSize: 16, color: "text.disabled" }} />
               </InputAdornment>
             ),
-            endAdornment: filters.search !== "" && (
+            endAdornment: text !== "" && (
               <InputAdornment position="end">
-                <IconButton size="small" edge="end" aria-label="Borrar búsqueda" onClick={() => onSearchChange("")}>
+                <IconButton size="small" edge="end" aria-label="Borrar búsqueda" onClick={clearSearch}>
                   <CloseRoundedIcon sx={{ fontSize: 16 }} />
                 </IconButton>
               </InputAdornment>
