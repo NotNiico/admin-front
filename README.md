@@ -10,12 +10,12 @@ Aplicación web (SPA) construida con **React 19 + TypeScript + Vite** que consum
 
 | Sección | Ruta | Función |
 |---------|------|---------|
-| Dashboard | `/dashboard` | Métricas y resumen de la organización |
+| Calendario | `/calendario` | Agenda de la organización en vistas Día, Semana y Mes, con aprobación de pendientes (`/dashboard` redirige acá) |
 | Espacios | `/espacios` | CRUD de espacios; habilitar coworking y aprobación requerida |
 | Recursos | `/recursos` | CRUD de recursos/equipamiento |
 | Usuarios | `/usuarios` | Invitar y gestionar usuarios de la organización |
 | Reservas | `/reservas` | Ver y cancelar reservas (las que llegan desde la mobile) |
-| Aprobaciones | `/aprobaciones` | Aprobar o rechazar reservas pendientes |
+| Solicitudes | `/solicitudes` | Aprobar o rechazar reservas pendientes (`/aprobaciones` redirige acá) |
 | Tarifas | `/tarifas` | Precio por hora y por día de cada espacio coworking, con simulador de cotización |
 | Super Admin | `/super-admin` | (solo `SuperAdmin`) Crear y gestionar organizaciones |
 
@@ -33,7 +33,7 @@ SPA con enrutamiento del lado del cliente (`react-router-dom`) y estado de sesi�
 src/
 ├── main.tsx            # Entry point, providers globales
 ├── App.tsx             # Definición de rutas
-├── pages/              # Una página por vista (Dashboard, Spaces, Reservations, ...)
+├── pages/              # Una página por vista (Calendar, Spaces, Reservations, ...)
 ├── components/         # UI reutilizable (AdminLayout, Sidebar, PageHeader, Badge)
 ├── context/            # AuthContext (sesión, token, rol)
 ├── hooks/              # Hooks de UI (modales, snackbar, formularios)

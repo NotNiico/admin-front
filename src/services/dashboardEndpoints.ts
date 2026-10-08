@@ -1,21 +1,5 @@
 import api from "./api";
 
-export interface DayReservation {
-  id: number;
-  type: string;
-  targetName: string;
-  startTime: string;
-  endTime: string;
-  status: string;
-  userFullName: string;
-  approvalId: number | null;
-}
-
-export interface SpaceRow {
-  id: number;
-  name: string;
-}
-
 export interface DashboardDto {
   today: {
     total: number;
@@ -25,10 +9,6 @@ export interface DashboardDto {
     rejected: number;
   };
   pendingApprovals: number;
-  activeUsers: number;
-  todayReservations: DayReservation[];
-  spaces: SpaceRow[];
-  nextReservationStart: string | null;
   date: string;
 }
 

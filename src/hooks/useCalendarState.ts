@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { useMediaQuery } from "@mui/material";
+import type { Theme } from "@mui/material/styles";
 import { useSearchParams } from "react-router-dom";
 import {
   parseIsoDay,
@@ -13,7 +15,6 @@ const VIEW_VALUES: CalendarView[] = ["dia", "semana", "mes"];
 const SCOPE_VALUES: CalendarScope[] = ["todas", "espacios", "recursos"];
 const STATUS_VALUES: CalendarStatusFilter[] = ["todas", "confirmadas", "pendientes"];
 
-const DEFAULT_VIEW: CalendarView = "semana";
 const DEFAULT_SCOPE: CalendarScope = "todas";
 const DEFAULT_STATUS: CalendarStatusFilter = "todas";
 
@@ -21,9 +22,11 @@ type StateParam = "vista" | "tipo" | "fecha" | "buscar" | "estado" | "recurso";
 
 export function useCalendarState() {
   const [params, setParams] = useSearchParams();
+  const narrow = useMediaQuery((theme: Theme) => theme.breakpoints.down("md"));
+  const defaultView: CalendarView = narrow ? "dia" : "semana";
 
   const rawView = params.get("vista") as CalendarView | null;
-  const view = rawView && VIEW_VALUES.includes(rawView) ? rawView : DEFAULT_VIEW;
+  const view = rawView && VIEW_VALUES.includes(rawView) ? rawView : defaultView;
 
   const rawScope = params.get("tipo") as CalendarScope | null;
   const scope = rawScope && SCOPE_VALUES.includes(rawScope) ? rawScope : DEFAULT_SCOPE;
@@ -43,7 +46,7 @@ export function useCalendarState() {
       (prev) => {
         const next = new URLSearchParams(prev);
         const defaults: Record<StateParam, string> = {
-          vista: DEFAULT_VIEW,
+          vista: defaultView,
           tipo: DEFAULT_SCOPE,
           fecha: toIsoDay(today()),
           buscar: "",
