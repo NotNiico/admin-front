@@ -37,7 +37,7 @@ export default function ChangePassword() {
     try {
       const session = await changeMyPassword(currentPassword, newPassword);
       await loginFromTokens(session.token, session.refreshToken);
-      navigate("/dashboard", { replace: true });
+      navigate("/calendario", { replace: true });
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 400) {
         setError(err.response.data?.message ?? "Contraseña actual incorrecta.");

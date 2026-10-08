@@ -30,7 +30,7 @@ export default function Login() {
         navigate("/change-password");
         return;
       }
-      navigate(role === "SuperAdmin" ? "/super-admin" : "/dashboard");
+      navigate(role === "SuperAdmin" ? "/super-admin" : "/calendario");
     } catch (err) {
       if (err instanceof InvalidCredentialsError || (axios.isAxiosError(err) && err.response?.status === 401))
         setError("Credenciales incorrectas. Verificá tu email y contraseña.");

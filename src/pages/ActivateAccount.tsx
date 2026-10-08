@@ -45,7 +45,7 @@ export default function ActivateAccount() {
         return;
       }
       const { mustChangePassword } = await loginFromTokens(authToken, refreshToken);
-      navigate(mustChangePassword ? "/change-password" : "/dashboard", { replace: true });
+      navigate(mustChangePassword ? "/change-password" : "/calendario", { replace: true });
     } catch (err) {
       if (axios.isAxiosError(err)) {
         setError(err.response?.data?.message ?? "Token inválido o expirado.");
