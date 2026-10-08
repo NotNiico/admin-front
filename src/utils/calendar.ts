@@ -8,6 +8,7 @@ dayjs.extend(timezone);
 
 export type CalendarView = "dia" | "semana" | "mes";
 export type CalendarScope = "todas" | "espacios" | "recursos";
+export type CalendarStatusFilter = "todas" | "confirmadas" | "pendientes";
 
 export const VIEWS: { value: CalendarView; label: string }[] = [
   { value: "dia", label: "Día" },

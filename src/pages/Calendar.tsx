@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Box, Button, Divider, Paper, Skeleton, Stack, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import CalendarTabs from "../components/CalendarTabs";
 import CalendarDayView from "../components/CalendarDayView";
+import CalendarFilters from "../components/CalendarFilters";
 import CalendarMonthView from "../components/CalendarMonthView";
 import CalendarToolbar from "../components/CalendarToolbar";
 import CalendarWeekView from "../components/CalendarWeekView";
@@ -16,6 +17,7 @@ import { useCalendarData } from "../hooks/useCalendarData";
 import { useCalendarState } from "../hooks/useCalendarState";
 import { getDashboard, type CalendarReservation, type DashboardDto } from "../services/dashboardEndpoints";
 import { SCOPE_TYPE, toIsoDay, visibleRange, zonedDays } from "../utils/calendar";
+import { applyCalendarFilters, isFiltering } from "../utils/calendarFilters";
 
 function summaryLine(summary: DashboardDto | null): string | undefined {
   if (!summary) return undefined;
@@ -31,10 +33,21 @@ function summaryLine(summary: DashboardDto | null): string | undefined {
 
 export default function Calendar() {
   const navigate = useNavigate();
-  const { view, scope, anchor, setView, setScope, setDate, openDay } = useCalendarState();
+  const state = useCalendarState();
+  const { view, scope, anchor, setView, setScope, setDate, openDay } = state;
   const { from, to } = visibleRange(view, anchor);
   const calendar = useCalendarData(toIsoDay(from), toIsoDay(to), SCOPE_TYPE[scope]);
   const targets = useBookableTargets(scope);
+
+  const filters = useMemo(
+    () => ({ search: state.search, status: state.status, target: state.target }),
+    [state.search, state.status, state.target],
+  );
+  const reservations = useMemo(
+    () => (calendar.data ? applyCalendarFilters(calendar.data.reservations, filters) : []),
+    [calendar.data, filters],
+  );
+  const filtering = isFiltering(filters);
 
   const [summary, setSummary] = useState<DashboardDto | null>(null);
   const [summaryKey, setSummaryKey] = useState(0);
@@ -84,11 +97,36 @@ export default function Calendar() {
       </PageHeader>
 
       <Box sx={{ px: { xs: 2, sm: 3, md: 4 }, pb: { xs: 2, sm: 3, md: 4 } }}>
-        <CalendarTabs value={scope} onChange={setScope} />
-        <Divider />
+        <Stack
+          direction={{ xs: "column", md: "row" }}
+          spacing={{ xs: 1.5, md: 2 }}
+          sx={{ justifyContent: "space-between", alignItems: { xs: "stretch", md: "center" }, pt: { xs: 1, md: 0 } }}
+        >
+          <CalendarTabs value={scope} onChange={setScope} />
+          <CalendarFilters
+            filters={filters}
+            targets={targets}
+            onSearchChange={state.setSearch}
+            onStatusChange={state.setStatus}
+            onTargetChange={state.setTarget}
+            onClear={state.clearFilters}
+          />
+        </Stack>
+        <Divider sx={{ mt: { xs: 1.5, md: 0 } }} />
 
         <Stack spacing={2.5} sx={{ pt: 2.5 }}>
           <CalendarToolbar view={view} anchor={anchor} onViewChange={setView} onDateChange={setDate} />
+
+          {calendar.data && filtering && reservations.length === 0 && (
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap" }} useFlexGap>
+              <Typography variant="body2" color="text.secondary">
+                No hay reservas que coincidan con la búsqueda en este período.
+              </Typography>
+              <Button variant="text" onClick={state.clearFilters}>
+                Quitar filtros
+              </Button>
+            </Stack>
+          )}
 
           {calendar.loading && !calendar.data ? (
             <Skeleton variant="rounded" height={480} />
@@ -112,7 +150,7 @@ export default function Calendar() {
               {view === "semana" ? (
                 <CalendarWeekView
                   days={zonedDays(from, to, calendar.data.timeZoneId)}
-                  reservations={calendar.data.reservations}
+                  reservations={reservations}
                   timeZone={calendar.data.timeZoneId}
                   targets={targets}
                   showType={scope === "todas"}
@@ -121,7 +159,7 @@ export default function Calendar() {
               ) : view === "dia" ? (
                 <CalendarDayView
                   day={zonedDays(from, to, calendar.data.timeZoneId)[0]}
-                  reservations={calendar.data.reservations}
+                  reservations={reservations}
                   timeZone={calendar.data.timeZoneId}
                   targets={targets}
                   scope={scope}
@@ -131,7 +169,7 @@ export default function Calendar() {
                 <CalendarMonthView
                   days={zonedDays(from, to, calendar.data.timeZoneId)}
                   month={anchor.month()}
-                  reservations={calendar.data.reservations}
+                  reservations={reservations}
                   timeZone={calendar.data.timeZoneId}
                   targets={targets}
                   onSelect={setSelected}
