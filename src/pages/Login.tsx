@@ -34,6 +34,8 @@ export default function Login() {
     } catch (err) {
       if (err instanceof InvalidCredentialsError || (axios.isAxiosError(err) && err.response?.status === 401))
         setError("Credenciales incorrectas. Verificá tu email y contraseña.");
+      else if (axios.isAxiosError(err) && err.response?.status === 429)
+        setError(err.response.data?.message ?? "Hubo demasiados intentos seguidos. Podés volver a intentar en unos minutos.");
       else setError("No se pudo iniciar sesión. Intentá nuevamente en unos minutos.");
     } finally {
       setLoading(false);

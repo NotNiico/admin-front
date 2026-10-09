@@ -41,6 +41,8 @@ export default function ChangePassword() {
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 400) {
         setError(err.response.data?.message ?? "Contraseña actual incorrecta.");
+      } else if (axios.isAxiosError(err) && err.response?.status === 429) {
+        setError(err.response.data?.message ?? "Hubo demasiados intentos seguidos. Podés volver a intentar en unos minutos.");
       } else {
         setError("Ocurrió un error inesperado.");
       }
