@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
+  Link,
   Paper,
   Stack,
   Table,
@@ -10,7 +11,9 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Typography,
 } from "@mui/material";
+import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
@@ -30,6 +33,7 @@ import {
   type OrganizationDto,
 } from "../services/adminEndpoints";
 import { DEFAULT_TIME_ZONE, listTimeZones } from "../utils/timeZones";
+import { locationLine, mapUrl, readLocation, validateLocation } from "../utils/organizationLocation";
 
 const TIME_ZONES = listTimeZones();
 
@@ -39,6 +43,7 @@ const COLUMNS = [
   "Estado",
   "Usuarios activos",
   "Coworking público",
+  "Ubicación",
   "Check-in",
   "Fecha de alta",
   "Acciones",
@@ -99,24 +104,50 @@ export default function SuperAdmin() {
         defaultValue: DEFAULT_TIME_ZONE,
       },
       { type: "checkbox", name: "coworkingPublicEnabled", label: "Coworking público habilitado" },
+      {
+        type: "custom",
+        name: "publishingHint",
+        defaultValue: "",
+        hidden: (values) => !values.coworkingPublicEnabled,
+        render: () => (
+          <Typography variant="body2" color="text.secondary">
+            Para publicar espacios de coworking la organización necesita dirección, ciudad y coordenadas:
+            es lo que la web pública muestra en la ficha y en el mapa.
+          </Typography>
+        ),
+      },
       { type: "checkbox", name: "checkinEnabled", label: "Check-in habilitado (QR + kiosk en cada espacio)" },
+      { type: "text", name: "address", label: "Dirección", maxLength: 200 },
+      {
+        type: "row",
+        fields: [
+          { type: "text", name: "neighborhood", label: "Barrio", maxLength: 80 },
+          { type: "text", name: "city", label: "Ciudad", maxLength: 80 },
+        ],
+      },
+      {
+        type: "row",
+        label: "Coordenadas (hasta que exista el geocoder, se cargan a mano desde OpenStreetMap)",
+        fields: [
+          { type: "text", name: "latitude", label: "Latitud" },
+          { type: "text", name: "longitude", label: "Longitud" },
+        ],
+      },
     ],
     createTitle: "Nueva organización",
     editTitle: "Editar organización",
+    validate: validateLocation,
     onSubmit: async (values, mode, original) => {
-      const timeZoneId = String(values.timeZoneId) || DEFAULT_TIME_ZONE;
-      if (mode === "create") {
-        await createOrganization(String(values.name), String(values.type), timeZoneId);
-      } else {
-        await updateOrganization(
-          original!.id,
-          String(values.name),
-          String(values.type),
-          Boolean(values.coworkingPublicEnabled),
-          Boolean(values.checkinEnabled),
-          timeZoneId
-        );
-      }
+      const input = {
+        name: String(values.name),
+        type: String(values.type),
+        timeZoneId: String(values.timeZoneId) || DEFAULT_TIME_ZONE,
+        coworkingPublicEnabled: Boolean(values.coworkingPublicEnabled),
+        checkinEnabled: Boolean(values.checkinEnabled),
+        ...readLocation(values),
+      };
+      if (mode === "create") await createOrganization(input);
+      else await updateOrganization(original!.id, input);
       fetchOrgs();
     },
     onFeedback: showSnackbar,
@@ -212,6 +243,22 @@ export default function SuperAdmin() {
                     <TableCell>
                       <StatusBadge label={org.coworkingPublicEnabled ? "Sí" : "No"} />
                     </TableCell>
+                    <TableCell sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>
+                      {org.latitude !== null && org.longitude !== null ? (
+                        <Link
+                          href={mapUrl(org.latitude, org.longitude)}
+                          target="_blank"
+                          rel="noopener"
+                          underline="hover"
+                          sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
+                        >
+                          {locationLine(org) || org.address}
+                          <OpenInNewRoundedIcon sx={{ fontSize: 14 }} />
+                        </Link>
+                      ) : (
+                        locationLine(org) || org.address || "—"
+                      )}
+                    </TableCell>
                     <TableCell>
                       <StatusBadge label={org.checkinEnabled ? "Sí" : "No"} />
                     </TableCell>
@@ -230,6 +277,11 @@ export default function SuperAdmin() {
                                 timeZoneId: org.timeZoneId,
                                 coworkingPublicEnabled: org.coworkingPublicEnabled,
                                 checkinEnabled: org.checkinEnabled,
+                                address: org.address ?? "",
+                                neighborhood: org.neighborhood ?? "",
+                                city: org.city ?? "",
+                                latitude: org.latitude === null ? "" : String(org.latitude),
+                                longitude: org.longitude === null ? "" : String(org.longitude),
                               },
                               org
                             )
