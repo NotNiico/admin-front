@@ -22,7 +22,7 @@ import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
 import { MIN_PROGRESS_MS } from "../hooks/useFilteredTable";
 import { useSnackbar } from "../hooks/useSnackbar";
-import { useFormModal } from "../hooks/useFormModal";
+import { useFormModal, type FormValues } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import {
   getOrganizations,
@@ -36,6 +36,8 @@ import { DEFAULT_TIME_ZONE, listTimeZones } from "../utils/timeZones";
 import { locationLine, mapUrl, readLocation, validateLocation } from "../utils/organizationLocation";
 
 const TIME_ZONES = listTimeZones();
+
+const hiddenWithoutCoworking = (values: FormValues) => !values.coworkingPublicEnabled;
 
 const COLUMNS = [
   "Nombre",
@@ -103,12 +105,13 @@ export default function SuperAdmin() {
         options: TIME_ZONES,
         defaultValue: DEFAULT_TIME_ZONE,
       },
+      { type: "checkbox", name: "checkinEnabled", label: "Check-in habilitado (QR + kiosk en cada espacio)" },
       { type: "checkbox", name: "coworkingPublicEnabled", label: "Coworking público habilitado" },
       {
         type: "custom",
         name: "publishingHint",
         defaultValue: "",
-        hidden: (values) => !values.coworkingPublicEnabled,
+        hidden: hiddenWithoutCoworking,
         render: () => (
           <Typography variant="body2" color="text.secondary">
             Para publicar espacios de coworking la organización necesita dirección, ciudad y coordenadas:
@@ -116,10 +119,10 @@ export default function SuperAdmin() {
           </Typography>
         ),
       },
-      { type: "checkbox", name: "checkinEnabled", label: "Check-in habilitado (QR + kiosk en cada espacio)" },
-      { type: "text", name: "address", label: "Dirección", maxLength: 200 },
+      { type: "text", name: "address", label: "Dirección", maxLength: 200, hidden: hiddenWithoutCoworking },
       {
         type: "row",
+        hidden: hiddenWithoutCoworking,
         fields: [
           { type: "text", name: "neighborhood", label: "Barrio", maxLength: 80 },
           { type: "text", name: "city", label: "Ciudad", maxLength: 80 },
@@ -128,6 +131,7 @@ export default function SuperAdmin() {
       {
         type: "row",
         label: "Coordenadas (hasta que exista el geocoder, se cargan a mano desde OpenStreetMap)",
+        hidden: hiddenWithoutCoworking,
         fields: [
           { type: "text", name: "latitude", label: "Latitud" },
           { type: "text", name: "longitude", label: "Longitud" },
