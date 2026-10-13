@@ -1,6 +1,7 @@
 import api from "./api";
+import type { OrganizationLocation } from "../utils/organizationLocation";
 
-export interface OrganizationDto {
+export interface OrganizationDto extends OrganizationLocation {
   id: number;
   name: string;
   type: string;
@@ -12,31 +13,22 @@ export interface OrganizationDto {
   userCount: number;
 }
 
+export interface OrganizationInput extends OrganizationLocation {
+  name: string;
+  type: string;
+  timeZoneId: string;
+  coworkingPublicEnabled: boolean;
+  checkinEnabled: boolean;
+}
+
 export const getOrganizations = () =>
   api.get<OrganizationDto[]>("/admin/organizations").then((r) => r.data);
 
-export const createOrganization = (name: string, type: string, timeZoneId: string) =>
-  api
-    .post<OrganizationDto>("/admin/organizations", { name, type, timeZoneId })
-    .then((r) => r.data);
+export const createOrganization = (input: OrganizationInput) =>
+  api.post<OrganizationDto>("/admin/organizations", input).then((r) => r.data);
 
-export const updateOrganization = (
-  id: number,
-  name: string,
-  type: string,
-  coworkingPublicEnabled: boolean,
-  checkinEnabled: boolean,
-  timeZoneId: string
-) =>
-  api
-    .put(`/admin/organizations/${id}`, {
-      name,
-      type,
-      coworkingPublicEnabled,
-      checkinEnabled,
-      timeZoneId,
-    })
-    .then((r) => r.data);
+export const updateOrganization = (id: number, input: OrganizationInput) =>
+  api.put(`/admin/organizations/${id}`, input).then((r) => r.data);
 
 export const deactivateOrganization = (id: number) =>
   api.put(`/admin/organizations/${id}/deactivate`).then((r) => r.data);
