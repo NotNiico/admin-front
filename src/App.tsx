@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import ActivateAccount from "./pages/ActivateAccount";
+import ConfirmEmail from "./pages/ConfirmEmail";
 import ChangePassword from "./pages/ChangePassword";
 import SuperAdmin from "./pages/SuperAdmin";
 import Calendar from "./pages/Calendar";
@@ -105,6 +106,7 @@ function AppRoutes() {
         path="/reset-password"
         element={user ? <HomeRedirect /> : <ResetPassword />}
       />
+      <Route path="/confirm-email" element={<ConfirmEmail />} />
       <Route
         path="/activate"
         element={user ? <HomeRedirect /> : <ActivateAccount />}
