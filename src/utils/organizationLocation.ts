@@ -55,11 +55,13 @@ export function validateLocation(values: FormValues): Record<string, string> {
 
 export function readLocation(values: FormValues): OrganizationLocation {
   const text = (name: string) => String(values[name] ?? "").trim() || null;
+  const errors = validateLocation(values);
+  const coordinatesValid = !errors.latitude && !errors.longitude;
   return {
     address: text("address"),
     neighborhood: text("neighborhood"),
     city: text("city"),
-    latitude: parseCoordinate(String(values.latitude ?? "")),
-    longitude: parseCoordinate(String(values.longitude ?? "")),
+    latitude: coordinatesValid ? parseCoordinate(String(values.latitude ?? "")) : null,
+    longitude: coordinatesValid ? parseCoordinate(String(values.longitude ?? "")) : null,
   };
 }

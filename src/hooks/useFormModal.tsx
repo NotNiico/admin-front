@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import axios from "axios";
 import {
   Autocomplete,
   Box,
@@ -157,6 +158,21 @@ function validateForm(
   return errors;
 }
 
+function onlyVisible(
+  fields: FieldDef[],
+  values: FormValues,
+  errors: Record<string, string>,
+): Record<string, string> {
+  const names = new Set(flatten(visible(fields, values)).map((f) => f.name));
+  return Object.fromEntries(Object.entries(errors).filter(([name]) => names.has(name)));
+}
+
+function serverMessage(err: unknown): string | undefined {
+  if (!axios.isAxiosError(err) || !err.response || err.response.status >= 500) return undefined;
+  const message = err.response.data?.message;
+  return typeof message === "string" && message.trim() ? message : undefined;
+}
+
 export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
   const {
     fields,
@@ -200,7 +216,10 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
   };
 
   const handleSubmit = async () => {
-    const errs = { ...validateForm(fields, formValues), ...validate?.(formValues) };
+    const errs = {
+      ...validateForm(fields, formValues),
+      ...onlyVisible(fields, formValues, validate?.(formValues) ?? {}),
+    };
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       return;
@@ -215,11 +234,12 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
         "success",
       );
       close();
-    } catch {
+    } catch (err) {
       onFeedback?.(
-        mode === "create"
-          ? (errorMessages?.create ?? "Error al crear")
-          : (errorMessages?.edit ?? "Error al actualizar"),
+        serverMessage(err) ??
+          (mode === "create"
+            ? (errorMessages?.create ?? "Error al crear")
+            : (errorMessages?.edit ?? "Error al actualizar")),
         "error",
       );
       setSaving(false);
