@@ -3,6 +3,7 @@ import {
   Alert,
   Box,
   Button,
+  Link,
   Paper,
   Stack,
   Table,
@@ -26,10 +27,12 @@ import RateSimulator from "../components/RateSimulator";
 import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { useAuth } from "../context/auth";
 import { MIN_PROGRESS_MS, useFilteredTable } from "../hooks/useFilteredTable";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import { matchesSearch } from "../utils/textMatching";
+import { SUPPORT_EMAIL } from "../utils/support";
 import { DAY_NAMES, formatDuration, sortByWeekOrder, summarize } from "../utils/businessHours";
 import { formatPesos, priceLine, publishStatus, rateHints } from "../utils/coworkingRates";
 import {
@@ -77,6 +80,8 @@ const Dash = () => (
 );
 
 export default function Rates() {
+  const { user } = useAuth();
+  const coworkingEnabled = Boolean(user?.organizationCoworkingEnabled);
   const [rows, setRows] = useState<SpaceRateDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -177,7 +182,22 @@ export default function Rates() {
 
   const selected = rows.find((s) => s.spaceId === selectedId) ?? null;
   const selectedHints = selected ? rateHints(selected) : [];
-  const orgDisabled = rows.length > 0 && !rows[0].coworkingPublicEnabled;
+  if (!coworkingEnabled) {
+    return (
+      <AdminLayout>
+        <PageHeader
+          title="Tarifas"
+          subtitle="Precios por hora y por día de los espacios publicados en coworking"
+        />
+        <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+          <Alert severity="warning">
+            Tu organización todavía no tiene habilitado el coworking. Para habilitarlo, escribinos
+            a <Link href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</Link>.
+          </Alert>
+        </Box>
+      </AdminLayout>
+    );
+  }
 
   return (
     <AdminLayout>
@@ -201,13 +221,6 @@ export default function Rates() {
             minWidth={200}
           />
         </FilterBar>
-
-        {orgDisabled && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
-            Tu organización no tiene habilitado el coworking público. Los precios se guardan,
-            pero ningún espacio se publica hasta que el SuperAdmin lo habilite.
-          </Alert>
-        )}
 
         <TableContainer
           component={Paper}
