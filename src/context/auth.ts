@@ -6,6 +6,7 @@ export interface AuthUser {
   email: string;
   role: string;
   organizationId: number | null;
+  organizationCoworkingEnabled: boolean;
   isActive: boolean;
   mustChangePassword: boolean;
   invitationPending?: boolean;

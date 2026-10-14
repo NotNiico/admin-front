@@ -24,6 +24,7 @@ import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
 import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { useAuth } from "../context/auth";
 import { MIN_PROGRESS_MS, useFilteredTable } from "../hooks/useFilteredTable";
 import { matchesSearch } from "../utils/textMatching";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
@@ -63,13 +64,13 @@ const COLUMNS = [
   { label: "Nombre" },
   { label: "Tipo" },
   { label: "Capacidad" },
-  { label: "Coworking" },
+  { label: "Coworking", coworkingOnly: true },
   { label: "Req. Aprobación" },
   { label: "Estado" },
   { label: "Acciones" },
 ];
 
-const SPACE_FIELDS: FieldDef[] = [
+const spaceFields = (coworkingEnabled: boolean): FieldDef[] => [
   { type: "text", name: "name", label: "Nombre", required: true, maxLength: 100 },
   {
     type: "select",
@@ -90,7 +91,9 @@ const SPACE_FIELDS: FieldDef[] = [
   {
     type: "row",
     fields: [
-      { type: "checkbox", name: "isCoworking", label: "Es coworking" },
+      ...(coworkingEnabled
+        ? [{ type: "checkbox" as const, name: "isCoworking", label: "Es coworking" }]
+        : []),
       { type: "checkbox", name: "requiresApproval", label: "Requiere aprobación" },
     ],
   },
@@ -127,6 +130,9 @@ const SPACE_FIELDS: FieldDef[] = [
 ];
 
 export default function Spaces() {
+  const { user } = useAuth();
+  const coworkingEnabled = Boolean(user?.organizationCoworkingEnabled);
+  const columns = COLUMNS.filter((col) => coworkingEnabled || !col.coworkingOnly);
   const [spaces, setSpaces] = useState<SpaceDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -186,7 +192,7 @@ export default function Spaces() {
   }, [reloadKey, show]);
 
   const formModal = useFormModal<SpaceDto>({
-    fields: SPACE_FIELDS,
+    fields: spaceFields(coworkingEnabled),
     createTitle: "Nuevo espacio",
     editTitle: "Editar espacio",
     onSubmit: async (values, mode, original) => {
@@ -309,7 +315,7 @@ export default function Spaces() {
           <Table size="small">
             <TableHead>
               <TableRow>
-                {COLUMNS.map((col, i) => (
+                {columns.map((col, i) => (
                   <TableCell key={col.label || i} sx={{ width: col.width }}>
                     {col.label}
                   </TableCell>
@@ -317,11 +323,11 @@ export default function Spaces() {
               </TableRow>
             </TableHead>
             <TableBody>
-              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
+              <TableProgressBar columns={columns.length} active={refreshing} />
               <TableState
                 loading={loading}
                 isEmpty={filtered.length === 0}
-                columns={COLUMNS.length}
+                columns={columns.length}
                 emptyMessage="Todavía no hay espacios cargados"
                 isFiltered={isFiltered}
                 onClearFilters={clearFilters}
@@ -344,9 +350,11 @@ export default function Spaces() {
                     <TableCell>{s.name}</TableCell>
                     <TableCell>{s.type}</TableCell>
                     <TableCell>{s.capacity}</TableCell>
-                    <TableCell>
-                      <StatusBadge label={s.isCoworking ? "Sí" : "No"} />
-                    </TableCell>
+                    {coworkingEnabled && (
+                      <TableCell>
+                        <StatusBadge label={s.isCoworking ? "Sí" : "No"} />
+                      </TableCell>
+                    )}
                     <TableCell>
                       <StatusBadge label={s.requiresApproval ? "Sí" : "No"} />
                     </TableCell>
@@ -458,10 +466,14 @@ export default function Spaces() {
                       label: "Sonido",
                       value: <StatusBadge label={selected.hasSound ? "Sí" : "No"} />,
                     },
-                    {
-                      label: "Coworking",
-                      value: <StatusBadge label={selected.isCoworking ? "Sí" : "No"} />,
-                    },
+                    ...(coworkingEnabled
+                      ? [
+                          {
+                            label: "Coworking",
+                            value: <StatusBadge label={selected.isCoworking ? "Sí" : "No"} />,
+                          },
+                        ]
+                      : []),
                     {
                       label: "Requiere aprobación",
                       value: <StatusBadge label={selected.requiresApproval ? "Sí" : "No"} />,
