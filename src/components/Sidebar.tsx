@@ -19,6 +19,7 @@ import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
 import SellRoundedIcon from "@mui/icons-material/SellRounded";
 import CorporateFareRoundedIcon from "@mui/icons-material/CorporateFareRounded";
+import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import type { SvgIconComponent } from "@mui/icons-material";
 import type { MouseEvent } from "react";
@@ -69,6 +70,12 @@ const NAV_ITEMS: NavItem[] = [
     path: "/tarifas",
     Icon: SellRoundedIcon,
     hint: "Los precios por hora y por día de los espacios publicados en coworking.",
+  },
+  {
+    label: "Mi organización",
+    path: "/mi-organizacion",
+    Icon: BusinessRoundedIcon,
+    hint: "Los datos de tu organización y la dirección que se muestra en la web pública.",
   },
 ];
 

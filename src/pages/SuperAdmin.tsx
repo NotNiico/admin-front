@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Box,
   Button,
-  Link,
   Paper,
   Stack,
   Table,
@@ -13,7 +12,6 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
-import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
@@ -33,7 +31,8 @@ import {
   type OrganizationDto,
 } from "../services/adminEndpoints";
 import { DEFAULT_TIME_ZONE, listTimeZones } from "../utils/timeZones";
-import { locationLine, mapUrl, readLocation, validateLocation } from "../utils/organizationLocation";
+import { locationFields, locationFormValues, readLocation, validateLocation } from "../utils/organizationLocation";
+import OrganizationLocationLink from "../components/OrganizationLocationLink";
 
 const TIME_ZONES = listTimeZones();
 
@@ -119,24 +118,7 @@ export default function SuperAdmin() {
           </Typography>
         ),
       },
-      { type: "text", name: "address", label: "Dirección", maxLength: 200, hidden: hiddenWithoutCoworking },
-      {
-        type: "row",
-        hidden: hiddenWithoutCoworking,
-        fields: [
-          { type: "text", name: "neighborhood", label: "Barrio", maxLength: 80 },
-          { type: "text", name: "city", label: "Ciudad", maxLength: 80 },
-        ],
-      },
-      {
-        type: "row",
-        label: "Coordenadas (hasta que exista el geocoder, se cargan a mano desde OpenStreetMap)",
-        hidden: hiddenWithoutCoworking,
-        fields: [
-          { type: "text", name: "latitude", label: "Latitud" },
-          { type: "text", name: "longitude", label: "Longitud" },
-        ],
-      },
+      ...locationFields(hiddenWithoutCoworking),
     ],
     createTitle: "Nueva organización",
     editTitle: "Editar organización",
@@ -248,20 +230,7 @@ export default function SuperAdmin() {
                       <StatusBadge label={org.coworkingPublicEnabled ? "Sí" : "No"} />
                     </TableCell>
                     <TableCell sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>
-                      {org.latitude !== null && org.longitude !== null ? (
-                        <Link
-                          href={mapUrl(org.latitude, org.longitude)}
-                          target="_blank"
-                          rel="noopener"
-                          underline="hover"
-                          sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
-                        >
-                          {locationLine(org) || org.address}
-                          <OpenInNewRoundedIcon sx={{ fontSize: 14 }} />
-                        </Link>
-                      ) : (
-                        locationLine(org) || org.address || "—"
-                      )}
+                      <OrganizationLocationLink location={org} />
                     </TableCell>
                     <TableCell>
                       <StatusBadge label={org.checkinEnabled ? "Sí" : "No"} />
@@ -281,11 +250,7 @@ export default function SuperAdmin() {
                                 timeZoneId: org.timeZoneId,
                                 coworkingPublicEnabled: org.coworkingPublicEnabled,
                                 checkinEnabled: org.checkinEnabled,
-                                address: org.address ?? "",
-                                neighborhood: org.neighborhood ?? "",
-                                city: org.city ?? "",
-                                latitude: org.latitude === null ? "" : String(org.latitude),
-                                longitude: org.longitude === null ? "" : String(org.longitude),
+                                ...locationFormValues(org),
                               },
                               org
                             )
