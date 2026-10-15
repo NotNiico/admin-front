@@ -1,4 +1,4 @@
-import type { FormValues } from "../hooks/useFormModal";
+import type { FieldDef, FormValues } from "../hooks/useFormModal";
 
 export interface OrganizationLocation {
   address: string | null;
@@ -9,6 +9,39 @@ export interface OrganizationLocation {
 }
 
 export const PUBLISHING_NEEDS_LOCATION = "Necesario para publicar coworking";
+
+export function locationFields(hidden?: (values: FormValues) => boolean): FieldDef[] {
+  return [
+    { type: "text", name: "address", label: "Dirección", maxLength: 200, hidden },
+    {
+      type: "row",
+      hidden,
+      fields: [
+        { type: "text", name: "neighborhood", label: "Barrio", maxLength: 80 },
+        { type: "text", name: "city", label: "Ciudad", maxLength: 80 },
+      ],
+    },
+    {
+      type: "row",
+      label: "Coordenadas (hasta que exista el geocoder, se cargan a mano desde OpenStreetMap)",
+      hidden,
+      fields: [
+        { type: "text", name: "latitude", label: "Latitud" },
+        { type: "text", name: "longitude", label: "Longitud" },
+      ],
+    },
+  ];
+}
+
+export function locationFormValues(location: OrganizationLocation): FormValues {
+  return {
+    address: location.address ?? "",
+    neighborhood: location.neighborhood ?? "",
+    city: location.city ?? "",
+    latitude: location.latitude === null ? "" : String(location.latitude),
+    longitude: location.longitude === null ? "" : String(location.longitude),
+  };
+}
 
 export function parseCoordinate(value: string): number | null {
   const text = value.trim().replace(",", ".");

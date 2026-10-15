@@ -19,6 +19,7 @@ import "dayjs/locale/es";
 import Approvals from "./pages/Approvals";
 import Users from "./pages/Users";
 import Rates from "./pages/Rates";
+import MyOrganization from "./pages/MyOrganization";
 import Resources from "./pages/Resources";
 import type { ReactNode } from "react";
 
@@ -174,6 +175,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute adminOnly>
             <Rates />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/mi-organizacion"
+        element={
+          <ProtectedRoute adminOnly>
+            <MyOrganization />
           </ProtectedRoute>
         }
       />
