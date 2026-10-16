@@ -31,7 +31,13 @@ import {
   type OrganizationDto,
 } from "../services/adminEndpoints";
 import { DEFAULT_TIME_ZONE, listTimeZones } from "../utils/timeZones";
-import { locationFields, locationFormValues, readLocation, validateLocation } from "../utils/organizationLocation";
+import {
+  geocodingWarning,
+  locationFields,
+  locationFormValues,
+  readLocation,
+  validateLocation,
+} from "../utils/organizationLocation";
 import OrganizationLocationLink from "../components/OrganizationLocationLink";
 
 const TIME_ZONES = listTimeZones();
@@ -113,8 +119,8 @@ export default function SuperAdmin() {
         hidden: hiddenWithoutCoworking,
         render: () => (
           <Typography variant="body2" color="text.secondary">
-            Para publicar espacios de coworking la organización necesita dirección, ciudad y coordenadas:
-            es lo que la web pública muestra en la ficha y en el mapa.
+            Para publicar espacios de coworking la organización necesita dirección y ciudad: es lo que la
+            web pública muestra en la ficha y en el mapa. Las coordenadas se calculan desde la dirección.
           </Typography>
         ),
       },
@@ -130,11 +136,11 @@ export default function SuperAdmin() {
         timeZoneId: String(values.timeZoneId) || DEFAULT_TIME_ZONE,
         coworkingPublicEnabled: Boolean(values.coworkingPublicEnabled),
         checkinEnabled: Boolean(values.checkinEnabled),
-        ...readLocation(values),
+        ...readLocation(values, original),
       };
-      if (mode === "create") await createOrganization(input);
-      else await updateOrganization(original!.id, input);
+      const saved = mode === "create" ? await createOrganization(input) : await updateOrganization(original!.id, input);
       fetchOrgs();
+      return geocodingWarning(saved);
     },
     onFeedback: showSnackbar,
     successMessages: {

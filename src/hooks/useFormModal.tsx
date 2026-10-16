@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import axios from "axios";
+import type { FeedbackSeverity } from "./useSnackbar";
 import {
   Autocomplete,
   Box,
@@ -91,6 +92,8 @@ export type FieldDef = (LeafFieldDef & { hidden?: (values: FormValues) => boolea
 
 export type FormValues = Record<string, string | number | boolean>;
 
+export type FormFeedback = { message: string; severity: FeedbackSeverity };
+
 export type FormModalOptions<TOriginal> = {
   fields: FieldDef[];
   createTitle: string;
@@ -99,8 +102,8 @@ export type FormModalOptions<TOriginal> = {
     values: FormValues,
     mode: "create" | "edit",
     original?: TOriginal,
-  ) => Promise<void>;
-  onFeedback?: (message: string, severity: "success" | "error") => void;
+  ) => Promise<FormFeedback | void>;
+  onFeedback?: (message: string, severity: FeedbackSeverity) => void;
   successMessages?: { create?: string; edit?: string };
   errorMessages?: { create?: string; edit?: string };
   validate?: (values: FormValues) => Record<string, string>;
@@ -226,13 +229,15 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
     }
     setSaving(true);
     try {
-      await onSubmit(formValues, mode, original);
-      onFeedback?.(
-        mode === "create"
-          ? (successMessages?.create ?? "Creado correctamente")
-          : (successMessages?.edit ?? "Actualizado correctamente"),
-        "success",
-      );
+      const feedback = await onSubmit(formValues, mode, original);
+      if (feedback) onFeedback?.(feedback.message, feedback.severity);
+      else
+        onFeedback?.(
+          mode === "create"
+            ? (successMessages?.create ?? "Creado correctamente")
+            : (successMessages?.edit ?? "Actualizado correctamente"),
+          "success",
+        );
       close();
     } catch (err) {
       onFeedback?.(
