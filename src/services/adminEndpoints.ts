@@ -28,7 +28,7 @@ export const createOrganization = (input: OrganizationInput) =>
   api.post<OrganizationDto>("/admin/organizations", input).then((r) => r.data);
 
 export const updateOrganization = (id: number, input: OrganizationInput) =>
-  api.put(`/admin/organizations/${id}`, input).then((r) => r.data);
+  api.put<OrganizationDto>(`/admin/organizations/${id}`, input).then((r) => r.data);
 
 export const deactivateOrganization = (id: number) =>
   api.put(`/admin/organizations/${id}/deactivate`).then((r) => r.data);
