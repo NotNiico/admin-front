@@ -22,6 +22,7 @@ import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
 import CoworkingDisabledAlert from "../components/CoworkingDisabledAlert";
+import StatCard from "../components/StatCard";
 import { useAuth } from "../context/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { MIN_PROGRESS_MS, useFilteredTable } from "../hooks/useFilteredTable";
@@ -61,24 +62,6 @@ const SUBTITLE = "Lo que cobraste por las reservas coworking y la comisión de O
 interface OrganizationContext {
   timeZone: string;
   spaces: { value: string; label: string }[];
-}
-
-function Stat({ label, value, help }: { label: string; value: string; help?: string }) {
-  return (
-    <Paper sx={{ p: 2.5, height: 1 }}>
-      <Typography variant="sectionLabel" color="text.secondary" component="p">
-        {label}
-      </Typography>
-      <Typography variant="h2" component="p" sx={{ mt: 1 }}>
-        {value}
-      </Typography>
-      {help && (
-        <Typography variant="metaText" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-          {help}
-        </Typography>
-      )}
-    </Paper>
-  );
 }
 
 export default function Earnings() {
@@ -236,20 +219,20 @@ function EarningsReport() {
           <Stack spacing={2} sx={{ mb: 2, opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}>
             <Grid container spacing={2}>
               <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-                <Stat label="Cobrado" value={formatAmount(data.summary.charged)} help="Lo que pagaron los clientes" />
+                <StatCard label="Cobrado" value={formatAmount(data.summary.charged)} help="Lo que pagaron los clientes" />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-                <Stat
+                <StatCard
                   label="Comisión Optimeet"
                   value={formatAmount(data.summary.commission)}
                   help={`${formatPercent(data.commissionPercent)} de cada cobro`}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-                <Stat label="Ingreso neto" value={formatAmount(data.summary.net)} help="Lo que te queda" />
+                <StatCard label="Ingreso neto" value={formatAmount(data.summary.net)} help="Lo que te queda" />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-                <Stat label="Reembolsado" value={formatAmount(data.summary.refunded)} help="Devuelto a los clientes" />
+                <StatCard label="Reembolsado" value={formatAmount(data.summary.refunded)} help="Devuelto a los clientes" />
               </Grid>
             </Grid>
 
