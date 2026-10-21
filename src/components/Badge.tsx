@@ -8,6 +8,7 @@ const STATUS_COLORS: Record<string, ChipProps["color"]> = {
   Activo: "success",
   Aprobado: "success",
   Publicado: "success",
+  Cobro: "success",
 
   Pendiente: "warning",
   "Invitación pendiente": "warning",
@@ -16,10 +17,12 @@ const STATUS_COLORS: Record<string, ChipProps["color"]> = {
   Cancelado: "error",
   Rechazado: "error",
   Inactivo: "error",
+  Reembolso: "error",
 
   Terminada: "default",
   Vencida: "default",
   "Coworking deshabilitado": "default",
+  Liquidación: "default",
 };
 
 const TAG_COLORS: Record<string, ChipProps["color"]> = {
