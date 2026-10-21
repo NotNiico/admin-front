@@ -9,9 +9,16 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 const SERVER_FORMAT = "YYYY-MM-DDTHH:mm:ss";
-const MONTH_KEY = "YYYY-MM";
+export const DAY_FORMAT = "YYYY-MM-DD";
+const PERIOD_SEPARATOR = "_";
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-export const MONTHS_BACK = 11;
+export const MAX_RANGE_DAYS = 366;
+
+export interface DayRange {
+  start: string;
+  end: string;
+}
 
 export const KIND_LABEL: Record<EarningsKind, string> = {
   Sale: "Cobro",
@@ -19,30 +26,53 @@ export const KIND_LABEL: Record<EarningsKind, string> = {
   Payout: "Liquidación",
 };
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const today = (timeZone: string) => dayjs().tz(timeZone);
 
-export const monthLabel = (key: string, timeZone: string) =>
-  capitalize(dayjs.tz(`${key}-01`, timeZone).locale("es").format("MMMM YYYY"));
+const range = (start: dayjs.Dayjs, end: dayjs.Dayjs): DayRange => ({
+  start: start.format(DAY_FORMAT),
+  end: end.format(DAY_FORMAT),
+});
 
-export const currentMonthKey = (timeZone: string) => dayjs().tz(timeZone).format(MONTH_KEY);
+export const currentMonthRange = (timeZone: string) => range(today(timeZone).startOf("month"), today(timeZone));
 
-export const pastMonthOptions = (timeZone: string) => {
-  const current = dayjs().tz(timeZone).startOf("month");
-  return Array.from({ length: MONTHS_BACK }, (_, i) => {
-    const key = current.subtract(i + 1, "month").format(MONTH_KEY);
-    return { value: key, label: monthLabel(key, timeZone) };
-  });
-};
+export const RANGE_PRESETS: { label: string; range: (timeZone: string) => DayRange }[] = [
+  { label: "Este mes", range: currentMonthRange },
+  {
+    label: "Mes anterior",
+    range: (tz) => {
+      const month = today(tz).subtract(1, "month");
+      return range(month.startOf("month"), month.endOf("month"));
+    },
+  },
+  { label: "Últimos 7 días", range: (tz) => range(today(tz).subtract(6, "day"), today(tz)) },
+  { label: "Últimos 30 días", range: (tz) => range(today(tz).subtract(29, "day"), today(tz)) },
+  { label: "Este año", range: (tz) => range(today(tz).startOf("year"), today(tz)) },
+];
 
-export function earningsQuery(monthKey: string, spaceId: string, timeZone: string): EarningsQuery {
-  const query: EarningsQuery = spaceId ? { spaceId: Number(spaceId) } : {};
-  if (!monthKey) return query;
+export const sameRange = (a: DayRange, b: DayRange) => a.start === b.start && a.end === b.end;
 
-  const start = dayjs.tz(`${monthKey}-01`, timeZone);
+export const encodePeriod = (r: DayRange) => `${r.start}${PERIOD_SEPARATOR}${r.end}`;
+
+export function decodePeriod(value: string, timeZone: string): DayRange {
+  const [start, end] = value.split(PERIOD_SEPARATOR);
+  const valid =
+    ISO_DAY.test(start ?? "") &&
+    ISO_DAY.test(end ?? "") &&
+    !dayjs(end).isBefore(dayjs(start)) &&
+    dayjs(end).diff(dayjs(start), "day") < MAX_RANGE_DAYS;
+  return valid ? { start, end } : currentMonthRange(timeZone);
+}
+
+const shortDay = (day: string) => dayjs(day).locale("es").format("D MMM YYYY");
+
+export const rangeLabel = (r: DayRange) =>
+  r.start === r.end ? shortDay(r.start) : `${shortDay(r.start)} – ${shortDay(r.end)}`;
+
+export function earningsQuery(period: DayRange, spaceId: string, timeZone: string): EarningsQuery {
   return {
-    ...query,
-    from: start.utc().format(SERVER_FORMAT),
-    to: start.add(1, "month").utc().format(SERVER_FORMAT),
+    from: dayjs.tz(period.start, timeZone).utc().format(SERVER_FORMAT),
+    to: dayjs.tz(period.end, timeZone).add(1, "day").utc().format(SERVER_FORMAT),
+    ...(spaceId ? { spaceId: Number(spaceId) } : {}),
   };
 }
 

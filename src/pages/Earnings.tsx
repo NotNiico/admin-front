@@ -33,17 +33,20 @@ import {
   type EarningsDto,
   type EarningsMovementDto,
 } from "../services/earningsEndpoints";
+import DateRangeFilter from "../components/DateRangeFilter";
 import {
   KIND_LABEL,
-  currentMonthKey,
+  currentMonthRange,
+  decodePeriod,
   earningsQuery,
+  encodePeriod,
   formatAmount,
   formatDateTime,
   formatPercent,
-  monthLabel,
-  pastMonthOptions,
   reservationSlot,
   saveBlob,
+  sameRange,
+  type DayRange,
 } from "../utils/earnings";
 import { matchesSearch } from "../utils/textMatching";
 
@@ -100,7 +103,7 @@ function EarningsReport() {
   const { show } = snackbar;
 
   const { search, setSearch, filters, setFilter, isFiltered, clearFilters, setPage, paginate } =
-    useFilteredTable({ pageSize: PAGE_SIZE, filters: { mes: "", espacio: "" } });
+    useFilteredTable({ pageSize: PAGE_SIZE, filters: { periodo: "", espacio: "" } });
 
   const [context, setContext] = useState<OrganizationContext | null>(null);
   const [data, setData] = useState<EarningsDto | null>(null);
@@ -139,6 +142,12 @@ function EarningsReport() {
   }, [show]);
 
   const timeZone = context?.timeZone ?? null;
+  const period = timeZone ? decodePeriod(filters.periodo, timeZone) : null;
+
+  const changePeriod = (range: DayRange) => {
+    if (!timeZone) return;
+    setFilter("periodo")(sameRange(range, currentMonthRange(timeZone)) ? "" : encodePeriod(range));
+  };
 
   useEffect(() => {
     if (!timeZone) return;
@@ -148,7 +157,8 @@ function EarningsReport() {
       setFetching(true);
       const startedAt = Date.now();
       try {
-        const result = await getMyEarnings(earningsQuery(filters.mes, filters.espacio, timeZone));
+        const range = decodePeriod(filters.periodo, timeZone);
+        const result = await getMyEarnings(earningsQuery(range, filters.espacio, timeZone));
         if (ignore) return;
 
         const remaining = MIN_PROGRESS_MS - (Date.now() - startedAt);
@@ -171,14 +181,14 @@ function EarningsReport() {
     return () => {
       ignore = true;
     };
-  }, [timeZone, filters.mes, filters.espacio, reloadKey, show]);
+  }, [timeZone, filters.periodo, filters.espacio, reloadKey, show]);
 
   const exportCsv = async () => {
-    if (!timeZone || exporting) return;
+    if (!timeZone || !period || exporting) return;
     setExporting(true);
     try {
-      const blob = await downloadMyEarnings(earningsQuery(filters.mes, filters.espacio, timeZone));
-      saveBlob(blob, `ingresos-${filters.mes || currentMonthKey(timeZone)}.csv`);
+      const blob = await downloadMyEarnings(earningsQuery(period, filters.espacio, timeZone));
+      saveBlob(blob, `ingresos-${period.start}-a-${period.end}.csv`);
     } catch {
       show("Error al exportar los ingresos", "error");
     } finally {
@@ -209,15 +219,8 @@ function EarningsReport() {
           onReload={reload}
           reloading={refreshing}
         >
-          {timeZone && (
-            <FilterSelect
-              label={monthLabel(currentMonthKey(timeZone), timeZone)}
-              allLabel={monthLabel(currentMonthKey(timeZone), timeZone)}
-              value={filters.mes}
-              onChange={setFilter("mes")}
-              options={pastMonthOptions(timeZone)}
-              minWidth={180}
-            />
+          {timeZone && period && (
+            <DateRangeFilter value={period} onChange={changePeriod} timeZone={timeZone} />
           )}
           <FilterSelect
             label="Espacio"
