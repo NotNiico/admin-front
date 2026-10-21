@@ -9,6 +9,7 @@ export interface OrganizationDto extends OrganizationLocation {
   coworkingPublicEnabled: boolean;
   checkinEnabled: boolean;
   timeZoneId: string;
+  commissionPercent: number | null;
   createdAt: string;
   userCount: number;
 }
@@ -19,7 +20,35 @@ export interface OrganizationInput extends OrganizationLocation {
   timeZoneId: string;
   coworkingPublicEnabled: boolean;
   checkinEnabled: boolean;
+  commissionPercent: number | null;
 }
+
+export interface PlatformOrganizationEarningsDto {
+  organizationId: number;
+  organizationName: string;
+  coworkingPublicEnabled: boolean;
+  commissionPercent: number | null;
+  effectiveCommissionPercent: number;
+  charged: number;
+  refunded: number;
+  commission: number;
+  commissionAllTime: number;
+  organizationBalance: number;
+}
+
+export interface PlatformEarningsDto {
+  from: string;
+  to: string;
+  defaultCommissionPercent: number;
+  charged: number;
+  refunded: number;
+  commission: number;
+  commissionAllTime: number;
+  organizations: PlatformOrganizationEarningsDto[];
+}
+
+export const getPlatformEarnings = (query: { from: string; to: string }) =>
+  api.get<PlatformEarningsDto>("/admin/earnings", { params: query }).then((r) => r.data);
 
 export const getOrganizations = () =>
   api.get<OrganizationDto[]>("/admin/organizations").then((r) => r.data);
