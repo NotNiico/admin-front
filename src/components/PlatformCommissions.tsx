@@ -38,10 +38,10 @@ const PERIOD_PARAM = "periodo";
 const COLUMNS = [
   { label: "Organización" },
   { label: "Comisión", align: "right" as const },
-  { label: "Cobrado", align: "right" as const },
-  { label: "Reembolsado", align: "right" as const },
-  { label: "Comisión Optimeet", align: "right" as const },
-  { label: "Histórico Optimeet", align: "right" as const },
+  { label: "Cobros", align: "right" as const },
+  { label: "Reembolsos", align: "right" as const },
+  { label: "Comisión neta", align: "right" as const },
+  { label: "Comisión acumulada", align: "right" as const },
   { label: "Saldo de la empresa", align: "right" as const },
 ];
 
@@ -126,19 +126,31 @@ export default function PlatformCommissions({ onFeedback }: PlatformCommissionsP
       {data && (
         <Grid container spacing={2} sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <StatCard label="Comisión del período" value={formatAmount(data.commission)} help="Lo que ganó Optimeet" />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <StatCard label="Cobrado" value={formatAmount(data.charged)} help="Lo que pagaron los clientes" />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <StatCard label="Reembolsado" value={formatAmount(data.refunded)} help="Devuelto a los clientes" />
+            <StatCard
+              label="Comisiones netas del período"
+              value={formatAmount(data.commission)}
+              help="Comisiones cobradas en el período, descontadas las devueltas por reembolsos."
+            />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <StatCard
-              label="Comisión histórica"
+              label="Cobros procesados"
+              value={formatAmount(data.charged)}
+              help="Total cobrado a los clientes en el período, antes de descontar reembolsos."
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+            <StatCard
+              label="Reembolsos realizados"
+              value={formatAmount(data.refunded)}
+              help="Dinero devuelto a los clientes durante el período."
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+            <StatCard
+              label="Comisiones netas acumuladas"
               value={formatAmount(data.commissionAllTime)}
-              help="Desde el primer cobro"
+              help="Total histórico de comisiones, descontadas las devueltas por reembolsos."
             />
           </Grid>
         </Grid>
