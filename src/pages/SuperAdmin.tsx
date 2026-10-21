@@ -17,7 +17,8 @@ import {
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import { useSearchParams } from "react-router-dom";
 import PlatformCommissions from "../components/PlatformCommissions";
-import { commissionError, formatPercent, parsePercent } from "../utils/earnings";
+import RowActionsMenu from "../components/RowActionsMenu";
+import { commissionError, parsePercent } from "../utils/earnings";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
@@ -50,15 +51,13 @@ const TIME_ZONES = listTimeZones();
 const hiddenWithoutCoworking = (values: FormValues) => !values.coworkingPublicEnabled;
 
 const COLUMNS = [
-  "Nombre",
-  "Tipo",
+  "Organización",
   "Estado",
-  "Usuarios activos",
-  "Coworking público",
-  "Comisión",
+  "Usuarios",
+  "Coworking",
   "Ubicación",
   "Check-in",
-  "Fecha de alta",
+  "Alta",
   "Acciones",
 ];
 
@@ -255,7 +254,9 @@ export default function SuperAdmin() {
               <TableHead>
                 <TableRow>
                   {COLUMNS.map((col) => (
-                    <TableCell key={col}>{col}</TableCell>
+                    <TableCell key={col} sx={{ whiteSpace: "nowrap" }}>
+                      {col}
+                    </TableCell>
                   ))}
                 </TableRow>
               </TableHead>
@@ -270,8 +271,12 @@ export default function SuperAdmin() {
                 >
                   {orgs.map((org) => (
                     <TableRow key={org.id}>
-                      <TableCell>{org.name}</TableCell>
-                      <TableCell sx={{ color: "text.secondary" }}>{org.type}</TableCell>
+                      <TableCell>
+                        <Typography variant="body2">{org.name}</Typography>
+                        <Typography variant="metaText" color="text.secondary">
+                          {org.type}
+                        </Typography>
+                      </TableCell>
                       <TableCell>
                         <StatusBadge label={org.isActive ? "Activo" : "Inactivo"} />
                       </TableCell>
@@ -280,19 +285,16 @@ export default function SuperAdmin() {
                         <StatusBadge label={org.coworkingPublicEnabled ? "Sí" : "No"} />
                       </TableCell>
                       <TableCell sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>
-                        {org.commissionPercent === null ? "Por defecto" : formatPercent(org.commissionPercent)}
-                      </TableCell>
-                      <TableCell sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>
                         <OrganizationLocationLink location={org} />
                       </TableCell>
                       <TableCell>
                         <StatusBadge label={org.checkinEnabled ? "Sí" : "No"} />
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>
                         {new Date(org.createdAt).toLocaleDateString("es-AR")}
                       </TableCell>
                       <TableCell>
-                        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                           <Button
                             variant="outlined"
                             onClick={() =>
@@ -314,20 +316,13 @@ export default function SuperAdmin() {
                             Editar
                           </Button>
                           {org.isActive && (
-                            <>
-                              <Button
-                                variant="outlined"
-                                onClick={() => adminModal.open(undefined, org)}
-                              >
-                                Crear admin
-                              </Button>
-                              <Button
-                                variant="danger"
-                                onClick={() => handleDeactivate(org)}
-                              >
-                                Desactivar
-                              </Button>
-                            </>
+                            <RowActionsMenu
+                              label={`Más acciones para ${org.name}`}
+                              actions={[
+                                { label: "Crear administrador", onClick: () => adminModal.open(undefined, org) },
+                                { label: "Desactivar", onClick: () => handleDeactivate(org), danger: true },
+                              ]}
+                            />
                           )}
                         </Stack>
                       </TableCell>
