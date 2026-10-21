@@ -68,12 +68,30 @@ const shortDay = (day: string) => dayjs(day).locale("es").format("D MMM YYYY");
 export const rangeLabel = (r: DayRange) =>
   r.start === r.end ? shortDay(r.start) : `${shortDay(r.start)} – ${shortDay(r.end)}`;
 
+export const periodQuery = (period: DayRange, timeZone: string) => ({
+  from: dayjs.tz(period.start, timeZone).utc().format(SERVER_FORMAT),
+  to: dayjs.tz(period.end, timeZone).add(1, "day").utc().format(SERVER_FORMAT),
+});
+
 export function earningsQuery(period: DayRange, spaceId: string, timeZone: string): EarningsQuery {
   return {
-    from: dayjs.tz(period.start, timeZone).utc().format(SERVER_FORMAT),
-    to: dayjs.tz(period.end, timeZone).add(1, "day").utc().format(SERVER_FORMAT),
+    ...periodQuery(period, timeZone),
     ...(spaceId ? { spaceId: Number(spaceId) } : {}),
   };
+}
+
+export function parsePercent(value: string | number | boolean | undefined): number | null {
+  const text = String(value ?? "").trim().replace(",", ".");
+  if (!text) return null;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+export function commissionError(value: string | number | boolean | undefined): string | undefined {
+  const percent = parsePercent(value);
+  if (percent === null) return undefined;
+  if (Number.isNaN(percent) || percent < 0 || percent > 30) return "Entre 0 y 30, o vacío para usar el porcentaje por defecto";
+  return undefined;
 }
 
 export const formatDateTime = (iso: string, timeZone: string) =>
