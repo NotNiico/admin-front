@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import axios from "axios";
+import { serverMessage } from "../utils/apiError";
 import type { FeedbackSeverity } from "./useSnackbar";
 import {
   Autocomplete,
@@ -173,11 +173,6 @@ function onlyVisible(
   return Object.fromEntries(Object.entries(errors).filter(([name]) => names.has(name)));
 }
 
-function serverMessage(err: unknown): string | undefined {
-  if (!axios.isAxiosError(err) || !err.response || err.response.status >= 500) return undefined;
-  const message = err.response.data?.message;
-  return typeof message === "string" && message.trim() ? message : undefined;
-}
 
 export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
   const {
