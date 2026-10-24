@@ -34,7 +34,25 @@ export interface PlatformOrganizationEarningsDto {
   commission: number;
   commissionAllTime: number;
   organizationBalance: number;
+  available: number;
+  hasPayoutAccount: boolean;
 }
+
+export interface PayoutDto {
+  id: number;
+  kind: "Monthly" | "Manual";
+  periodStart: string;
+  periodEnd: string;
+  amount: number;
+  currency: string;
+  transferId: string;
+  maskedAccount: string;
+  institution: string;
+  createdAt: string;
+}
+
+export const payOutNow = (organizationId: number) =>
+  api.post<PayoutDto>(`/admin/organizations/${organizationId}/payouts`).then((r) => r.data);
 
 export interface PlatformEarningsDto {
   from: string;

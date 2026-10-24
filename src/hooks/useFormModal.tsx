@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import axios from "axios";
+import { serverMessage } from "../utils/apiError";
 import type { FeedbackSeverity } from "./useSnackbar";
 import {
   Autocomplete,
@@ -29,6 +29,9 @@ type TextFieldDef = {
   maxLength?: number;
   multiline?: boolean;
   rows?: number;
+  inputType?: "text" | "password";
+  autoComplete?: string;
+  helperText?: string;
 };
 
 type NumberFieldDef = {
@@ -170,11 +173,6 @@ function onlyVisible(
   return Object.fromEntries(Object.entries(errors).filter(([name]) => names.has(name)));
 }
 
-function serverMessage(err: unknown): string | undefined {
-  if (!axios.isAxiosError(err) || !err.response || err.response.status >= 500) return undefined;
-  const message = err.response.data?.message;
-  return typeof message === "string" && message.trim() ? message : undefined;
-}
 
 export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
   const {
@@ -264,9 +262,11 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
           value={String(formValues[field.name])}
           onChange={(e) => setField(field.name, e.target.value)}
           error={!!errors[field.name]}
-          helperText={errors[field.name]}
+          helperText={errors[field.name] || field.helperText}
           multiline={field.multiline}
           rows={field.rows}
+          type={field.inputType}
+          autoComplete={field.autoComplete}
           slotProps={{ htmlInput: { maxLength: field.maxLength } }}
         />
       );

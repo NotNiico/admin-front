@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { serverMessage } from "../utils/apiError";
 import {
   Button,
   Dialog,
@@ -66,8 +67,8 @@ export function useConfirmModal(
       await action(trimmed === "" ? undefined : trimmed);
       onFeedback?.(successMessage ?? "Acción completada", "success");
       close();
-    } catch {
-      onFeedback?.(errorMessage ?? "Error al ejecutar la acción", "error");
+    } catch (err) {
+      onFeedback?.(serverMessage(err) ?? errorMessage ?? "Error al ejecutar la acción", "error");
       setLoading(false);
     }
   };

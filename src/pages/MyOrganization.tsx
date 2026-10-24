@@ -5,6 +5,7 @@ import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import DetailSections from "../components/DetailSections";
 import OrganizationLocationLink from "../components/OrganizationLocationLink";
+import PayoutAccountSection from "../components/PayoutAccountSection";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import type { OrganizationDto } from "../services/adminEndpoints";
@@ -118,6 +119,7 @@ export default function MyOrganization() {
               Para cambiar el nombre, el tipo, la zona horaria o los servicios, escribinos a{" "}
               <Link href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</Link>.
             </Alert>
+            {coworkingEnabled && <PayoutAccountSection onFeedback={show} />}
           </Stack>
         )}
       </Box>

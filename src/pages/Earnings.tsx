@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  Alert,
   Box,
   Grid,
+  Link,
   Paper,
   Stack,
   Table,
@@ -13,6 +15,7 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
+import { Link as RouterLink } from "react-router-dom";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
@@ -43,6 +46,7 @@ import {
   encodePeriod,
   formatAmount,
   formatDateTime,
+  formatLongDay,
   formatPercent,
   reservationSlot,
   saveBlob,
@@ -267,6 +271,24 @@ function EarningsReport() {
                 las confirmadas que empiezan dentro de más de 24 horas. Pasan a disponible solas cuando
                 faltan menos de 24 horas para el inicio. El saldo es de toda la organización, sin filtros.
               </Typography>
+              {timeZone &&
+                (data.payoutAccount ? (
+                  <Typography variant="body2" sx={{ mt: 2 }}>
+                    Próxima liquidación: <strong>{formatLongDay(data.nextPayout.date, timeZone)}</strong>
+                    {data.nextPayout.estimatedAmount > 0
+                      ? `, ${formatAmount(data.nextPayout.estimatedAmount)} a ${data.payoutAccount.maskedNumber} si no hay cambios.`
+                      : `, a ${data.payoutAccount.maskedNumber}. Hoy no hay saldo disponible para liquidar.`}
+                  </Typography>
+                ) : (
+                  <Alert severity="warning" sx={{ mt: 2 }}>
+                    Todavía no cargaste la cuenta donde Optimeet te transfiere lo que cobrás. El saldo disponible
+                    se acumula hasta que la cargues en{" "}
+                    <Link component={RouterLink} to="/mi-organizacion">
+                      Mi organización
+                    </Link>
+                    .
+                  </Alert>
+                ))}
             </Paper>
           </Stack>
         )}
@@ -302,7 +324,9 @@ function EarningsReport() {
                       <TableCell>
                         <StatusBadge label={KIND_LABEL[m.kind]} />
                       </TableCell>
-                      <TableCell>{m.spaceName ?? "—"}</TableCell>
+                      <TableCell>
+                        {m.kind === "Payout" ? `Transferencia a ${m.payoutAccount ?? "la cuenta"}` : (m.spaceName ?? "—")}
+                      </TableCell>
                       <TableCell sx={{ whiteSpace: "nowrap" }}>{reservationSlot(m, timeZone) ?? "—"}</TableCell>
                       <TableCell>
                         <Typography variant="body2">{m.customerName ?? "—"}</Typography>
@@ -345,11 +369,26 @@ function EarningsReport() {
       <DetailDrawer
         open={selected !== null}
         onClose={() => setSelected(null)}
-        title={selected ? `${KIND_LABEL[selected.kind]} · ${formatAmount(selected.gross)}` : ""}
+        title={
+          selected
+            ? `${KIND_LABEL[selected.kind]} · ${formatAmount(selected.kind === "Payout" ? -selected.net : selected.gross)}`
+            : ""
+        }
         subtitle={selected && timeZone ? formatDateTime(selected.occurredAt, timeZone) : undefined}
         statusLabel={selected ? KIND_LABEL[selected.kind] : undefined}
         sections={
-          selected && timeZone
+          selected && selected.kind === "Payout"
+            ? [
+                {
+                  title: "Transferencia",
+                  rows: [
+                    { label: "Monto transferido", value: formatAmount(-selected.net) },
+                    { label: "Cuenta de destino", value: selected.payoutAccount },
+                    { label: "Nº de transferencia", value: selected.operationId },
+                  ],
+                },
+              ]
+            : selected && timeZone
             ? [
                 {
                   title: "Montos",

@@ -20,7 +20,13 @@ import TableState from "./TableState";
 import TableProgressBar from "./TableProgressBar";
 import { MIN_PROGRESS_MS } from "../hooks/useFilteredTable";
 import type { FeedbackSeverity } from "../hooks/useSnackbar";
-import { getPlatformEarnings, type PlatformEarningsDto } from "../services/adminEndpoints";
+import {
+  getPlatformEarnings,
+  payOutNow,
+  type PlatformEarningsDto,
+  type PlatformOrganizationEarningsDto,
+} from "../services/adminEndpoints";
+import { useConfirmModal } from "../hooks/useConfirmModal";
 import { DEFAULT_TIME_ZONE } from "../utils/timeZones";
 import {
   currentMonthRange,
@@ -42,7 +48,8 @@ const COLUMNS = [
   { label: "Reembolsos", align: "right" as const },
   { label: "Comisión neta", align: "right" as const },
   { label: "Comisión acumulada", align: "right" as const },
-  { label: "Saldo de la empresa", align: "right" as const },
+  { label: "Disponible", align: "right" as const },
+  { label: "Liquidación", align: "right" as const },
 ];
 
 interface PlatformCommissionsProps {
@@ -103,6 +110,22 @@ export default function PlatformCommissions({ onFeedback }: PlatformCommissionsP
       },
       { replace: true },
     );
+
+  const confirmModal = useConfirmModal(onFeedback);
+
+  const askPayOut = (org: PlatformOrganizationEarningsDto) =>
+    confirmModal.open({
+      title: "Liquidar ahora",
+      description: `Se van a transferir ${formatAmount(org.available)} a la cuenta de ${org.organizationName}, con la comisión ya descontada. Lo que todavía se puede reembolsar queda para la próxima liquidación. Los administradores reciben un email con el detalle.`,
+      confirmLabel: "Liquidar",
+      confirmColor: "primary",
+      onConfirm: async () => {
+        await payOutNow(org.organizationId);
+        reload();
+      },
+      successMessage: `Liquidación de ${formatAmount(org.available)} registrada`,
+      errorMessage: "No se pudo liquidar",
+    });
 
   const loading = data === null && !failed;
   const refreshing = fetching && data !== null;
@@ -203,7 +226,24 @@ export default function PlatformCommissions({ onFeedback }: PlatformCommissionsP
                     {formatAmount(org.commission)}
                   </TableCell>
                   <TableCell align="right">{formatAmount(org.commissionAllTime)}</TableCell>
-                  <TableCell align="right">{formatAmount(org.organizationBalance)}</TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                    {formatAmount(org.available)}
+                  </TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                    {!org.hasPayoutAccount ? (
+                      <Typography variant="metaText" color="text.secondary">
+                        Sin cuenta cargada
+                      </Typography>
+                    ) : org.available > 0 ? (
+                      <Button variant="outlined" size="small" onClick={() => askPayOut(org)}>
+                        Liquidar ahora
+                      </Button>
+                    ) : (
+                      <Typography variant="metaText" color="text.secondary">
+                        Nada para liquidar
+                      </Typography>
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableState>
@@ -214,10 +254,11 @@ export default function PlatformCommissions({ onFeedback }: PlatformCommissionsP
       {data && (
         <Typography variant="metaText" color="text.secondary">
           Porcentaje por defecto: {formatPercent(data.defaultCommissionPercent)}. Se cambia por organización desde
-          "Editar"; cada pago conserva el porcentaje con el que se cobró. El saldo de la empresa es histórico y no
-          depende del período.
+          "Editar"; cada pago conserva el porcentaje con el que se cobró. "Disponible" es lo que hoy se puede
+          liquidar y no depende del período; las liquidaciones automáticas salen el primer día de cada mes.
         </Typography>
       )}
+      {confirmModal.Modal}
     </Stack>
   );
 }
