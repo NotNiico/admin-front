@@ -29,6 +29,9 @@ type TextFieldDef = {
   maxLength?: number;
   multiline?: boolean;
   rows?: number;
+  inputType?: "text" | "password";
+  autoComplete?: string;
+  helperText?: string;
 };
 
 type NumberFieldDef = {
@@ -264,9 +267,11 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
           value={String(formValues[field.name])}
           onChange={(e) => setField(field.name, e.target.value)}
           error={!!errors[field.name]}
-          helperText={errors[field.name]}
+          helperText={errors[field.name] || field.helperText}
           multiline={field.multiline}
           rows={field.rows}
+          type={field.inputType}
+          autoComplete={field.autoComplete}
           slotProps={{ htmlInput: { maxLength: field.maxLength } }}
         />
       );
