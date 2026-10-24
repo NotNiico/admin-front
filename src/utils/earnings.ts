@@ -97,6 +97,9 @@ export function commissionError(value: string | number | boolean | undefined): s
 export const formatDateTime = (iso: string, timeZone: string) =>
   dayjs(iso).tz(timeZone).format("DD/MM/YYYY HH:mm");
 
+export const formatLongDay = (iso: string, timeZone: string) =>
+  dayjs(iso).tz(timeZone).locale("es").format("D [de] MMMM");
+
 export function reservationSlot(m: EarningsMovementDto, timeZone: string): string | null {
   if (!m.startTime || !m.endTime) return null;
   const start = dayjs(m.startTime).tz(timeZone);
