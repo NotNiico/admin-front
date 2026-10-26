@@ -30,7 +30,7 @@ const STATUS_COLORS: Record<string, ChipProps["color"]> = {
 const TAG_COLORS: Record<string, ChipProps["color"]> = {
   Administrador: "primary",
   EmpleadoExterno: "secondary",
-  Coworking: "secondary",
+  Coworking: "coworking",
   Empleado: "default",
   Espacio: "primary",
   Recurso: "default",

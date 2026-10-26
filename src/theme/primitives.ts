@@ -37,6 +37,11 @@ export const navy = {
   900: "#0D1B2A",
 } as const;
 
+export const clay = {
+  500: "#A58F72",
+  700: "#7A6650",
+} as const;
+
 /** Status colors. */
 export const status = {
   successOnLight: "#15803D",

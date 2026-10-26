@@ -2,6 +2,7 @@ import { createTheme, alpha } from "@mui/material/styles";
 import type { Theme, TypographyVariantsOptions } from "@mui/material/styles";
 import type { BrandPalette } from "./augmentations";
 import {
+  clay,
   common,
   forest,
   gradients,
@@ -39,6 +40,7 @@ function surfaces(isLight: boolean) {
         success: status.successOnLight,
         warning: status.warningOnLight,
         error: status.errorOnLight,
+        coworking: clay[700],
       }
     : {
         bgDefault: navy[900],
@@ -60,6 +62,7 @@ function surfaces(isLight: boolean) {
         success: status.successOnDark,
         warning: status.warningOnDark,
         error: status.errorOnDark,
+        coworking: clay[500],
       };
 }
 
@@ -125,10 +128,10 @@ const SOFT_COLORS = [
   "info",
 ] as const;
 
-const chipTone = (theme: Theme, color: (typeof SOFT_COLORS)[number] | "default") =>
-  color === "default" ? theme.palette.text.secondary : theme.palette[color].main;
+const CHIP_COLORS = [...SOFT_COLORS, "coworking", "default"] as const;
 
-const CHIP_COLORS = [...SOFT_COLORS, "default"] as const;
+const chipTone = (theme: Theme, color: (typeof CHIP_COLORS)[number]) =>
+  color === "default" ? theme.palette.text.secondary : theme.palette[color].main;
 
 const chipVariants = [
   ...CHIP_COLORS.map((color) => ({
@@ -201,6 +204,7 @@ export function buildTheme(mode: "light" | "dark") {
       warning: { main: s.warning },
       success: { main: s.success },
       info: { main: s.brandMuted },
+      coworking: { main: s.coworking, light: clay[500], dark: clay[700], contrastText: common.white },
       brand,
     },
 
