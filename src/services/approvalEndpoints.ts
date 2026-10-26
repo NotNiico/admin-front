@@ -1,4 +1,5 @@
 import api from "./api";
+import type { ReservationOrigin, ReservationPaymentDto } from "./reservationEndpoints";
 
 export interface ApprovalDto {
   id: number;
@@ -10,6 +11,9 @@ export interface ApprovalDto {
   decidedAt: string | null;
   createdAt: string;
   requesterName: string | null;
+  requesterEmail: string | null;
+  isCoworking: boolean;
+  payment: ReservationPaymentDto | null;
   reservationType: string;
   targetName: string | null;
   startTime: string;
@@ -30,6 +34,7 @@ export interface ApprovalQuery {
   pageSize?: number;
   status?: string;
   search?: string;
+  origin?: ReservationOrigin;
   sortBy?: string;
   sortDir?: "asc" | "desc";
 }

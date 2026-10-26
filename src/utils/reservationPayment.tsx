@@ -28,6 +28,14 @@ export const commissionLabel = (p: ReservationPaymentDto) =>
     ? null
     : `${formatPesos(p.commission)} (${formatPercent(p.commissionPercent)})`;
 
+export const refundNotice = (p: ReservationPaymentDto) =>
+  `Se le devuelven ${formatPesos(p.amount)} al cliente y le avisamos por email.`;
+
+export const approvalIncomeNotice = (p: ReservationPaymentDto) =>
+  p.net === null || p.commissionPercent === null
+    ? `Vas a recibir ${formatPesos(p.amount)}.`
+    : `Vas a recibir ${formatPesos(p.net)} (el ${formatPercent(100 - p.commissionPercent)} después de la comisión de Optimeet).`;
+
 export function customerRows(name: string, email: string | null): DetailRow[] {
   return [
     { label: "Nombre", value: name },
