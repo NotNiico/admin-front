@@ -30,6 +30,7 @@ export default function CalendarAllDayBar({ item, timeZone, geometry, onSelect }
         reservation.userFullName,
       ]}
       pending={pending}
+      coworking={reservation.isCoworking}
     />
   );
 
@@ -40,7 +41,7 @@ export default function CalendarAllDayBar({ item, timeZone, geometry, onSelect }
         aria-label={`${reservation.targetName}${units}, préstamo por días, ${reservation.userFullName}${pending ? ", esperando tu decisión" : ""}`}
         sx={(theme) => ({
           ...geometry,
-          ...eventSkin(theme, pending),
+          ...eventSkin(theme, reservation),
           borderLeftWidth: continuesBefore ? "1px" : "3px",
           position: "absolute",
           display: "flex",
@@ -51,7 +52,7 @@ export default function CalendarAllDayBar({ item, timeZone, geometry, onSelect }
           overflow: "hidden",
           textAlign: "left",
           transition: "background-color 150ms ease, box-shadow 150ms ease",
-          "&:hover": { backgroundColor: alpha(eventTint(theme, pending), 0.24) },
+          "&:hover": { backgroundColor: alpha(eventTint(theme, reservation), 0.24) },
           "&.Mui-focusVisible": { boxShadow: `0 0 0 2px ${theme.palette.primary.main}` },
           borderTopLeftRadius: continuesBefore ? 0 : "6px",
           borderBottomLeftRadius: continuesBefore ? 0 : "6px",
