@@ -14,6 +14,7 @@ import BrandLogo from "./BrandLogo";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import MeetingRoomRoundedIcon from "@mui/icons-material/MeetingRoomRounded";
 import WidgetsRoundedIcon from "@mui/icons-material/WidgetsRounded";
+import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
 import EventNoteRoundedIcon from "@mui/icons-material/EventNoteRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
@@ -77,6 +78,12 @@ const NAV_ITEMS: NavItem[] = [
     path: "/ingresos",
     Icon: PaymentsRoundedIcon,
     hint: "Lo que cobraste por las reservas coworking, la comisión de Optimeet y tu saldo.",
+  },
+  {
+    label: "Clientes",
+    path: "/clientes",
+    Icon: StorefrontRoundedIcon,
+    hint: "Quiénes pagaron una reserva coworking, cuánto y cuándo vuelven.",
   },
   {
     label: "Mi organización",

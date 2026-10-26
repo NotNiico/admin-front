@@ -35,7 +35,8 @@ export interface MinuteRange {
   toMin: number;
 }
 
-export const isAllDay = (reservation: CalendarReservation) => reservation.bookingMode === "Daily";
+export const isAllDay = (reservation: Pick<Partial<CalendarReservation>, "bookingMode">) =>
+  reservation.bookingMode === "Daily";
 
 export function assignLanes<T extends { startMin: number; endMin: number; lane: number; lanes: number }>(
   items: T[],

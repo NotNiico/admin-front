@@ -4,9 +4,15 @@ interface ReservationTooltipContentProps {
   title: string;
   lines: string[];
   pending: boolean;
+  coworking?: boolean;
 }
 
-export default function ReservationTooltipContent({ title, lines, pending }: ReservationTooltipContentProps) {
+export default function ReservationTooltipContent({
+  title,
+  lines,
+  pending,
+  coworking = false,
+}: ReservationTooltipContentProps) {
   return (
     <Stack spacing={0.25}>
       <Typography variant="caption" sx={{ fontWeight: 700, color: "inherit" }}>
@@ -17,6 +23,11 @@ export default function ReservationTooltipContent({ title, lines, pending }: Res
           {line}
         </Typography>
       ))}
+      {coworking && (
+        <Typography variant="caption" sx={{ color: "inherit", opacity: 0.85 }}>
+          Cliente coworking
+        </Typography>
+      )}
       {pending && (
         <Typography variant="caption" sx={{ color: "inherit", fontWeight: 600 }}>
           Esperando tu decisión
