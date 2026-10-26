@@ -1,7 +1,9 @@
+import { useState } from "react";
 import {
   Box,
   Button,
   Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -18,10 +20,20 @@ import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
 import SortableTableHead, { type TableColumn } from "../components/SortableTableHead";
+import ReservationDetailDrawer from "../components/ReservationDetailDrawer";
+import { useAuth } from "../context/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useConfirmModal } from "../hooks/useConfirmModal";
-import { cancelReservation, getReservations } from "../services/reservationEndpoints";
+import { useOrganizationTimeZone } from "../hooks/useOrganizationTimeZone";
+import {
+  ORIGIN_OPTIONS,
+  cancelReservation,
+  getReservations,
+  type ReservationDto,
+  type ReservationOrigin,
+} from "../services/reservationEndpoints";
+import { formatPesos } from "../utils/coworkingRates";
 import {
   BOOKING_STATUSES,
   BOOKING_STATUS_FILTERS,
@@ -55,6 +67,8 @@ const CANCELLABLE = ["Pending", "Confirmed"];
 const canCancel = (r: { status: string; endTime: string }) =>
   CANCELLABLE.includes(r.status) && !hasEnded(r.endTime);
 
+const refundsOnCancel = (r: ReservationDto) => r.payment?.status === "Approved";
+
 const PAGE_SIZE = 10;
 
 const COLUMNS: TableColumn[] = [
@@ -71,6 +85,9 @@ const isResource = (type: string) => type === "Resource";
 
 export default function Reservations() {
   const snackbar = useSnackbar();
+  const { user } = useAuth();
+  const timeZone = useOrganizationTimeZone();
+  const [selected, setSelected] = useState<ReservationDto | null>(null);
 
   const {
     rows: reservations,
@@ -90,7 +107,7 @@ export default function Reservations() {
     setSort,
   } = useFilteredTable({
     pageSize: PAGE_SIZE,
-    filters: { type: "", status: "" },
+    filters: { type: "", status: "", origin: "" },
     defaultSort: { field: "date", direction: "desc" },
     fetcher: (query) =>
       getReservations({
@@ -98,6 +115,7 @@ export default function Reservations() {
         pageSize: query.pageSize,
         status: query.filters.status || BOOKING_STATUSES.join(","),
         type: query.filters.type || undefined,
+        origin: (query.filters.origin as ReservationOrigin) || undefined,
         search: query.search || undefined,
         sortBy: query.sort?.field,
         sortDir: query.sort?.direction,
@@ -108,6 +126,25 @@ export default function Reservations() {
 
   const confirmModal = useConfirmModal(snackbar.show);
 
+  const openCancel = (r: ReservationDto) => {
+    const question = `¿Seguro que querés cancelar la reserva de ${r.userFullName} para "${r.targetName}"?`;
+    const refunds = refundsOnCancel(r);
+    confirmModal.open({
+      title: "Cancelar reserva",
+      description: refunds
+        ? `${question} Es una reserva coworking pagada: se le devuelven ${formatPesos(r.payment!.amount)} a ${r.userFullName} y le avisamos por email.`
+        : question,
+      confirmLabel: refunds ? "Cancelar y devolver el pago" : "Cancelar reserva",
+      onConfirm: async () => {
+        await cancelReservation(r.id);
+        setSelected(null);
+        reload();
+      },
+      successMessage: refunds ? "Reserva cancelada y pago devuelto" : "Reserva cancelada",
+      errorMessage: "Error al cancelar la reserva",
+    });
+  };
+
   return (
     <AdminLayout>
       <PageHeader title="Reservas" />
@@ -115,7 +152,7 @@ export default function Reservations() {
         <FilterBar
           search={search}
           onSearchChange={setSearch}
-          placeholder="Buscar por usuario, espacio o recurso..."
+          placeholder="Buscar por usuario, email, espacio o recurso..."
           onReload={reload}
           reloading={refreshing}
         >
@@ -132,6 +169,16 @@ export default function Reservations() {
             onChange={setFilter("status")}
             options={Object.entries(BOOKING_STATUS_FILTERS).map(([value, label]) => ({ value, label }))}
           />
+          {user?.organizationCoworkingEnabled && (
+            <FilterSelect
+              label="Origen"
+              value={filters.origin}
+              onChange={setFilter("origin")}
+              options={ORIGIN_OPTIONS}
+              allLabel="Todas"
+              minWidth={170}
+            />
+          )}
         </FilterBar>
 
         <TableContainer
@@ -151,8 +198,18 @@ export default function Reservations() {
                 onClearFilters={clearFilters}
               >
                 {reservations.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>{r.userFullName}</TableCell>
+                  <TableRow
+                    key={r.id}
+                    hover
+                    onClick={() => setSelected(r)}
+                    sx={{ cursor: "pointer" }}
+                  >
+                    <TableCell>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                        <span>{r.userFullName}</span>
+                        {r.isCoworking && <StatusBadge label="Coworking" />}
+                      </Stack>
+                    </TableCell>
                     <TableCell>
                       <StatusBadge label={TYPE_LABEL[r.type] ?? r.type} />
                     </TableCell>
@@ -178,24 +235,9 @@ export default function Reservations() {
                         }
                       />
                     </TableCell>
-                    <TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
                       {canCancel(r) ? (
-                        <Button
-                          variant="danger"
-                          onClick={() =>
-                            confirmModal.open({
-                              title: "Cancelar reserva",
-                              description: `¿Seguro que querés cancelar la reserva de ${r.userFullName} para "${r.targetName}"?`,
-                              confirmLabel: "Cancelar reserva",
-                              onConfirm: async () => {
-                                await cancelReservation(r.id);
-                                reload();
-                              },
-                              successMessage: "Reserva cancelada",
-                              errorMessage: "Error al cancelar la reserva",
-                            })
-                          }
-                        >
+                        <Button variant="danger" onClick={() => openCancel(r)}>
                           Cancelar
                         </Button>
                       ) : (
@@ -220,6 +262,19 @@ export default function Reservations() {
           />
         </TableContainer>
       </Box>
+
+      <ReservationDetailDrawer
+        reservation={selected}
+        timeZone={timeZone}
+        onClose={() => setSelected(null)}
+        actions={
+          selected && canCancel(selected) ? (
+            <Button variant="danger" onClick={() => openCancel(selected)}>
+              {refundsOnCancel(selected) ? "Cancelar y devolver el pago" : "Cancelar reserva"}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {confirmModal.Modal}
       {snackbar.Snackbar}
