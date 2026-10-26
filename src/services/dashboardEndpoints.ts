@@ -25,6 +25,7 @@ export interface CalendarReservation {
   quantity: number | null;
   purpose: string | null;
   approvalId: number | null;
+  isCoworking: boolean;
 }
 
 export interface CalendarDto {
