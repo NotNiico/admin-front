@@ -100,6 +100,18 @@ export default function ReservationDetailDrawer({
   const navigate = useNavigate();
   const pending = reservation?.status === "Pending";
 
+  const coworkingAction =
+    reservation?.isCoworking && reservation.payment === undefined ? (
+      <Button
+        variant="outlined"
+        onClick={() =>
+          navigate(`/reservas?origin=coworking&search=${encodeURIComponent(reservation.userFullName)}`)
+        }
+      >
+        Ver en Reservas
+      </Button>
+    ) : null;
+
   const decideAction =
     reservation && pending && onDecide ? (
       reservation.approvalId != null ? (
@@ -129,9 +141,10 @@ export default function ReservationDetailDrawer({
       }
       sections={reservation ? reservationSections(reservation, timeZone) : []}
       actions={
-        actions || decideAction ? (
+        actions || coworkingAction || decideAction ? (
           <>
             {actions}
+            {coworkingAction}
             {decideAction}
           </>
         ) : undefined
