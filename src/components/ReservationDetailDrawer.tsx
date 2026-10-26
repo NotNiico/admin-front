@@ -1,16 +1,37 @@
 import { Button } from "@mui/material";
 import dayjs from "dayjs";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import type { CalendarReservation } from "../services/dashboardEndpoints";
+import type { ReservationPaymentDto } from "../services/reservationEndpoints";
 import { clockIn } from "../utils/calendar";
 import { isAllDay } from "../utils/calendarLayout";
-import DetailDrawer, { type DetailRow } from "./DetailDrawer";
+import { customerRows, paymentRows } from "../utils/reservationPayment";
+import { RESERVATION_STATUS_LABELS, displayReservationStatus } from "../utils/reservationStatus";
+import DetailDrawer, { type DetailRow, type DetailSection } from "./DetailDrawer";
+
+export interface ReservationDetail {
+  id: number;
+  type: string;
+  targetName: string;
+  bookingMode?: "Hourly" | "Daily" | null;
+  startTime: string;
+  endTime: string;
+  status: string;
+  userFullName: string;
+  userEmail?: string | null;
+  quantity: number | null;
+  purpose: string | null;
+  approvalId?: number | null;
+  isCoworking?: boolean;
+  payment?: ReservationPaymentDto | null;
+}
 
 interface ReservationDetailDrawerProps {
-  reservation: CalendarReservation | null;
+  reservation: ReservationDetail | null;
   timeZone: string;
   onClose: () => void;
-  onDecide: (approvalId: number, user: string, request: string) => void;
+  onDecide?: (approvalId: number, user: string, request: string) => void;
+  actions?: ReactNode;
 }
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -29,16 +50,44 @@ function duration(startIso: string, endIso: string): string {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
-function typeLabel(reservation: CalendarReservation): string {
-  if (reservation.type === "Space") return "Espacio";
+function typeLabel(reservation: ReservationDetail): string {
+  if (reservation.type === "Space") return reservation.isCoworking ? "Espacio · coworking" : "Espacio";
   return isAllDay(reservation) ? "Recurso · préstamo por días" : "Recurso";
 }
 
-function requestSummary(reservation: CalendarReservation, timeZone: string): string {
+function requestSummary(reservation: ReservationDetail, timeZone: string): string {
   const { startTime, endTime, targetName } = reservation;
   if (isAllDay(reservation))
     return `${moment(startTime, timeZone).toLowerCase()} a ${moment(endTime, timeZone).toLowerCase()} el recurso "${targetName}"`;
   return `${clockIn(startTime, timeZone)} a ${clockIn(endTime, timeZone)} del ${longDate(startTime, timeZone).toLowerCase()} en "${targetName}"`;
+}
+
+function reservationRows(reservation: ReservationDetail, timeZone: string): DetailRow[] {
+  const rows: DetailRow[] = [];
+  if (!reservation.payment) rows.push({ label: "Persona", value: reservation.userFullName });
+  if (isAllDay(reservation)) {
+    rows.push({ label: "Retiro", value: moment(reservation.startTime, timeZone) });
+    rows.push({ label: "Devolución", value: moment(reservation.endTime, timeZone) });
+  } else {
+    rows.push({ label: "Fecha", value: longDate(reservation.startTime, timeZone) });
+    rows.push({
+      label: "Horario",
+      value: `${clockIn(reservation.startTime, timeZone)} – ${clockIn(reservation.endTime, timeZone)}`,
+    });
+    rows.push({ label: "Duración", value: duration(reservation.startTime, reservation.endTime) });
+  }
+  if (reservation.type === "Resource") rows.push({ label: "Cantidad", value: reservation.quantity });
+  rows.push({ label: "Motivo", value: reservation.purpose });
+  return rows;
+}
+
+function reservationSections(reservation: ReservationDetail, timeZone: string): DetailSection[] {
+  const sections: DetailSection[] = [{ title: "Reserva", rows: reservationRows(reservation, timeZone) }];
+  if (reservation.payment) {
+    sections.push({ title: "Cliente", rows: customerRows(reservation.userFullName, reservation.userEmail ?? null) });
+    sections.push({ title: "Pago", rows: paymentRows(reservation.payment, timeZone) });
+  }
+  return sections;
 }
 
 export default function ReservationDetailDrawer({
@@ -46,27 +95,28 @@ export default function ReservationDetailDrawer({
   timeZone,
   onClose,
   onDecide,
+  actions,
 }: ReservationDetailDrawerProps) {
   const navigate = useNavigate();
   const pending = reservation?.status === "Pending";
 
-  const rows: DetailRow[] = [];
-  if (reservation) {
-    rows.push({ label: "Persona", value: reservation.userFullName });
-    if (isAllDay(reservation)) {
-      rows.push({ label: "Retiro", value: moment(reservation.startTime, timeZone) });
-      rows.push({ label: "Devolución", value: moment(reservation.endTime, timeZone) });
-    } else {
-      rows.push({ label: "Fecha", value: longDate(reservation.startTime, timeZone) });
-      rows.push({
-        label: "Horario",
-        value: `${clockIn(reservation.startTime, timeZone)} – ${clockIn(reservation.endTime, timeZone)}`,
-      });
-      rows.push({ label: "Duración", value: duration(reservation.startTime, reservation.endTime) });
-    }
-    if (reservation.type === "Resource") rows.push({ label: "Cantidad", value: reservation.quantity });
-    rows.push({ label: "Motivo", value: reservation.purpose });
-  }
+  const decideAction =
+    reservation && pending && onDecide ? (
+      reservation.approvalId != null ? (
+        <Button
+          variant="contained"
+          onClick={() =>
+            onDecide(reservation.approvalId!, reservation.userFullName, requestSummary(reservation, timeZone))
+          }
+        >
+          Aprobar o rechazar
+        </Button>
+      ) : (
+        <Button variant="contained" onClick={() => navigate("/solicitudes")}>
+          Ver en Solicitudes
+        </Button>
+      )
+    ) : null;
 
   return (
     <DetailDrawer
@@ -74,24 +124,16 @@ export default function ReservationDetailDrawer({
       onClose={onClose}
       title={reservation?.targetName ?? ""}
       subtitle={reservation ? typeLabel(reservation) : undefined}
-      statusLabel={reservation ? (pending ? "Pendiente" : "Confirmado") : undefined}
-      sections={reservation ? [{ title: "Reserva", rows }] : []}
+      statusLabel={
+        reservation ? RESERVATION_STATUS_LABELS[displayReservationStatus(reservation)] ?? reservation.status : undefined
+      }
+      sections={reservation ? reservationSections(reservation, timeZone) : []}
       actions={
-        reservation && pending ? (
-          reservation.approvalId !== null ? (
-            <Button
-              variant="contained"
-              onClick={() =>
-                onDecide(reservation.approvalId!, reservation.userFullName, requestSummary(reservation, timeZone))
-              }
-            >
-              Aprobar o rechazar
-            </Button>
-          ) : (
-            <Button variant="contained" onClick={() => navigate("/solicitudes")}>
-              Ver en Solicitudes
-            </Button>
-          )
+        actions || decideAction ? (
+          <>
+            {actions}
+            {decideAction}
+          </>
         ) : undefined
       }
     />
