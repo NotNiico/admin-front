@@ -10,9 +10,15 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Tab,
+  Tabs,
   Typography,
 } from "@mui/material";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
+import { useSearchParams } from "react-router-dom";
+import PlatformCommissions from "../components/PlatformCommissions";
+import RowActionsMenu from "../components/RowActionsMenu";
+import { commissionError, parsePercent } from "../utils/earnings";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
@@ -31,7 +37,13 @@ import {
   type OrganizationDto,
 } from "../services/adminEndpoints";
 import { DEFAULT_TIME_ZONE, listTimeZones } from "../utils/timeZones";
-import { locationFields, locationFormValues, readLocation, validateLocation } from "../utils/organizationLocation";
+import {
+  geocodingWarning,
+  locationFields,
+  locationFormValues,
+  readLocation,
+  validateLocation,
+} from "../utils/organizationLocation";
 import OrganizationLocationLink from "../components/OrganizationLocationLink";
 
 const TIME_ZONES = listTimeZones();
@@ -39,19 +51,30 @@ const TIME_ZONES = listTimeZones();
 const hiddenWithoutCoworking = (values: FormValues) => !values.coworkingPublicEnabled;
 
 const COLUMNS = [
-  "Nombre",
-  "Tipo",
+  "Organización",
   "Estado",
-  "Usuarios activos",
-  "Coworking público",
+  "Usuarios",
+  "Coworking",
   "Ubicación",
   "Check-in",
-  "Fecha de alta",
+  "Alta",
   "Acciones",
 ];
 
+type View = "organizaciones" | "comisiones";
+
+function validateOrganization(values: FormValues): Record<string, string> {
+  const errors = validateLocation(values);
+  const commission = values.coworkingPublicEnabled ? commissionError(values.commissionPercent) : undefined;
+  return commission ? { ...errors, commissionPercent: commission } : errors;
+}
+
 export default function SuperAdmin() {
   const { show: showSnackbar, Snackbar } = useSnackbar();
+  const [params, setParams] = useSearchParams();
+  const view: View = params.get("vista") === "comisiones" ? "comisiones" : "organizaciones";
+  const changeView = (next: View) =>
+    setParams(next === "comisiones" ? { vista: next } : {}, { replace: true });
 
   const [orgs, setOrgs] = useState<OrganizationDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,16 +136,22 @@ export default function SuperAdmin() {
         hidden: hiddenWithoutCoworking,
         render: () => (
           <Typography variant="body2" color="text.secondary">
-            Para publicar espacios de coworking la organización necesita dirección, ciudad y coordenadas:
-            es lo que la web pública muestra en la ficha y en el mapa.
+            Para publicar espacios de coworking la organización necesita dirección y ciudad: es lo que la
+            web pública muestra en la ficha y en el mapa. Las coordenadas se calculan desde la dirección.
           </Typography>
         ),
+      },
+      {
+        type: "row",
+        label: "Vacío usa el porcentaje por defecto. Un cambio solo afecta a los pagos que entren después.",
+        hidden: hiddenWithoutCoworking,
+        fields: [{ type: "text", name: "commissionPercent", label: "Comisión de Optimeet (%)", maxLength: 6 }],
       },
       ...locationFields(hiddenWithoutCoworking),
     ],
     createTitle: "Nueva organización",
     editTitle: "Editar organización",
-    validate: validateLocation,
+    validate: validateOrganization,
     onSubmit: async (values, mode, original) => {
       const input = {
         name: String(values.name),
@@ -130,11 +159,14 @@ export default function SuperAdmin() {
         timeZoneId: String(values.timeZoneId) || DEFAULT_TIME_ZONE,
         coworkingPublicEnabled: Boolean(values.coworkingPublicEnabled),
         checkinEnabled: Boolean(values.checkinEnabled),
-        ...readLocation(values),
+        commissionPercent: values.coworkingPublicEnabled
+          ? parsePercent(values.commissionPercent)
+          : (original?.commissionPercent ?? null),
+        ...readLocation(values, original),
       };
-      if (mode === "create") await createOrganization(input);
-      else await updateOrganization(original!.id, input);
+      const saved = mode === "create" ? await createOrganization(input) : await updateOrganization(original!.id, input);
       fetchOrgs();
+      return geocodingWarning(saved);
     },
     onFeedback: showSnackbar,
     successMessages: {
@@ -184,105 +216,124 @@ export default function SuperAdmin() {
     <AdminLayout>
       <PageHeader
         title="Organizaciones"
-        subtitle="Gestioná las organizaciones del sistema"
-        action={{ label: "+ Nueva organización", onClick: () => orgModal.open() }}
+        subtitle="Gestioná las organizaciones del sistema y la comisión de Optimeet"
+        action={
+          view === "organizaciones"
+            ? { label: "+ Nueva organización", onClick: () => orgModal.open() }
+            : undefined
+        }
       >
-        <Button
-          variant="brand"
-          onClick={fetchOrgs}
-          loading={loading}
-          startIcon={<RefreshRoundedIcon sx={{ fontSize: 16 }} />}
-        >
-          Recargar
-        </Button>
+        {view === "organizaciones" && (
+          <Button
+            variant="brand"
+            onClick={fetchOrgs}
+            loading={loading}
+            startIcon={<RefreshRoundedIcon sx={{ fontSize: 16 }} />}
+          >
+            Recargar
+          </Button>
+        )}
       </PageHeader>
-      <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
-        <TableContainer
-          component={Paper}
-          sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
-        >
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                {COLUMNS.map((col) => (
-                  <TableCell key={col}>{col}</TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              <TableProgressBar columns={COLUMNS.length} active={refreshing} />
-              <TableState
-                loading={loading}
-                isEmpty={orgs.length === 0}
-                columns={COLUMNS.length}
-                emptyMessage="No hay organizaciones registradas"
-                skeletonRows={4}
-              >
-                {orgs.map((org) => (
-                  <TableRow key={org.id}>
-                    <TableCell>{org.name}</TableCell>
-                    <TableCell sx={{ color: "text.secondary" }}>{org.type}</TableCell>
-                    <TableCell>
-                      <StatusBadge label={org.isActive ? "Activo" : "Inactivo"} />
-                    </TableCell>
-                    <TableCell>{org.userCount}</TableCell>
-                    <TableCell>
-                      <StatusBadge label={org.coworkingPublicEnabled ? "Sí" : "No"} />
-                    </TableCell>
-                    <TableCell sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>
-                      <OrganizationLocationLink location={org} />
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge label={org.checkinEnabled ? "Sí" : "No"} />
-                    </TableCell>
-                    <TableCell>
-                      {new Date(org.createdAt).toLocaleDateString("es-AR")}
-                    </TableCell>
-                    <TableCell>
-                      <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
-                        <Button
-                          variant="outlined"
-                          onClick={() =>
-                            orgModal.open(
-                              {
-                                name: org.name,
-                                type: org.type,
-                                timeZoneId: org.timeZoneId,
-                                coworkingPublicEnabled: org.coworkingPublicEnabled,
-                                checkinEnabled: org.checkinEnabled,
-                                ...locationFormValues(org),
-                              },
-                              org
-                            )
-                          }
-                        >
-                          Editar
-                        </Button>
-                        {org.isActive && (
-                          <>
-                            <Button
-                              variant="outlined"
-                              onClick={() => adminModal.open(undefined, org)}
-                            >
-                              Crear admin
-                            </Button>
-                            <Button
-                              variant="danger"
-                              onClick={() => handleDeactivate(org)}
-                            >
-                              Desactivar
-                            </Button>
-                          </>
-                        )}
-                      </Stack>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableState>
-            </TableBody>
-          </Table>
-        </TableContainer>
+      <Box sx={{ px: { xs: 2, sm: 3, md: 4 }, pt: 2 }}>
+        <Tabs value={view} onChange={(_, next: View) => changeView(next)} aria-label="Sección">
+          <Tab value="organizaciones" label="Organizaciones" />
+          <Tab value="comisiones" label="Comisiones" />
+        </Tabs>
       </Box>
+      {view === "comisiones" ? (
+        <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+          <PlatformCommissions onFeedback={showSnackbar} />
+        </Box>
+      ) : (
+        <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+          <TableContainer
+            component={Paper}
+            sx={{ opacity: refreshing ? 0.55 : 1, transition: "opacity 150ms ease" }}
+          >
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  {COLUMNS.map((col) => (
+                    <TableCell key={col} sx={{ whiteSpace: "nowrap" }}>
+                      {col}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                <TableProgressBar columns={COLUMNS.length} active={refreshing} />
+                <TableState
+                  loading={loading}
+                  isEmpty={orgs.length === 0}
+                  columns={COLUMNS.length}
+                  emptyMessage="No hay organizaciones registradas"
+                  skeletonRows={4}
+                >
+                  {orgs.map((org) => (
+                    <TableRow key={org.id}>
+                      <TableCell>
+                        <Typography variant="body2">{org.name}</Typography>
+                        <Typography variant="metaText" color="text.secondary">
+                          {org.type}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge label={org.isActive ? "Activo" : "Inactivo"} />
+                      </TableCell>
+                      <TableCell>{org.userCount}</TableCell>
+                      <TableCell>
+                        <StatusBadge label={org.coworkingPublicEnabled ? "Sí" : "No"} />
+                      </TableCell>
+                      <TableCell sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>
+                        <OrganizationLocationLink location={org} />
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge label={org.checkinEnabled ? "Sí" : "No"} />
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>
+                        {new Date(org.createdAt).toLocaleDateString("es-AR")}
+                      </TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                          <Button
+                            variant="outlined"
+                            onClick={() =>
+                              orgModal.open(
+                                {
+                                  name: org.name,
+                                  type: org.type,
+                                  timeZoneId: org.timeZoneId,
+                                  coworkingPublicEnabled: org.coworkingPublicEnabled,
+                                  checkinEnabled: org.checkinEnabled,
+                                  commissionPercent:
+                                    org.commissionPercent === null ? "" : String(org.commissionPercent),
+                                  ...locationFormValues(org),
+                                },
+                                org
+                              )
+                            }
+                          >
+                            Editar
+                          </Button>
+                          {org.isActive && (
+                            <RowActionsMenu
+                              label={`Más acciones para ${org.name}`}
+                              actions={[
+                                { label: "Crear administrador", onClick: () => adminModal.open(undefined, org) },
+                                { label: "Desactivar", onClick: () => handleDeactivate(org), danger: true },
+                              ]}
+                            />
+                          )}
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableState>
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </Box>
+      )}
 
       {orgModal.Modal}
       {adminModal.Modal}

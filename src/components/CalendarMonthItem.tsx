@@ -24,6 +24,7 @@ export default function CalendarMonthItem({ reservation, timeZone, onSelect }: C
           title={`${reservation.targetName} · ${typeLabel}`}
           lines={[time, reservation.userFullName]}
           pending={pending}
+          coworking={reservation.isCoworking}
         />
       }
       placement="right"
@@ -33,7 +34,7 @@ export default function CalendarMonthItem({ reservation, timeZone, onSelect }: C
         onClick={() => onSelect(reservation)}
         aria-label={`${reservation.targetName}, ${time}, ${reservation.userFullName}${pending ? ", esperando tu decisión" : ""}`}
         sx={(theme) => ({
-          ...eventSkin(theme, pending),
+          ...eventSkin(theme, reservation),
           height: `${MONTH_ITEM_HEIGHT - 2}px`,
           width: "100%",
           justifyContent: "flex-start",
@@ -43,7 +44,7 @@ export default function CalendarMonthItem({ reservation, timeZone, onSelect }: C
           overflow: "hidden",
           textAlign: "left",
           transition: "background-color 150ms ease",
-          "&:hover": { backgroundColor: alpha(eventTint(theme, pending), 0.24) },
+          "&:hover": { backgroundColor: alpha(eventTint(theme, reservation), 0.24) },
           "&.Mui-focusVisible": { boxShadow: `0 0 0 2px ${theme.palette.primary.main}` },
         })}
       >

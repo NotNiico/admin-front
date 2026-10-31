@@ -9,6 +9,7 @@ export interface OrganizationDto extends OrganizationLocation {
   coworkingPublicEnabled: boolean;
   checkinEnabled: boolean;
   timeZoneId: string;
+  commissionPercent: number | null;
   createdAt: string;
   userCount: number;
 }
@@ -19,7 +20,53 @@ export interface OrganizationInput extends OrganizationLocation {
   timeZoneId: string;
   coworkingPublicEnabled: boolean;
   checkinEnabled: boolean;
+  commissionPercent: number | null;
 }
+
+export interface PlatformOrganizationEarningsDto {
+  organizationId: number;
+  organizationName: string;
+  coworkingPublicEnabled: boolean;
+  commissionPercent: number | null;
+  effectiveCommissionPercent: number;
+  charged: number;
+  refunded: number;
+  commission: number;
+  commissionAllTime: number;
+  organizationBalance: number;
+  available: number;
+  hasPayoutAccount: boolean;
+}
+
+export interface PayoutDto {
+  id: number;
+  kind: "Monthly" | "Manual";
+  periodStart: string;
+  periodEnd: string;
+  amount: number;
+  currency: string;
+  transferId: string;
+  maskedAccount: string;
+  institution: string;
+  createdAt: string;
+}
+
+export const payOutNow = (organizationId: number) =>
+  api.post<PayoutDto>(`/admin/organizations/${organizationId}/payouts`).then((r) => r.data);
+
+export interface PlatformEarningsDto {
+  from: string;
+  to: string;
+  defaultCommissionPercent: number;
+  charged: number;
+  refunded: number;
+  commission: number;
+  commissionAllTime: number;
+  organizations: PlatformOrganizationEarningsDto[];
+}
+
+export const getPlatformEarnings = (query: { from: string; to: string }) =>
+  api.get<PlatformEarningsDto>("/admin/earnings", { params: query }).then((r) => r.data);
 
 export const getOrganizations = () =>
   api.get<OrganizationDto[]>("/admin/organizations").then((r) => r.data);
@@ -28,7 +75,7 @@ export const createOrganization = (input: OrganizationInput) =>
   api.post<OrganizationDto>("/admin/organizations", input).then((r) => r.data);
 
 export const updateOrganization = (id: number, input: OrganizationInput) =>
-  api.put(`/admin/organizations/${id}`, input).then((r) => r.data);
+  api.put<OrganizationDto>(`/admin/organizations/${id}`, input).then((r) => r.data);
 
 export const deactivateOrganization = (id: number) =>
   api.put(`/admin/organizations/${id}/deactivate`).then((r) => r.data);

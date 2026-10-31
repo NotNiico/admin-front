@@ -3,7 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  Link,
   Paper,
   Stack,
   Table,
@@ -32,7 +31,7 @@ import { MIN_PROGRESS_MS, useFilteredTable } from "../hooks/useFilteredTable";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
 import { matchesSearch } from "../utils/textMatching";
-import { SUPPORT_EMAIL } from "../utils/support";
+import CoworkingDisabledAlert from "../components/CoworkingDisabledAlert";
 import { DAY_NAMES, formatDuration, sortByWeekOrder, summarize } from "../utils/businessHours";
 import { formatPesos, priceLine, publishStatus, rateHints } from "../utils/coworkingRates";
 import {
@@ -190,10 +189,7 @@ export default function Rates() {
           subtitle="Precios por hora y por día de los espacios publicados en coworking"
         />
         <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
-          <Alert severity="warning">
-            Tu organización todavía no tiene habilitado el coworking. Para habilitarlo, escribinos
-            a <Link href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</Link>.
-          </Alert>
+          <CoworkingDisabledAlert />
         </Box>
       </AdminLayout>
     );

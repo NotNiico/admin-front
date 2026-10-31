@@ -1,4 +1,4 @@
-import type { FieldDef, FormValues } from "../hooks/useFormModal";
+import type { FieldDef, FormFeedback, FormValues } from "../hooks/useFormModal";
 
 export interface OrganizationLocation {
   address: string | null;
@@ -23,7 +23,7 @@ export function locationFields(hidden?: (values: FormValues) => boolean): FieldD
     },
     {
       type: "row",
-      label: "Coordenadas (hasta que exista el geocoder, se cargan a mano desde OpenStreetMap)",
+      label: "Coordenadas (si las dejás vacías se calculan desde la dirección; si cambiás la dirección se vuelven a calcular)",
       hidden,
       fields: [
         { type: "text", name: "latitude", label: "Latitud" },
@@ -79,22 +79,38 @@ export function validateLocation(values: FormValues): Record<string, string> {
   if (values.coworkingPublicEnabled) {
     if (!String(values.address ?? "").trim()) errors.address = PUBLISHING_NEEDS_LOCATION;
     if (!String(values.city ?? "").trim()) errors.city = PUBLISHING_NEEDS_LOCATION;
-    if (!latText && !errors.latitude) errors.latitude = PUBLISHING_NEEDS_LOCATION;
-    if (!lngText && !errors.longitude) errors.longitude = PUBLISHING_NEEDS_LOCATION;
   }
 
   return errors;
 }
 
-export function readLocation(values: FormValues): OrganizationLocation {
+export function readLocation(values: FormValues, original?: OrganizationLocation): OrganizationLocation {
   const text = (name: string) => String(values[name] ?? "").trim() || null;
   const errors = validateLocation(values);
-  const coordinatesValid = !errors.latitude && !errors.longitude;
-  return {
+  const location: OrganizationLocation = {
     address: text("address"),
     neighborhood: text("neighborhood"),
     city: text("city"),
-    latitude: coordinatesValid ? parseCoordinate(String(values.latitude ?? "")) : null,
-    longitude: coordinatesValid ? parseCoordinate(String(values.longitude ?? "")) : null,
+    latitude: !errors.latitude && !errors.longitude ? parseCoordinate(String(values.latitude ?? "")) : null,
+    longitude: !errors.latitude && !errors.longitude ? parseCoordinate(String(values.longitude ?? "")) : null,
   };
+
+  const addressChanged =
+    original !== undefined &&
+    (location.address !== original.address ||
+      location.neighborhood !== original.neighborhood ||
+      location.city !== original.city);
+  const coordinatesUntouched =
+    original !== undefined && location.latitude === original.latitude && location.longitude === original.longitude;
+
+  return addressChanged && coordinatesUntouched ? { ...location, latitude: null, longitude: null } : location;
+}
+
+export function geocodingWarning(saved: OrganizationLocation): FormFeedback | undefined {
+  return saved.address && saved.latitude === null
+    ? {
+        message: "Se guardó, pero no se encontró la dirección en el mapa. Podés cargar las coordenadas a mano.",
+        severity: "warning",
+      }
+    : undefined;
 }

@@ -24,17 +24,26 @@ import FilterSelect from "../components/FilterSelect";
 import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
 import SortableTableHead, { type TableColumn } from "../components/SortableTableHead";
-import DetailDrawer from "../components/DetailDrawer";
+import DetailDrawer, { type DetailSection } from "../components/DetailDrawer";
+import { useAuth } from "../context/auth";
 import { usePendingApprovals } from "../context/pendingApprovals";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFilteredTable } from "../hooks/useFilteredTable";
 import { useConfirmModal } from "../hooks/useConfirmModal";
+import { useOrganizationTimeZone } from "../hooks/useOrganizationTimeZone";
 import {
   approveApproval,
   getApprovals,
   rejectApproval,
   type ApprovalDto
 } from "../services/approvalEndpoints";
+import { ORIGIN_OPTIONS, type ReservationOrigin } from "../services/reservationEndpoints";
+import {
+  approvalIncomeNotice,
+  customerRows,
+  paymentRows,
+  refundNotice,
+} from "../utils/reservationPayment";
 
 const STATUS_LABEL: Record<string, string> = {
   Pending: "Pendiente",
@@ -82,8 +91,50 @@ const formatReservationRange = (a: ApprovalDto) =>
     ? `${formatDate(a.startTime)} – ${formatDate(a.endTime)}`
     : `${formatDate(a.startTime)} · ${formatTime(a.startTime)} – ${formatTime(a.endTime)}`;
 
+const paidWith = (a: ApprovalDto) => (a.payment?.status === "Approved" ? a.payment : null);
+
+function detailSections(a: ApprovalDto, timeZone: string): DetailSection[] {
+  const sections: DetailSection[] = [
+    {
+      title: "Reserva",
+      rows: [
+        ...(a.payment ? [] : [{ label: "Solicitante", value: a.requesterName }]),
+        {
+          label: "Tipo",
+          value: <StatusBadge label={isResource(a.reservationType) ? "Recurso" : "Espacio"} />,
+        },
+        {
+          label: isResource(a.reservationType) ? "Recurso" : "Espacio",
+          value: a.targetName,
+        },
+        ...(isResource(a.reservationType) ? [{ label: "Cantidad", value: a.quantity }] : []),
+        { label: "Período", value: formatReservationRange(a) },
+        { label: "Solicitada el", value: formatDateTime(a.createdAt) },
+      ],
+    },
+  ];
+
+  if (a.payment) {
+    sections.push({ title: "Cliente", rows: customerRows(a.requesterName ?? "—", a.requesterEmail) });
+    sections.push({ title: "Pago", rows: paymentRows(a.payment, timeZone) });
+  }
+
+  sections.push({
+    title: "Decisión",
+    rows: [
+      { label: "Decidida por", value: a.approverName },
+      { label: "Fecha de decisión", value: a.decidedAt ? formatDateTime(a.decidedAt) : null },
+      { label: "Comentario", value: a.comments },
+    ],
+  });
+
+  return sections;
+}
+
 export default function Approvals() {
   const [selected, setSelected] = useState<ApprovalDto | null>(null);
+  const { user } = useAuth();
+  const timeZone = useOrganizationTimeZone();
 
   const snackbar = useSnackbar();
   const { count: pendientes, refresh: refreshPendingBadge } = usePendingApprovals();
@@ -106,11 +157,12 @@ export default function Approvals() {
     setSort,
   } = useFilteredTable({
     pageSize: PAGE_SIZE,
-    filters: { status: "" },
+    filters: { status: "", origin: "" },
     initialFilters: { status: "Pending" },
     fetcher: (query) =>
       getApprovals({
         status: query.filters.status || undefined,
+        origin: (query.filters.origin as ReservationOrigin) || undefined,
         search: query.search || undefined,
         page: query.page,
         pageSize: query.pageSize,
@@ -126,7 +178,10 @@ export default function Approvals() {
   const openApprove = (a: ApprovalDto) =>
     confirmModal.open({
       title: "Aprobar solicitud",
-      description: `¿Seguro que querés aprobar la solicitud de ${a.requesterName ?? "este usuario"} para "${a.targetName ?? "este espacio"}"?`,
+      description: [
+        `¿Seguro que querés aprobar la solicitud de ${a.requesterName ?? "este usuario"} para "${a.targetName ?? "este espacio"}"?`,
+        ...(paidWith(a) ? [approvalIncomeNotice(paidWith(a)!)] : []),
+      ].join(" "),
       confirmLabel: "Aprobar",
       confirmColor: "primary",
       input: {
@@ -149,7 +204,10 @@ export default function Approvals() {
   const openReject = (a: ApprovalDto) =>
     confirmModal.open({
       title: "Rechazar solicitud",
-      description: `¿Seguro que querés rechazar la solicitud de ${a.requesterName ?? "este usuario"} para "${a.targetName ?? "este espacio"}"?`,
+      description: [
+        `¿Seguro que querés rechazar la solicitud de ${a.requesterName ?? "este usuario"} para "${a.targetName ?? "este espacio"}"?`,
+        ...(paidWith(a) ? [refundNotice(paidWith(a)!)] : []),
+      ].join(" "),
       confirmLabel: "Rechazar",
       confirmColor: "error",
       input: {
@@ -185,7 +243,7 @@ export default function Approvals() {
         <FilterBar
           search={search}
           onSearchChange={setSearch}
-          placeholder="Buscar por solicitante, espacio o n° de solicitud..."
+          placeholder="Buscar por solicitante, email, espacio o n° de solicitud..."
           onReload={reload}
           reloading={refreshing}
         >
@@ -203,6 +261,16 @@ export default function Approvals() {
             allLabel="Todas"
             minWidth={160}
           />
+          {user?.organizationCoworkingEnabled && (
+            <FilterSelect
+              label="Origen"
+              value={filters.origin}
+              onChange={setFilter("origin")}
+              options={ORIGIN_OPTIONS}
+              allLabel="Todas"
+              minWidth={170}
+            />
+          )}
         </FilterBar>
 
         <TableContainer
@@ -229,7 +297,12 @@ export default function Approvals() {
                     sx={{ cursor: "pointer" }}
                   >
                     <TableCell>APR-{String(a.id).padStart(3, "0")}</TableCell>
-                    <TableCell>{a.requesterName ?? "—"}</TableCell>
+                    <TableCell>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                        <span>{a.requesterName ?? "—"}</span>
+                        {a.isCoworking && <StatusBadge label="Coworking" />}
+                      </Stack>
+                    </TableCell>
                     <TableCell>{a.targetName ?? "—"}</TableCell>
                     <TableCell>
                       {isResource(a.reservationType)
@@ -304,46 +377,7 @@ export default function Approvals() {
         statusLabel={
           selected ? STATUS_LABEL[selected.status] ?? selected.status : undefined
         }
-        sections={
-          selected
-            ? [
-                {
-                  title: "Reserva",
-                  rows: [
-                    { label: "Solicitante", value: selected.requesterName },
-                    {
-                      label: "Tipo",
-                      value: (
-                        <StatusBadge
-                          label={isResource(selected.reservationType) ? "Recurso" : "Espacio"}
-                        />
-                      ),
-                    },
-                    {
-                      label: isResource(selected.reservationType) ? "Recurso" : "Espacio",
-                      value: selected.targetName,
-                    },
-                    ...(isResource(selected.reservationType)
-                      ? [{ label: "Cantidad", value: selected.quantity }]
-                      : []),
-                    { label: "Período", value: formatReservationRange(selected) },
-                    { label: "Solicitada el", value: formatDateTime(selected.createdAt) },
-                  ],
-                },
-                {
-                  title: "Decisión",
-                  rows: [
-                    { label: "Decidida por", value: selected.approverName },
-                    {
-                      label: "Fecha de decisión",
-                      value: selected.decidedAt ? formatDateTime(selected.decidedAt) : null,
-                    },
-                    { label: "Comentario", value: selected.comments },
-                  ],
-                },
-              ]
-            : []
-        }
+        sections={selected ? detailSections(selected, timeZone) : []}
         actions={
           selected?.status === "Pending" ? (
             <>

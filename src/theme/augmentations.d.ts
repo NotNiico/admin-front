@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { PaletteColor, PaletteColorOptions } from "@mui/material/styles";
 
 /**
  * Brand colors that MUI's standard palette cannot express.
@@ -15,9 +16,12 @@ export interface BrandPalette {
 declare module "@mui/material/styles" {
   interface Palette {
     brand: BrandPalette;
+    /** Origin color of coworking reservations: the public web's clay accent. */
+    coworking: PaletteColor;
   }
   interface PaletteOptions {
     brand?: BrandPalette;
+    coworking?: PaletteColorOptions;
   }
 
   interface TypographyVariants {
@@ -59,6 +63,9 @@ declare module "@mui/material/Button" {
 }
 
 declare module "@mui/material/Chip" {
+  interface ChipPropsColorOverrides {
+    coworking: true;
+  }
   interface ChipPropsVariantOverrides {
     /** A state, read as a dot plus a word in one color, over no fill. */
     status: true;

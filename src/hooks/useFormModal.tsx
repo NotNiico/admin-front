@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import axios from "axios";
+import { serverMessage } from "../utils/apiError";
+import type { FeedbackSeverity } from "./useSnackbar";
 import {
   Autocomplete,
   Box,
@@ -28,6 +29,9 @@ type TextFieldDef = {
   maxLength?: number;
   multiline?: boolean;
   rows?: number;
+  inputType?: "text" | "password";
+  autoComplete?: string;
+  helperText?: string;
 };
 
 type NumberFieldDef = {
@@ -91,6 +95,8 @@ export type FieldDef = (LeafFieldDef & { hidden?: (values: FormValues) => boolea
 
 export type FormValues = Record<string, string | number | boolean>;
 
+export type FormFeedback = { message: string; severity: FeedbackSeverity };
+
 export type FormModalOptions<TOriginal> = {
   fields: FieldDef[];
   createTitle: string;
@@ -99,8 +105,8 @@ export type FormModalOptions<TOriginal> = {
     values: FormValues,
     mode: "create" | "edit",
     original?: TOriginal,
-  ) => Promise<void>;
-  onFeedback?: (message: string, severity: "success" | "error") => void;
+  ) => Promise<FormFeedback | void>;
+  onFeedback?: (message: string, severity: FeedbackSeverity) => void;
   successMessages?: { create?: string; edit?: string };
   errorMessages?: { create?: string; edit?: string };
   validate?: (values: FormValues) => Record<string, string>;
@@ -167,11 +173,6 @@ function onlyVisible(
   return Object.fromEntries(Object.entries(errors).filter(([name]) => names.has(name)));
 }
 
-function serverMessage(err: unknown): string | undefined {
-  if (!axios.isAxiosError(err) || !err.response || err.response.status >= 500) return undefined;
-  const message = err.response.data?.message;
-  return typeof message === "string" && message.trim() ? message : undefined;
-}
 
 export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
   const {
@@ -226,13 +227,15 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
     }
     setSaving(true);
     try {
-      await onSubmit(formValues, mode, original);
-      onFeedback?.(
-        mode === "create"
-          ? (successMessages?.create ?? "Creado correctamente")
-          : (successMessages?.edit ?? "Actualizado correctamente"),
-        "success",
-      );
+      const feedback = await onSubmit(formValues, mode, original);
+      if (feedback) onFeedback?.(feedback.message, feedback.severity);
+      else
+        onFeedback?.(
+          mode === "create"
+            ? (successMessages?.create ?? "Creado correctamente")
+            : (successMessages?.edit ?? "Actualizado correctamente"),
+          "success",
+        );
       close();
     } catch (err) {
       onFeedback?.(
@@ -259,9 +262,11 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
           value={String(formValues[field.name])}
           onChange={(e) => setField(field.name, e.target.value)}
           error={!!errors[field.name]}
-          helperText={errors[field.name]}
+          helperText={errors[field.name] || field.helperText}
           multiline={field.multiline}
           rows={field.rows}
+          type={field.inputType}
+          autoComplete={field.autoComplete}
           slotProps={{ htmlInput: { maxLength: field.maxLength } }}
         />
       );

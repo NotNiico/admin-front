@@ -5,11 +5,18 @@ import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import DetailSections from "../components/DetailSections";
 import OrganizationLocationLink from "../components/OrganizationLocationLink";
+import PayoutAccountSection from "../components/PayoutAccountSection";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import type { OrganizationDto } from "../services/adminEndpoints";
 import { getMyOrganization, updateMyLocation } from "../services/organizationEndpoints";
-import { locationFields, locationFormValues, readLocation, validateLocation } from "../utils/organizationLocation";
+import {
+  geocodingWarning,
+  locationFields,
+  locationFormValues,
+  readLocation,
+  validateLocation,
+} from "../utils/organizationLocation";
 import { SUPPORT_EMAIL } from "../utils/support";
 
 const PUBLISHING_HINT: FieldDef = {
@@ -18,8 +25,8 @@ const PUBLISHING_HINT: FieldDef = {
   defaultValue: "",
   render: () => (
     <Typography variant="body2" color="text.secondary">
-      Tu organización publica espacios de coworking, así que la dirección, la ciudad y las coordenadas son
-      obligatorias: es lo que la web pública muestra en la ficha y en el mapa.
+      Tu organización publica espacios de coworking, así que la dirección y la ciudad son obligatorias: es lo
+      que la web pública muestra en la ficha y en el mapa.
     </Typography>
   ),
 };
@@ -60,9 +67,10 @@ export default function MyOrganization() {
     createTitle: "Ubicación",
     editTitle: "Editar ubicación",
     validate: (values) => validateLocation({ ...values, coworkingPublicEnabled: coworkingEnabled }),
-    onSubmit: async (values) => {
-      await updateMyLocation(readLocation({ ...values, coworkingPublicEnabled: coworkingEnabled }));
+    onSubmit: async (values, _mode, original) => {
+      const saved = await updateMyLocation(readLocation({ ...values, coworkingPublicEnabled: coworkingEnabled }, original));
       reload();
+      return geocodingWarning(saved);
     },
     onFeedback: show,
     successMessages: { edit: "Ubicación actualizada" },
@@ -111,6 +119,7 @@ export default function MyOrganization() {
               Para cambiar el nombre, el tipo, la zona horaria o los servicios, escribinos a{" "}
               <Link href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</Link>.
             </Alert>
+            {coworkingEnabled && <PayoutAccountSection onFeedback={show} />}
           </Stack>
         )}
       </Box>
