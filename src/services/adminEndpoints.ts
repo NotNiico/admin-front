@@ -1,5 +1,6 @@
 import api from "./api";
 import type { OrganizationLocation } from "../utils/organizationLocation";
+import type { SubscriptionSummaryDto } from "./subscriptionEndpoints";
 
 export interface OrganizationDto extends OrganizationLocation {
   id: number;
@@ -12,6 +13,7 @@ export interface OrganizationDto extends OrganizationLocation {
   commissionPercent: number | null;
   createdAt: string;
   userCount: number;
+  subscription: SubscriptionSummaryDto | null;
 }
 
 export interface OrganizationInput extends OrganizationLocation {
@@ -21,6 +23,7 @@ export interface OrganizationInput extends OrganizationLocation {
   coworkingPublicEnabled: boolean;
   checkinEnabled: boolean;
   commissionPercent: number | null;
+  planId?: number;
 }
 
 export interface PlatformOrganizationEarningsDto {
