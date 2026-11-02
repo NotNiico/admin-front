@@ -22,6 +22,7 @@ import Rates from "./pages/Rates";
 import Earnings from "./pages/Earnings";
 import Customers from "./pages/Customers";
 import MyOrganization from "./pages/MyOrganization";
+import MyPlan from "./pages/MyPlan";
 import Resources from "./pages/Resources";
 import type { ReactNode } from "react";
 
@@ -201,6 +202,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute adminOnly>
             <MyOrganization />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/mi-plan"
+        element={
+          <ProtectedRoute adminOnly>
+            <MyPlan />
           </ProtectedRoute>
         }
       />

@@ -22,6 +22,7 @@ import SellRoundedIcon from "@mui/icons-material/SellRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import CorporateFareRoundedIcon from "@mui/icons-material/CorporateFareRounded";
 import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
+import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import type { SvgIconComponent } from "@mui/icons-material";
 import type { MouseEvent } from "react";
@@ -90,6 +91,12 @@ const NAV_ITEMS: NavItem[] = [
     path: "/mi-organizacion",
     Icon: BusinessRoundedIcon,
     hint: "Los datos de tu organización y la dirección que se muestra en la web pública.",
+  },
+  {
+    label: "Mi plan",
+    path: "/mi-plan",
+    Icon: WorkspacePremiumRoundedIcon,
+    hint: "Tu plan, lo que incluye y cuánto estás usando de cada límite.",
   },
 ];
 
