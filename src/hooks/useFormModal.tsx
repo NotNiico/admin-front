@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { serverMessage } from "../utils/apiError";
-import type { FeedbackSeverity } from "./useSnackbar";
+import { serverLink, serverMessage } from "../utils/apiError";
+import type { FeedbackLink, FeedbackSeverity } from "./useSnackbar";
 import {
   Autocomplete,
   Box,
@@ -106,7 +106,7 @@ export type FormModalOptions<TOriginal> = {
     mode: "create" | "edit",
     original?: TOriginal,
   ) => Promise<FormFeedback | void>;
-  onFeedback?: (message: string, severity: FeedbackSeverity) => void;
+  onFeedback?: (message: string, severity: FeedbackSeverity, link?: FeedbackLink) => void;
   successMessages?: { create?: string; edit?: string };
   errorMessages?: { create?: string; edit?: string };
   validate?: (values: FormValues) => Record<string, string>;
@@ -244,6 +244,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
             ? (errorMessages?.create ?? "Error al crear")
             : (errorMessages?.edit ?? "Error al actualizar")),
         "error",
+        serverLink(err),
       );
       setSaving(false);
     }

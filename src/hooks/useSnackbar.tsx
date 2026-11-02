@@ -1,18 +1,22 @@
 import { useCallback, useState } from "react";
 import { Alert, Snackbar as MuiSnackbar } from "@mui/material";
+import FeedbackMessage from "../components/FeedbackMessage";
 
 export type FeedbackSeverity = "success" | "warning" | "error";
+
+export type FeedbackLink = { text: string; to: string };
 
 export function useSnackbar() {
   const [state, setState] = useState<{
     open: boolean;
     message: string;
     severity: FeedbackSeverity;
+    link?: FeedbackLink;
   }>({ open: false, message: "", severity: "success" });
 
   const show = useCallback(
-    (message: string, severity: FeedbackSeverity) =>
-      setState({ open: true, message, severity }),
+    (message: string, severity: FeedbackSeverity, link?: FeedbackLink) =>
+      setState({ open: true, message, severity, link }),
     [],
   );
 
@@ -21,12 +25,12 @@ export function useSnackbar() {
   const Snackbar = (
     <MuiSnackbar
       open={state.open}
-      autoHideDuration={state.severity === "warning" ? 6000 : 3000}
+      autoHideDuration={state.link ? 10000 : state.severity === "warning" ? 6000 : 3000}
       onClose={close}
       anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
     >
       <Alert severity={state.severity} onClose={close} sx={{ width: "100%" }}>
-        {state.message}
+        <FeedbackMessage message={state.message} link={state.link} />
       </Alert>
     </MuiSnackbar>
   );
