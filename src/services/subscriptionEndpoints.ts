@@ -62,6 +62,7 @@ export interface SubscriptionEventDto {
 export interface SubscriptionDto extends SubscriptionSummaryDto {
   plan: PlanDto;
   currentPeriodStart: string;
+  nextPlanName: string | null;
   usage: {
     spaces: PlanUsageItemDto;
     resources: PlanUsageItemDto;

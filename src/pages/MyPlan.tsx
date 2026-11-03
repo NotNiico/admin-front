@@ -46,6 +46,7 @@ function planRows(s: SubscriptionDto, timeZone: string): DetailRow[] {
   ];
   if (s.status === "Trial" && s.trialEndsAt)
     rows.push({ label: "La prueba termina", value: formatLongDate(s.trialEndsAt, timeZone) });
+  if (s.nextPlanName) rows.push({ label: "Después pasa al plan", value: s.nextPlanName });
   return rows;
 }
 
