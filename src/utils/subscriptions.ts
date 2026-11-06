@@ -1,5 +1,9 @@
 import type {
+  InvoiceDto,
+  InvoiceKind,
+  InvoiceStatus,
   PlanDto,
+  SubscriptionDto,
   SubscriptionEventDto,
   SubscriptionStatus,
   SubscriptionSummaryDto,
@@ -34,7 +38,27 @@ export const PLAN_FEATURES: { key: "coworkingEnabled" | "checkinEnabled" | "repo
   { key: "reportsEnabled", label: "Reportes de utilización" },
 ];
 
+export const INVOICE_KIND_LABEL: Record<InvoiceKind, string> = {
+  Activation: "Alta",
+  Renewal: "Renovación",
+  Upgrade: "Subida de plan",
+};
+
+export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
+  Pending: "Pendiente",
+  Paid: "Pagada",
+  Void: "Anulada",
+};
+
+export const invoiceCardText = (i: InvoiceDto): string | null =>
+  i.paidOutOfBand ? "Registrado por Optimeet" : i.cardLast4 ? `${i.cardBrand} ···· ${i.cardLast4}` : null;
+
 export function eventText(e: SubscriptionEventDto): string {
+  const base = eventBaseText(e);
+  return e.note ? `${base} · ${e.note}` : base;
+}
+
+function eventBaseText(e: SubscriptionEventDto): string {
   switch (e.kind) {
     case "Created":
       return `Alta con el plan ${e.toPlanName ?? ""}`.trim();
@@ -57,6 +81,30 @@ export function eventText(e: SubscriptionEventDto): string {
     default:
       return e.kind;
   }
+}
+
+export function prorate(currentPrice: number, newPrice: number, periodStart: string, periodEnd: string, now = Date.now()): number {
+  const start = new Date(periodStart).getTime();
+  const end = new Date(periodEnd).getTime();
+  if (newPrice <= currentPrice || now >= end || end <= start) return 0;
+  const remaining = end - Math.max(now, start);
+  return Math.round(((newPrice - currentPrice) * remaining) / (end - start));
+}
+
+export type PlanChangeOutcome =
+  | { kind: "same" }
+  | { kind: "undoScheduled" }
+  | { kind: "blocked"; reason: string }
+  | { kind: "upgrade"; amount: number }
+  | { kind: "downgrade" }
+  | { kind: "activate"; amount: number };
+
+export function planChangeOutcome(s: SubscriptionDto, plan: PlanDto): PlanChangeOutcome {
+  if (s.status === "PastDue") return { kind: "blocked", reason: "Hay una factura pendiente: hace falta pagarla antes de cambiar de plan." };
+  if (s.status !== "Active") return { kind: "activate", amount: plan.monthlyPrice };
+  if (plan.id === s.planId) return s.pendingPlanName ? { kind: "undoScheduled" } : { kind: "same" };
+  if (plan.monthlyPrice <= s.monthlyPrice) return { kind: "downgrade" };
+  return { kind: "upgrade", amount: prorate(s.monthlyPrice, plan.monthlyPrice, s.currentPeriodStart, s.currentPeriodEnd) };
 }
 
 export function parseLimit(value: string | number | boolean): number | null {

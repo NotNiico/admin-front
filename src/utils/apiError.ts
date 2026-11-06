@@ -9,6 +9,7 @@ export function serverMessage(err: unknown): string | undefined {
 
 const CODE_LINKS: Record<string, FeedbackLink> = {
   plan_limit: { text: "Mi plan", to: "/mi-plan" },
+  subscription_suspended: { text: "Mi plan", to: "/mi-plan" },
 };
 
 export function serverLink(err: unknown): FeedbackLink | undefined {
