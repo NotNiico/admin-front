@@ -18,6 +18,7 @@ import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import { useSearchParams } from "react-router-dom";
 import PlatformCommissions from "../components/PlatformCommissions";
 import PlansCatalog from "../components/PlansCatalog";
+import SubscriptionsOverview from "../components/SubscriptionsOverview";
 import RowActionsMenu from "../components/RowActionsMenu";
 import { commissionError, parsePercent } from "../utils/earnings";
 import AdminLayout from "../components/AdminLayout";
@@ -65,9 +66,9 @@ const COLUMNS = [
   "Acciones",
 ];
 
-type View = "organizaciones" | "planes" | "comisiones";
+type View = "organizaciones" | "planes" | "suscripciones" | "comisiones";
 
-const VIEWS: View[] = ["organizaciones", "planes", "comisiones"];
+const VIEWS: View[] = ["organizaciones", "planes", "suscripciones", "comisiones"];
 
 function validateOrganization(values: FormValues): Record<string, string> {
   const errors = validateLocation(values);
@@ -316,12 +317,17 @@ export default function SuperAdmin() {
         <Tabs value={view} onChange={(_, next: View) => changeView(next)} aria-label="Sección">
           <Tab value="organizaciones" label="Organizaciones" />
           <Tab value="planes" label="Planes" />
+          <Tab value="suscripciones" label="Suscripciones" />
           <Tab value="comisiones" label="Comisiones" />
         </Tabs>
       </Box>
       {view === "comisiones" ? (
         <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
           <PlatformCommissions onFeedback={showSnackbar} />
+        </Box>
+      ) : view === "suscripciones" ? (
+        <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+          <SubscriptionsOverview onFeedback={showSnackbar} />
         </Box>
       ) : view === "planes" ? (
         <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
