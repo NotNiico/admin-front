@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { SubscriptionStatusDto } from "../services/subscriptionEndpoints";
 
 export interface AuthUser {
   id: number;
@@ -7,6 +8,7 @@ export interface AuthUser {
   role: string;
   organizationId: number | null;
   organizationCoworkingEnabled: boolean;
+  subscription?: SubscriptionStatusDto | null;
   isActive: boolean;
   mustChangePassword: boolean;
   invitationPending?: boolean;
@@ -26,6 +28,7 @@ export interface AuthContextType {
   login: (email: string, password: string) => Promise<{ mustChangePassword: boolean; role: string }>;
   loginFromTokens: (token: string, refreshToken: string) => Promise<{ mustChangePassword: boolean }>;
   logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
   isAdmin: () => boolean;
   isSuperAdmin: () => boolean;
   isLoading: boolean;

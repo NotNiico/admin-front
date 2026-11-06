@@ -16,6 +16,7 @@ import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import type { ReactNode } from "react";
 import Sidebar from "./Sidebar";
 import BrandLogo from "./BrandLogo";
+import SubscriptionBanner from "./SubscriptionBanner";
 import { useThemeMode } from "../theme/themeMode";
 
 const SIDEBAR_WIDTH = 260;
@@ -134,6 +135,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             pt: { xs: `${MOBILE_APPBAR_HEIGHT}px`, md: 0 },
           }}
         >
+          <SubscriptionBanner />
           {children}
         </Box>
       </Stack>

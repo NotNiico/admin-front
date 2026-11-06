@@ -98,6 +98,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearAuth();
   }, [clearAuth]);
 
+  const refreshUser = useCallback(async () => {
+    const { data: me } = await api.get<AuthUser>("/auth/me");
+    localStorage.setItem("auth_user", JSON.stringify(me));
+    setUser(me);
+  }, []);
+
   const isAdmin = useCallback(() => user?.role === "Administrador", [user]);
   const isSuperAdmin = useCallback(() => user?.role === "SuperAdmin", [user]);
 
@@ -107,11 +113,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       loginFromTokens,
       logout,
+      refreshUser,
       isAdmin,
       isSuperAdmin,
       isLoading,
     }),
-    [user, login, loginFromTokens, logout, isAdmin, isSuperAdmin, isLoading],
+    [user, login, loginFromTokens, logout, refreshUser, isAdmin, isSuperAdmin, isLoading],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
