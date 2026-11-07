@@ -26,6 +26,7 @@ import DetailSections, { type DetailRow } from "../components/DetailSections";
 import PlanComparison from "../components/PlanComparison";
 import PlanUsage from "../components/PlanUsage";
 import ChangePlanDialog from "../components/ChangePlanDialog";
+import FirstSteps from "../components/FirstSteps";
 import PaymentDialog from "../components/PaymentDialog";
 import TableState from "../components/TableState";
 import { useAuth } from "../context/auth";
@@ -54,6 +55,7 @@ import {
   eventText,
   invoiceCardText,
   priceText,
+  showFirstSteps,
   subscriptionLabel,
 } from "../utils/subscriptions";
 import { SUPPORT_EMAIL } from "../utils/support";
@@ -320,6 +322,10 @@ export default function MyPlan() {
                 {n.text}
               </Alert>
             ))}
+
+            {showFirstSteps(subscription) && (
+              <FirstSteps subscription={subscription} onChoosePlan={() => setChangingPlan(true)} />
+            )}
 
             <DetailSections sections={[{ title: "Plan", rows: planRows(subscription, plans, timeZone) }]} />
 

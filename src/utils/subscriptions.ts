@@ -107,6 +107,9 @@ export function planChangeOutcome(s: SubscriptionDto, plan: PlanDto): PlanChange
   return { kind: "upgrade", amount: prorate(s.monthlyPrice, plan.monthlyPrice, s.currentPeriodStart, s.currentPeriodEnd) };
 }
 
+export const showFirstSteps = (s: SubscriptionDto): boolean =>
+  s.status === "Trial" && (s.usage.spaces.used === 0 || s.usage.users.used <= 1);
+
 export function parseLimit(value: string | number | boolean): number | null {
   const text = String(value).trim();
   return text === "" ? null : Number(text);
