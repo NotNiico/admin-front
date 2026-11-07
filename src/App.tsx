@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import ActivateAccount from "./pages/ActivateAccount";
+import StartTrial from "./pages/StartTrial";
 import ConfirmEmail from "./pages/ConfirmEmail";
 import ChangePassword from "./pages/ChangePassword";
 import SuperAdmin from "./pages/SuperAdmin";
@@ -22,6 +23,7 @@ import Rates from "./pages/Rates";
 import Earnings from "./pages/Earnings";
 import Customers from "./pages/Customers";
 import MyOrganization from "./pages/MyOrganization";
+import MyPlan from "./pages/MyPlan";
 import Resources from "./pages/Resources";
 import type { ReactNode } from "react";
 
@@ -108,6 +110,10 @@ function AppRoutes() {
       <Route
         path="/reset-password"
         element={user ? <HomeRedirect /> : <ResetPassword />}
+      />
+      <Route
+        path="/empezar"
+        element={user ? <HomeRedirect /> : <StartTrial />}
       />
       <Route path="/confirm-email" element={<ConfirmEmail />} />
       <Route
@@ -201,6 +207,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute adminOnly>
             <MyOrganization />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/mi-plan"
+        element={
+          <ProtectedRoute adminOnly>
+            <MyPlan />
           </ProtectedRoute>
         }
       />

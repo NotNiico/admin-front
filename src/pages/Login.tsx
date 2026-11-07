@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link as RouterLink } from "react-router-dom";
-import { Alert, Box, Button, Link, Stack, Typography } from "@mui/material";
+import { Alert, Button, Link, Stack, Typography } from "@mui/material";
 import AuthLayout from "../components/AuthLayout";
 import LabeledField from "../components/LabeledField";
 import axios from "axios";
@@ -91,11 +91,17 @@ export default function Login() {
         Iniciar sesión
       </Button>
 
-      <Box sx={{ textAlign: "center" }}>
+      <Stack spacing={1} sx={{ alignItems: "center" }}>
         <Link component={RouterLink} to="/forgot-password">
           ¿Olvidaste tu contraseña?
         </Link>
-      </Box>
+        <Typography variant="body2" color="text.secondary">
+          ¿Tu empresa todavía no usa Optimeet?{" "}
+          <Link component={RouterLink} to="/empezar">
+            Probalo gratis
+          </Link>
+        </Typography>
+      </Stack>
 
       {import.meta.env.DEV && (
         <Alert severity="warning" icon={false} sx={{ mt: 3 }}>

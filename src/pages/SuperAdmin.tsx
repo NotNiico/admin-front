@@ -17,6 +17,8 @@ import {
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import { useSearchParams } from "react-router-dom";
 import PlatformCommissions from "../components/PlatformCommissions";
+import PlansCatalog from "../components/PlansCatalog";
+import SubscriptionsOverview from "../components/SubscriptionsOverview";
 import RowActionsMenu from "../components/RowActionsMenu";
 import { commissionError, parsePercent } from "../utils/earnings";
 import AdminLayout from "../components/AdminLayout";
@@ -45,6 +47,8 @@ import {
   validateLocation,
 } from "../utils/organizationLocation";
 import OrganizationLocationLink from "../components/OrganizationLocationLink";
+import { assignPlan, getAllPlans, type PlanDto } from "../services/subscriptionEndpoints";
+import { planPriceText, subscriptionLabel, wholePesosError } from "../utils/subscriptions";
 
 const TIME_ZONES = listTimeZones();
 
@@ -53,6 +57,7 @@ const hiddenWithoutCoworking = (values: FormValues) => !values.coworkingPublicEn
 const COLUMNS = [
   "Organización",
   "Estado",
+  "Plan",
   "Usuarios",
   "Coworking",
   "Ubicación",
@@ -61,7 +66,9 @@ const COLUMNS = [
   "Acciones",
 ];
 
-type View = "organizaciones" | "comisiones";
+type View = "organizaciones" | "planes" | "suscripciones" | "comisiones";
+
+const VIEWS: View[] = ["organizaciones", "planes", "suscripciones", "comisiones"];
 
 function validateOrganization(values: FormValues): Record<string, string> {
   const errors = validateLocation(values);
@@ -72,11 +79,13 @@ function validateOrganization(values: FormValues): Record<string, string> {
 export default function SuperAdmin() {
   const { show: showSnackbar, Snackbar } = useSnackbar();
   const [params, setParams] = useSearchParams();
-  const view: View = params.get("vista") === "comisiones" ? "comisiones" : "organizaciones";
+  const requested = params.get("vista") as View | null;
+  const view: View = requested && VIEWS.includes(requested) ? requested : "organizaciones";
   const changeView = (next: View) =>
-    setParams(next === "comisiones" ? { vista: next } : {}, { replace: true });
+    setParams(next === "organizaciones" ? {} : { vista: next }, { replace: true });
 
   const [orgs, setOrgs] = useState<OrganizationDto[]>([]);
+  const [plans, setPlans] = useState<PlanDto[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [reloadKey, setReloadKey] = useState(0);
@@ -91,7 +100,7 @@ export default function SuperAdmin() {
       setFetching(true);
       const startedAt = Date.now();
       try {
-        const data = await getOrganizations();
+        const [data, catalog] = await Promise.all([getOrganizations(), getAllPlans()]);
         if (ignore) return;
 
         const remaining = MIN_PROGRESS_MS - (Date.now() - startedAt);
@@ -99,6 +108,7 @@ export default function SuperAdmin() {
         if (ignore) return;
 
         setOrgs(data);
+        setPlans(catalog);
       } catch {
         if (!ignore) showSnackbar("Error al cargar las organizaciones", "error");
       } finally {
@@ -115,10 +125,23 @@ export default function SuperAdmin() {
     };
   }, [reloadKey, showSnackbar]);
 
+  const offeredPlans = plans.filter((p) => p.isActive);
+  const paidPlans = offeredPlans.filter((p) => p.trialDays === null);
+  const planOption = (p: PlanDto) => ({ value: p.id, label: `${p.name} · ${planPriceText(p)}` });
+
   const orgModal = useFormModal<OrganizationDto>({
     fields: [
       { type: "text", name: "name", label: "Nombre", required: true, maxLength: 150 },
       { type: "text", name: "type", label: "Tipo", required: true, maxLength: 50 },
+      {
+        type: "select",
+        name: "planId",
+        label: "Plan",
+        required: true,
+        options: offeredPlans.map(planOption),
+        defaultValue: offeredPlans.find((p) => p.trialDays !== null)?.id ?? offeredPlans[0]?.id,
+        hidden: (values) => values.editing === true,
+      },
       {
         type: "autocomplete",
         name: "timeZoneId",
@@ -164,7 +187,10 @@ export default function SuperAdmin() {
           : (original?.commissionPercent ?? null),
         ...readLocation(values, original),
       };
-      const saved = mode === "create" ? await createOrganization(input) : await updateOrganization(original!.id, input);
+      const saved =
+        mode === "create"
+          ? await createOrganization({ ...input, planId: Number(values.planId) })
+          : await updateOrganization(original!.id, input);
       fetchOrgs();
       return geocodingWarning(saved);
     },
@@ -194,6 +220,59 @@ export default function SuperAdmin() {
     successMessages: { create: "Administrador creado. Se envió el email con la contraseña temporal." },
     errorMessages: { create: "Error al crear el administrador. El email puede ya estar registrado." },
   });
+
+  const planModal = useFormModal<OrganizationDto>({
+    fields: [
+      {
+        type: "select",
+        name: "planId",
+        label: "Plan",
+        required: true,
+        options: paidPlans.map(planOption),
+        defaultValue: paidPlans[0]?.id,
+      },
+      { type: "checkbox", name: "isComplimentary", label: "Cortesía (sin cargo)" },
+      {
+        type: "text",
+        name: "customMonthlyPrice",
+        label: "Precio especial por mes ($)",
+        helperText: "Vacío usa el precio del plan.",
+        hidden: (values) => values.isComplimentary === true,
+      },
+    ],
+    createTitle: "Cambiar plan",
+    editTitle: "Cambiar plan",
+    validate: (values): Record<string, string> => {
+      const error = values.isComplimentary ? undefined : wholePesosError(values.customMonthlyPrice, false);
+      return error ? { customMonthlyPrice: error } : {};
+    },
+    onSubmit: async (values, _mode, original) => {
+      if (!original) return;
+      const custom = String(values.customMonthlyPrice).trim();
+      await assignPlan(original.id, {
+        planId: Number(values.planId),
+        isComplimentary: Boolean(values.isComplimentary),
+        customMonthlyPrice: values.isComplimentary || custom === "" ? null : Number(custom),
+      });
+      fetchOrgs();
+    },
+    onFeedback: showSnackbar,
+    successMessages: { edit: "Plan actualizado" },
+    errorMessages: { edit: "Error al cambiar el plan" },
+  });
+
+  const openPlanModal = (org: OrganizationDto) => {
+    const current = org.subscription;
+    const currentIsPaid = paidPlans.some((p) => p.id === current?.planId);
+    planModal.open(
+      {
+        planId: currentIsPaid ? current!.planId : (paidPlans[0]?.id ?? ""),
+        isComplimentary: current?.isComplimentary ?? false,
+        customMonthlyPrice: current?.customMonthlyPrice === null || !current ? "" : String(current.customMonthlyPrice),
+      },
+      org,
+    );
+  };
 
   const confirmModal = useConfirmModal(showSnackbar);
 
@@ -237,12 +316,22 @@ export default function SuperAdmin() {
       <Box sx={{ px: { xs: 2, sm: 3, md: 4 }, pt: 2 }}>
         <Tabs value={view} onChange={(_, next: View) => changeView(next)} aria-label="Sección">
           <Tab value="organizaciones" label="Organizaciones" />
+          <Tab value="planes" label="Planes" />
+          <Tab value="suscripciones" label="Suscripciones" />
           <Tab value="comisiones" label="Comisiones" />
         </Tabs>
       </Box>
       {view === "comisiones" ? (
         <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
           <PlatformCommissions onFeedback={showSnackbar} />
+        </Box>
+      ) : view === "suscripciones" ? (
+        <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+          <SubscriptionsOverview onFeedback={showSnackbar} />
+        </Box>
+      ) : view === "planes" ? (
+        <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+          <PlansCatalog onFeedback={showSnackbar} />
         </Box>
       ) : (
         <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
@@ -280,6 +369,14 @@ export default function SuperAdmin() {
                       <TableCell>
                         <StatusBadge label={org.isActive ? "Activo" : "Inactivo"} />
                       </TableCell>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>
+                        {org.subscription && (
+                          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                            <Typography variant="body2">{org.subscription.planName}</Typography>
+                            <StatusBadge label={subscriptionLabel(org.subscription)} />
+                          </Stack>
+                        )}
+                      </TableCell>
                       <TableCell>{org.userCount}</TableCell>
                       <TableCell>
                         <StatusBadge label={org.coworkingPublicEnabled ? "Sí" : "No"} />
@@ -300,6 +397,7 @@ export default function SuperAdmin() {
                             onClick={() =>
                               orgModal.open(
                                 {
+                                  editing: true,
                                   name: org.name,
                                   type: org.type,
                                   timeZoneId: org.timeZoneId,
@@ -320,6 +418,7 @@ export default function SuperAdmin() {
                               label={`Más acciones para ${org.name}`}
                               actions={[
                                 { label: "Crear administrador", onClick: () => adminModal.open(undefined, org) },
+                                { label: "Cambiar plan", onClick: () => openPlanModal(org) },
                                 { label: "Desactivar", onClick: () => handleDeactivate(org), danger: true },
                               ]}
                             />
@@ -337,6 +436,7 @@ export default function SuperAdmin() {
 
       {orgModal.Modal}
       {adminModal.Modal}
+      {planModal.Modal}
       {confirmModal.Modal}
       {Snackbar}
     </AdminLayout>

@@ -39,7 +39,7 @@ import {
 } from "../services/customerEndpoints";
 import type { ReservationDto } from "../services/reservationEndpoints";
 import { formatPesos } from "../utils/coworkingRates";
-import { formatDateTime } from "../utils/earnings";
+import { formatDateTime, formatLongDate } from "../utils/earnings";
 import { RESERVATION_STATUS_LABELS, displayReservationStatus } from "../utils/reservationStatus";
 
 const PAGE_SIZE = 10;
@@ -54,9 +54,6 @@ const COLUMNS: TableColumn[] = [
   { label: "Última reserva", sortKey: "lastReservation" },
   { label: "Próxima reserva" },
 ];
-
-const longDate = (iso: string, timeZone: string) =>
-  dayjs(iso).tz(timeZone).locale("es").format("D [de] MMMM [de] YYYY");
 
 const slot = (r: ReservationDto, timeZone: string) => {
   const start = dayjs(r.startTime).tz(timeZone);
@@ -77,7 +74,7 @@ function customerSections(c: CustomerDto, timeZone: string): DetailSection[] {
       rows: [
         { label: "Nombre", value: c.fullName },
         { label: "Email", value: <Link href={`mailto:${c.email}`}>{c.email}</Link> },
-        { label: "Cliente desde", value: longDate(c.customerSince, timeZone) },
+        { label: "Cliente desde", value: formatLongDate(c.customerSince, timeZone) },
       ],
     },
     {
