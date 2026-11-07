@@ -23,7 +23,6 @@ import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
 import DetailSections, { type DetailRow } from "../components/DetailSections";
-import PlanComparison from "../components/PlanComparison";
 import PlanUsage from "../components/PlanUsage";
 import ChangePlanDialog from "../components/ChangePlanDialog";
 import FirstSteps from "../components/FirstSteps";
@@ -350,13 +349,6 @@ export default function MyPlan() {
               <PlanUsage usage={subscription.usage} />
               {limitWarning && <Alert severity="warning">{limitWarning}</Alert>}
             </Stack>
-
-            {plans.length > 0 && (
-              <Stack spacing={1.5}>
-                <Typography variant="sectionLabel">Planes</Typography>
-                <PlanComparison plans={plans} currentPlanId={subscription.planId} />
-              </Stack>
-            )}
 
             <Stack spacing={1.5}>
               <Typography variant="sectionLabel">Facturas</Typography>

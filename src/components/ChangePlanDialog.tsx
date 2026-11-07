@@ -6,13 +6,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
-  Radio,
-  RadioGroup,
   Stack,
   Typography,
 } from "@mui/material";
 import PaymentDialog from "./PaymentDialog";
+import PlanComparison from "./PlanComparison";
 import {
   changePlan,
   type CardPayload,
@@ -105,25 +103,22 @@ export default function ChangePlanDialog({ open, subscription, plans, timeZone, 
 
   return (
     <>
-      <Dialog open={open && !paying} onClose={close} maxWidth="sm" fullWidth>
+      <Dialog open={open && !paying} onClose={close} maxWidth="md" fullWidth>
         <DialogTitle>Cambiar plan</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
-            <RadioGroup value={planId ?? ""} onChange={(e) => setPlanId(Number(e.target.value))}>
-              {plans.map((p) => (
-                <FormControlLabel
-                  key={p.id}
-                  value={p.id}
-                  control={<Radio />}
-                  label={
-                    <Typography variant="body2">
-                      <strong>{p.name}</strong> · {planPriceText(p)}
-                      {p.id === subscription.planId ? " · tu plan actual" : ""}
-                    </Typography>
-                  }
-                />
-              ))}
-            </RadioGroup>
+            <Typography variant="body2" color="text.secondary">
+              Elegí un plan haciendo click en su columna.
+            </Typography>
+            <PlanComparison
+              plans={plans}
+              currentPlanId={subscription.planId}
+              selectedPlanId={planId}
+              onSelect={(id) => {
+                setPlanId(id);
+                setError(null);
+              }}
+            />
 
             {selected && outcome && (
               <Alert severity={outcome.kind === "blocked" ? "warning" : "info"}>
