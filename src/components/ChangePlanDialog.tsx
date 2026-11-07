@@ -108,7 +108,7 @@ export default function ChangePlanDialog({ open, subscription, plans, timeZone, 
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             <Typography variant="body2" color="text.secondary">
-              Elegí un plan haciendo click en su columna.
+              Elegí el plan que mejor se ajuste a tu organización.
             </Typography>
             <PlanComparison
               plans={plans}
