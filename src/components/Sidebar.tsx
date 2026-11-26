@@ -18,6 +18,7 @@ import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
 import EventNoteRoundedIcon from "@mui/icons-material/EventNoteRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
+import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import SellRoundedIcon from "@mui/icons-material/SellRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import CorporateFareRoundedIcon from "@mui/icons-material/CorporateFareRounded";
@@ -62,6 +63,12 @@ const NAV_ITEMS: NavItem[] = [
     Icon: CheckCircleRoundedIcon,
     hint: "Acá vive el trámite completo, incluidas las rechazadas y las vencidas.",
     badge: true,
+  },
+  {
+    label: "Reportes",
+    path: "/reportes",
+    Icon: InsightsRoundedIcon,
+    hint: "Cuánto se reservan tus espacios y recursos: ocupación, horarios pico y solicitudes.",
   },
   {
     label: "Usuarios",

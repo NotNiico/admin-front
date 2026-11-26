@@ -8,6 +8,7 @@ export interface AuthUser {
   role: string;
   organizationId: number | null;
   organizationCoworkingEnabled: boolean;
+  organizationReportsEnabled?: boolean;
   subscription?: SubscriptionStatusDto | null;
   isActive: boolean;
   mustChangePassword: boolean;
