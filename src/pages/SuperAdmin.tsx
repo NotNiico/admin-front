@@ -150,7 +150,7 @@ export default function SuperAdmin() {
         options: TIME_ZONES,
         defaultValue: DEFAULT_TIME_ZONE,
       },
-      { type: "checkbox", name: "checkinEnabled", label: "Check-in habilitado (QR + kiosk en cada espacio)" },
+      { type: "checkbox", name: "checkinEnabled", label: "Check-in habilitado (el empleado confirma su asistencia desde la app)" },
       { type: "checkbox", name: "coworkingPublicEnabled", label: "Coworking público habilitado" },
       {
         type: "custom",
