@@ -33,6 +33,8 @@ export interface ReservationDto {
   purpose: string;
   status: string;
   createdAt: string;
+  hasCheckin?: boolean;
+  checkedInAt?: string | null;
 }
 
 export interface PaginatedReservations {
