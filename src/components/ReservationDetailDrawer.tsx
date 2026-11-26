@@ -6,7 +6,7 @@ import type { ReservationPaymentDto } from "../services/reservationEndpoints";
 import { clockIn } from "../utils/calendar";
 import { isAllDay } from "../utils/calendarLayout";
 import { customerRows, paymentRows } from "../utils/reservationPayment";
-import { RESERVATION_STATUS_LABELS, displayReservationStatus } from "../utils/reservationStatus";
+import { RESERVATION_STATUS_LABELS, displayReservationStatus, hasEnded } from "../utils/reservationStatus";
 import DetailDrawer, { type DetailRow, type DetailSection } from "./DetailDrawer";
 
 export interface ReservationDetail {
@@ -24,6 +24,8 @@ export interface ReservationDetail {
   approvalId?: number | null;
   isCoworking?: boolean;
   payment?: ReservationPaymentDto | null;
+  hasCheckin?: boolean;
+  checkedInAt?: string | null;
 }
 
 interface ReservationDetailDrawerProps {
@@ -62,6 +64,11 @@ function requestSummary(reservation: ReservationDetail, timeZone: string): strin
   return `${clockIn(startTime, timeZone)} a ${clockIn(endTime, timeZone)} del ${longDate(startTime, timeZone).toLowerCase()} en "${targetName}"`;
 }
 
+function attendanceLabel(reservation: ReservationDetail, timeZone: string): string {
+  if (reservation.checkedInAt) return `Confirmada a las ${clockIn(reservation.checkedInAt, timeZone)}`;
+  return hasEnded(reservation.endTime) ? "Sin confirmar" : "Todavía no confirmada";
+}
+
 function reservationRows(reservation: ReservationDetail, timeZone: string): DetailRow[] {
   const rows: DetailRow[] = [];
   if (!reservation.payment) rows.push({ label: "Persona", value: reservation.userFullName });
@@ -78,6 +85,8 @@ function reservationRows(reservation: ReservationDetail, timeZone: string): Deta
   }
   if (reservation.type === "Resource") rows.push({ label: "Cantidad", value: reservation.quantity });
   rows.push({ label: "Motivo", value: reservation.purpose });
+  if (reservation.hasCheckin && reservation.status === "Confirmed")
+    rows.push({ label: "Asistencia", value: attendanceLabel(reservation, timeZone) });
   return rows;
 }
 

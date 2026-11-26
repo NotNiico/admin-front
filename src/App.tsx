@@ -21,6 +21,7 @@ import Approvals from "./pages/Approvals";
 import Users from "./pages/Users";
 import Rates from "./pages/Rates";
 import Earnings from "./pages/Earnings";
+import Reports from "./pages/Reports";
 import Customers from "./pages/Customers";
 import MyOrganization from "./pages/MyOrganization";
 import MyPlan from "./pages/MyPlan";
@@ -170,6 +171,14 @@ function AppRoutes() {
         }
       />
       <Route path="/aprobaciones" element={<Navigate to="/solicitudes" replace />} />
+      <Route
+        path="/reportes"
+        element={
+          <ProtectedRoute adminOnly>
+            <Reports />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/usuarios"
         element={

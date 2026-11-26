@@ -34,8 +34,8 @@ export const planPriceText = (plan: PlanDto): string =>
 
 export const PLAN_FEATURES: { key: "coworkingEnabled" | "checkinEnabled" | "reportsEnabled"; label: string }[] = [
   { key: "coworkingEnabled", label: "Coworking público" },
-  { key: "checkinEnabled", label: "Check-in" },
-  { key: "reportsEnabled", label: "Reportes de utilización" },
+  { key: "checkinEnabled", label: "Check-in desde la app" },
+  { key: "reportsEnabled", label: "Reportes de ocupación" },
 ];
 
 export const INVOICE_KIND_LABEL: Record<InvoiceKind, string> = {
