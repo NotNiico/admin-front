@@ -6,6 +6,8 @@ import {
   ListItemButton,
   Divider,
   Avatar,
+  IconButton,
+  Stack,
   Tooltip,
 } from "@mui/material";
 import { useAuth } from "../context/auth";
@@ -25,6 +27,7 @@ import CorporateFareRoundedIcon from "@mui/icons-material/CorporateFareRounded";
 import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
+import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import type { SvgIconComponent } from "@mui/icons-material";
 import type { MouseEvent } from "react";
 
@@ -223,34 +226,46 @@ export default function Sidebar() {
 
       <Box sx={{ px: 2, pb: 2.5 }}>
         <Divider sx={{ mb: 2 }} />
-        <ListItemButton variant="sidebar" onClick={handleLogout} sx={{ py: 2 }}>
-          <Avatar
-            sx={(theme) => ({
-              width: 40,
-              height: 40,
-              mr: 1.5,
-              background: theme.palette.brand.logoGradient,
-              fontSize: "16px",
-              fontWeight: 700,
-              flexShrink: 0,
-            })}
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+          <ListItemButton
+            variant="sidebar"
+            selected={pathname === "/perfil"}
+            onClick={() => navigate("/perfil")}
+            sx={{ py: 2, flexGrow: 1, minWidth: 0 }}
           >
-            {userInitial}
-          </Avatar>
-          <Box component="span" sx={{ minWidth: 0 }}>
-            <Typography
-              variant="body1"
-              component="span"
-              noWrap
-              sx={{ color: "text.primary", fontWeight: 600, display: "block" }}
+            <Avatar
+              sx={(theme) => ({
+                width: 40,
+                height: 40,
+                mr: 1.5,
+                background: theme.palette.brand.logoGradient,
+                fontSize: "16px",
+                fontWeight: 700,
+                flexShrink: 0,
+              })}
             >
-              {user?.fullName ?? "Usuario"}
-            </Typography>
-            <Typography variant="metaText" sx={{ display: "block" }}>
-              Cerrar sesión
-            </Typography>
-          </Box>
-        </ListItemButton>
+              {userInitial}
+            </Avatar>
+            <Box component="span" sx={{ minWidth: 0 }}>
+              <Typography
+                variant="body1"
+                component="span"
+                noWrap
+                sx={{ color: "text.primary", fontWeight: 600, display: "block" }}
+              >
+                {user?.fullName ?? "Usuario"}
+              </Typography>
+              <Typography variant="metaText" sx={{ display: "block" }}>
+                Mi perfil
+              </Typography>
+            </Box>
+          </ListItemButton>
+          <Tooltip title="Cerrar sesión" placement="top" arrow>
+            <IconButton aria-label="Cerrar sesión" onClick={handleLogout}>
+              <LogoutRoundedIcon />
+            </IconButton>
+          </Tooltip>
+        </Stack>
       </Box>
     </Box>
   );

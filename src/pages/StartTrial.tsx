@@ -5,8 +5,8 @@ import axios from "axios";
 import AuthLayout from "../components/AuthLayout";
 import LabeledField from "../components/LabeledField";
 import { registerOrganization } from "../services/authEndpoints";
+import { EMAIL_PATTERN } from "../utils/email";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function StartTrial() {
   const [organizationName, setOrganizationName] = useState("");

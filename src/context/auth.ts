@@ -5,6 +5,7 @@ export interface AuthUser {
   id: number;
   fullName: string;
   email: string;
+  pendingEmail?: string | null;
   role: string;
   organizationId: number | null;
   organizationCoworkingEnabled: boolean;
