@@ -83,5 +83,19 @@ export const updateOrganization = (id: number, input: OrganizationInput) =>
 export const deactivateOrganization = (id: number) =>
   api.put(`/admin/organizations/${id}/deactivate`).then((r) => r.data);
 
+export const activateOrganization = (id: number) =>
+  api.put(`/admin/organizations/${id}/activate`).then((r) => r.data);
+
+export interface OrganizationRemovalDto {
+  canDelete: boolean;
+  blockers: string[];
+}
+
+export const getOrganizationRemoval = (id: number) =>
+  api.get<OrganizationRemovalDto>(`/admin/organizations/${id}/removal`).then((r) => r.data);
+
+export const removeOrganization = (id: number) =>
+  api.delete(`/admin/organizations/${id}`).then((r) => r.data);
+
 export const createOrganizationAdmin = (id: number, fullName: string, email: string) =>
   api.post(`/admin/organizations/${id}/admin`, { fullName, email }).then((r) => r.data);
