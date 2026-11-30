@@ -11,6 +11,7 @@ export interface BrandPalette {
   logoGradient: string;
   /** Shadow cast by the logo tile. */
   logoShadow: string;
+  logoAccent: string;
 }
 
 declare module "@mui/material/styles" {

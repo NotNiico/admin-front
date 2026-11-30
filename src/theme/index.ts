@@ -16,6 +16,7 @@ const brand: BrandPalette = {
   gradient: gradients.brandVertical,
   logoGradient: gradients.logo,
   logoShadow: shadows.logo,
+  logoAccent: forest[400],
 };
 
 function surfaces(isLight: boolean) {
