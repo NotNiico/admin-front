@@ -8,6 +8,11 @@ export const getMyOrganization = () =>
 export const updateMyLocation = (location: OrganizationLocation) =>
   api.put<OrganizationDto>("/organizations/me/location", location).then((r) => r.data);
 
+export const updateMyServices = (coworkingPublicEnabled: boolean, checkinEnabled: boolean) =>
+  api
+    .put<OrganizationDto>("/organizations/me/services", { coworkingPublicEnabled, checkinEnabled })
+    .then((r) => r.data);
+
 export interface PayoutAccountDto {
   maskedNumber: string;
   isVirtualWallet: boolean;

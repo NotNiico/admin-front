@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Box, CircularProgress, Link, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Link, Stack, Typography } from "@mui/material";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/Badge";
+import CoworkingDisabledAlert from "../components/CoworkingDisabledAlert";
 import DetailSections from "../components/DetailSections";
 import OrganizationLocationLink from "../components/OrganizationLocationLink";
 import PayoutAccountSection from "../components/PayoutAccountSection";
+import { useAuth } from "../context/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import type { OrganizationDto } from "../services/adminEndpoints";
-import { getMyOrganization, updateMyLocation } from "../services/organizationEndpoints";
+import { getMyOrganization, updateMyLocation, updateMyServices } from "../services/organizationEndpoints";
 import {
   geocodingWarning,
   locationFields,
@@ -31,7 +33,24 @@ const PUBLISHING_HINT: FieldDef = {
   ),
 };
 
+const SERVICE_FIELDS: FieldDef[] = [
+  { type: "checkbox", name: "checkinEnabled", label: "Check-in habilitado (el empleado confirma su asistencia desde la app)" },
+  { type: "checkbox", name: "coworkingPublicEnabled", label: "Coworking público habilitado" },
+  {
+    type: "custom",
+    name: "servicesHint",
+    defaultValue: "",
+    render: () => (
+      <Typography variant="body2" color="text.secondary">
+        Cada servicio se puede habilitar si el plan lo incluye. Para el coworking público la organización
+        además necesita tener cargadas la dirección, la ciudad y las coordenadas.
+      </Typography>
+    ),
+  },
+];
+
 export default function MyOrganization() {
+  const { refreshUser } = useAuth();
   const snackbar = useSnackbar();
   const { show } = snackbar;
   const [org, setOrg] = useState<OrganizationDto | null>(null);
@@ -69,12 +88,27 @@ export default function MyOrganization() {
     validate: (values) => validateLocation({ ...values, coworkingPublicEnabled: coworkingEnabled }),
     onSubmit: async (values, _mode, original) => {
       const saved = await updateMyLocation(readLocation({ ...values, coworkingPublicEnabled: coworkingEnabled }, original));
+      if (saved.coworkingPublicEnabled !== coworkingEnabled) await refreshUser();
       reload();
       return geocodingWarning(saved);
     },
     onFeedback: show,
     successMessages: { edit: "Ubicación actualizada" },
     errorMessages: { edit: "Error al actualizar la ubicación" },
+  });
+
+  const servicesModal = useFormModal<OrganizationDto>({
+    fields: SERVICE_FIELDS,
+    createTitle: "Servicios",
+    editTitle: "Editar servicios",
+    onSubmit: async (values) => {
+      await updateMyServices(Boolean(values.coworkingPublicEnabled), Boolean(values.checkinEnabled));
+      await refreshUser();
+      reload();
+    },
+    onFeedback: show,
+    successMessages: { edit: "Servicios actualizados" },
+    errorMessages: { edit: "Error al actualizar los servicios" },
   });
 
   return (
@@ -115,8 +149,21 @@ export default function MyOrganization() {
                 },
               ]}
             />
+            {!coworkingEnabled && <CoworkingDisabledAlert key={reloadKey} locationOnly />}
+            <Button
+              variant="outlined"
+              sx={{ alignSelf: "flex-start" }}
+              onClick={() =>
+                servicesModal.open(
+                  { coworkingPublicEnabled: org.coworkingPublicEnabled, checkinEnabled: org.checkinEnabled },
+                  org,
+                )
+              }
+            >
+              Editar servicios
+            </Button>
             <Alert severity="info">
-              Para cambiar el nombre, el tipo, la zona horaria o los servicios, escribinos a{" "}
+              Para cambiar el nombre, el tipo o la zona horaria, escribinos a{" "}
               <Link href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</Link>.
             </Alert>
             {coworkingEnabled && <PayoutAccountSection onFeedback={show} />}
@@ -125,6 +172,7 @@ export default function MyOrganization() {
       </Box>
 
       {locationModal.Modal}
+      {servicesModal.Modal}
       {snackbar.Snackbar}
     </AdminLayout>
   );
