@@ -55,3 +55,10 @@ export const inviteUser = (fullName: string, email: string, role: 2 | 3) =>
 
 export const resendInvite = (id: number) =>
   api.post(`/users/${id}/resend-invite`).then((r) => r.data);
+
+export const updateMyProfile = (fullName: string, email: string, currentPassword?: string) =>
+  api
+    .put<{ message: string; pendingEmail: string | null }>("/users/me", { fullName, email, currentPassword })
+    .then((r) => r.data);
+
+export const cancelMyEmailChange = () => api.delete("/users/me/pending-email");

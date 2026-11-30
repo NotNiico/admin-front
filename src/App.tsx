@@ -25,6 +25,7 @@ import Reports from "./pages/Reports";
 import Customers from "./pages/Customers";
 import MyOrganization from "./pages/MyOrganization";
 import MyPlan from "./pages/MyPlan";
+import MyProfile from "./pages/MyProfile";
 import Resources from "./pages/Resources";
 import type { ReactNode } from "react";
 
@@ -36,9 +37,11 @@ function HomeRedirect() {
 function ProtectedRoute({
   children,
   adminOnly = false,
+  anyRole = false,
 }: {
   children: ReactNode;
   adminOnly?: boolean;
+  anyRole?: boolean;
 }) {
   const { user, isLoading, isAdmin, isSuperAdmin } = useAuth();
 
@@ -54,7 +57,7 @@ function ProtectedRoute({
     return <Navigate to="/change-password" replace />;
   }
 
-  if (isSuperAdmin()) {
+  if (isSuperAdmin() && !anyRole) {
     return <Navigate to="/super-admin" replace />;
   }
 
@@ -216,6 +219,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute adminOnly>
             <MyOrganization />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/perfil"
+        element={
+          <ProtectedRoute anyRole>
+            <MyProfile />
           </ProtectedRoute>
         }
       />
