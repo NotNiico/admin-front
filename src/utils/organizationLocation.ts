@@ -43,6 +43,10 @@ export function locationFormValues(location: OrganizationLocation): FormValues {
   };
 }
 
+export function hasCompleteLocation(location: OrganizationLocation): boolean {
+  return Boolean(location.address && location.city && location.latitude !== null && location.longitude !== null);
+}
+
 export function parseCoordinate(value: string): number | null {
   const text = value.trim().replace(",", ".");
   if (!text) return null;
