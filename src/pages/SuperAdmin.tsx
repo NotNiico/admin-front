@@ -35,6 +35,9 @@ import {
   createOrganization,
   updateOrganization,
   deactivateOrganization,
+  activateOrganization,
+  getOrganizationRemoval,
+  removeOrganization,
   createOrganizationAdmin,
   type OrganizationDto,
 } from "../services/adminEndpoints";
@@ -291,6 +294,57 @@ export default function SuperAdmin() {
     });
   };
 
+  const handleActivate = (org: OrganizationDto) => {
+    confirmModal.open({
+      title: "Reactivar organización",
+      description: `¿Seguro que querés reactivar a "${org.name}"? Su suscripción sigue cancelada hasta que se le asigne un plan.`,
+      confirmLabel: "Reactivar",
+      confirmColor: "primary",
+      onConfirm: async () => {
+        await activateOrganization(org.id);
+        fetchOrgs();
+      },
+      successMessage: "Organización reactivada correctamente",
+      errorMessage: "Error al reactivar la organización",
+    });
+  };
+
+  const handleRemove = async (org: OrganizationDto) => {
+    let removal;
+    try {
+      removal = await getOrganizationRemoval(org.id);
+    } catch {
+      showSnackbar("Error al consultar si la organización se puede eliminar", "error");
+      return;
+    }
+
+    const onConfirm = async () => {
+      await removeOrganization(org.id);
+      fetchOrgs();
+    };
+
+    if (removal.canDelete) {
+      confirmModal.open({
+        title: "Eliminar organización",
+        description: `¿Seguro que querés eliminar a "${org.name}"? Se borran sus usuarios, espacios, recursos, reservas y su suscripción. Esta acción no se puede deshacer.`,
+        confirmLabel: "Eliminar",
+        onConfirm,
+        successMessage: "Organización eliminada correctamente",
+        errorMessage: "Error al eliminar la organización",
+      });
+      return;
+    }
+
+    confirmModal.open({
+      title: "La organización no se puede eliminar",
+      description: `"${org.name}" tiene ${removal.blockers.join(" y ")}, y esos registros no se pueden borrar. En su lugar se quita del panel: deja de aparecer en esta lista, sus usuarios pierden el acceso y sus registros se conservan. Esta acción no se puede deshacer desde el panel.`,
+      confirmLabel: "Quitar del panel",
+      onConfirm,
+      successMessage: "Organización quitada del panel",
+      errorMessage: "Error al quitar la organización del panel",
+    });
+  };
+
   return (
     <AdminLayout>
       <PageHeader
@@ -413,16 +467,22 @@ export default function SuperAdmin() {
                           >
                             Editar
                           </Button>
-                          {org.isActive && (
-                            <RowActionsMenu
-                              label={`Más acciones para ${org.name}`}
-                              actions={[
-                                { label: "Crear administrador", onClick: () => adminModal.open(undefined, org) },
-                                { label: "Cambiar plan", onClick: () => openPlanModal(org) },
-                                { label: "Desactivar", onClick: () => handleDeactivate(org), danger: true },
-                              ]}
-                            />
-                          )}
+                          <RowActionsMenu
+                            label={`Más acciones para ${org.name}`}
+                            actions={
+                              org.isActive
+                                ? [
+                                    { label: "Crear administrador", onClick: () => adminModal.open(undefined, org) },
+                                    { label: "Cambiar plan", onClick: () => openPlanModal(org) },
+                                    { label: "Desactivar", onClick: () => handleDeactivate(org), danger: true },
+                                    { label: "Eliminar", onClick: () => handleRemove(org), danger: true },
+                                  ]
+                                : [
+                                    { label: "Reactivar", onClick: () => handleActivate(org) },
+                                    { label: "Eliminar", onClick: () => handleRemove(org), danger: true },
+                                  ]
+                            }
+                          />
                         </Stack>
                       </TableCell>
                     </TableRow>
