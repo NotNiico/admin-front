@@ -41,6 +41,8 @@ import {
   displayReservationStatus,
   hasEnded,
 } from "../utils/reservationStatus";
+import DateRangeFilter from "../components/DateRangeFilter";
+import { decodePeriod, encodePeriod, periodQuery, RESERVATION_RANGE_PRESETS } from "../utils/earnings";
 
 const TYPE_LABEL: Record<string, string> = {
   Space: "Espacio",
@@ -107,7 +109,7 @@ export default function Reservations() {
     setSort,
   } = useFilteredTable({
     pageSize: PAGE_SIZE,
-    filters: { type: "", status: "", origin: "" },
+    filters: { type: "", status: "", origin: "", periodo: "" },
     defaultSort: { field: "date", direction: "desc" },
     fetcher: (query) =>
       getReservations({
@@ -117,6 +119,7 @@ export default function Reservations() {
         type: query.filters.type || undefined,
         origin: (query.filters.origin as ReservationOrigin) || undefined,
         search: query.search || undefined,
+        ...(query.filters.periodo ? periodQuery(decodePeriod(query.filters.periodo, timeZone), timeZone) : {}),
         sortBy: query.sort?.field,
         sortDir: query.sort?.direction,
       }),
@@ -168,6 +171,15 @@ export default function Reservations() {
             value={filters.status}
             onChange={setFilter("status")}
             options={Object.entries(BOOKING_STATUS_FILTERS).map(([value, label]) => ({ value, label }))}
+          />
+          <DateRangeFilter
+            value={filters.periodo ? decodePeriod(filters.periodo, timeZone) : null}
+            onChange={(range) => setFilter("periodo")(encodePeriod(range))}
+            onClear={() => setFilter("periodo")("")}
+            timeZone={timeZone}
+            emptyLabel="Todas las fechas"
+            allowFuture
+            presets={RESERVATION_RANGE_PRESETS}
           />
           {user?.organizationCoworkingEnabled && (
             <FilterSelect

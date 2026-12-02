@@ -43,12 +43,15 @@ import {
 import {
   createSpace,
   deleteSpace,
+  getSpaceRemoval,
   getSpaces,
+  removeSpace,
   updateSpace,
   type BusinessHoursDto,
   type SpaceBody,
   type SpaceDto
 } from "../services/spaceEndpoints";
+import { serverLink, serverMessage } from "../utils/apiError";
 
 const SPACE_TYPES = ["Sala", "Auditorio", "Escritorio"];
 
@@ -167,7 +170,7 @@ export default function Spaces() {
       setFetching(true);
       const startedAt = Date.now();
       try {
-        const data = await getSpaces();
+        const data = await getSpaces(true);
         if (ignore) return;
 
         const remaining = MIN_PROGRESS_MS - (Date.now() - startedAt);
@@ -274,9 +277,84 @@ export default function Spaces() {
       });
       snackbar.show("Espacio activado", "success");
       await fetchSpaces();
-    } catch {
-      snackbar.show("Error al activar el espacio", "error");
+    } catch (err) {
+      snackbar.show(serverMessage(err) ?? "Error al activar el espacio", "error", serverLink(err));
     }
+  };
+
+  const handleDeactivate = async (s: SpaceDto) => {
+    let upcoming;
+    try {
+      upcoming = (await getSpaceRemoval(s.id)).upcoming;
+    } catch (err) {
+      snackbar.show(serverMessage(err) ?? "Error al consultar las reservas del espacio", "error");
+      return;
+    }
+
+    const kept =
+      upcoming === 0
+        ? ""
+        : upcoming === 1
+          ? " Tiene 1 reserva próxima, que se mantiene."
+          : ` Tiene ${upcoming} reservas próximas, que se mantienen.`;
+    confirmModal.open({
+      title: "Dar de baja el espacio",
+      description: `¿Seguro que querés dar de baja "${s.name}"? Deja de aceptar reservas nuevas y lo podés volver a activar cuando quieras.${kept}`,
+      confirmLabel: "Dar de baja",
+      onConfirm: async () => {
+        await deleteSpace(s.id);
+        await fetchSpaces();
+      },
+      successMessage: "Espacio dado de baja",
+      errorMessage: "Error al dar de baja el espacio",
+    });
+  };
+
+  const handleRemove = async (s: SpaceDto) => {
+    let removal;
+    try {
+      removal = await getSpaceRemoval(s.id);
+    } catch (err) {
+      snackbar.show(serverMessage(err) ?? "Error al consultar si el espacio se puede eliminar", "error");
+      return;
+    }
+
+    if (removal.outcome === "Blocked") {
+      snackbar.show(
+        removal.upcoming === 1
+          ? "No se puede eliminar porque tiene 1 reserva próxima. Primero hay que cancelarla o esperar a que termine."
+          : `No se puede eliminar porque tiene ${removal.upcoming} reservas próximas. Primero hay que cancelarlas o esperar a que terminen.`,
+        "error",
+      );
+      return;
+    }
+
+    const onConfirm = async () => {
+      await removeSpace(s.id);
+      await fetchSpaces();
+    };
+
+    if (removal.outcome === "Delete") {
+      confirmModal.open({
+        title: "Eliminar espacio",
+        description: `¿Seguro que querés eliminar "${s.name}"? Se borra definitivamente y no se puede deshacer.`,
+        confirmLabel: "Eliminar",
+        onConfirm,
+        successMessage: "Espacio eliminado",
+        errorMessage: "Error al eliminar el espacio",
+      });
+      return;
+    }
+
+    const count = removal.reservations === 1 ? "1 reserva" : `${removal.reservations} reservas`;
+    confirmModal.open({
+      title: "Quitar espacio del panel",
+      description: `"${s.name}" tiene ${count} en su historial, así que no se puede borrar. En su lugar se quita del panel: deja de aparecer en esta lista y no se puede volver a activar. El historial de reservas se conserva.`,
+      confirmLabel: "Quitar del panel",
+      onConfirm,
+      successMessage: "Espacio quitado del panel",
+      errorMessage: "Error al quitar el espacio del panel",
+    });
   };
 
   return (
@@ -392,22 +470,16 @@ export default function Spaces() {
                           variant={s.isActive ? "danger" : "soft"}
                           color="success"
                           onClick={() =>
-                            s.isActive
-                              ? confirmModal.open({
-                                  title: "Eliminar espacio",
-                                  description: `¿Seguro que querés eliminar "${s.name}"?`,
-                                  onConfirm: async () => {
-                                    await deleteSpace(s.id);
-                                    await fetchSpaces();
-                                  },
-                                  successMessage: "Espacio eliminado",
-                                  errorMessage: "Error al eliminar el espacio",
-                                })
-                              : handleActivate(s)
+                            s.isActive ? handleDeactivate(s) : handleActivate(s)
                           }
                         >
-                          {s.isActive ? "Eliminar" : "Activar"}
+                          {s.isActive ? "Dar de baja" : "Activar"}
                         </Button>
+                        {!s.isActive && (
+                          <Button variant="danger" onClick={() => handleRemove(s)}>
+                            Eliminar
+                          </Button>
+                        )}
                       </Stack>
                     </TableCell>
                   </TableRow>

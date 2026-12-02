@@ -48,12 +48,15 @@ import type { BusinessHoursDto } from "../services/spaceEndpoints";
 import {
   createResource,
   deleteResource,
+  getResourceRemoval,
   getResources,
+  removeResource,
   updateResource,
   type BookingMode,
   type ResourceBody,
   type ResourceDto
 } from "../services/resourceEndpoints";
+import { serverLink, serverMessage } from "../utils/apiError";
 
 const COLUMNS = [
   { label: "", width: 64 },
@@ -212,7 +215,7 @@ export default function Resources() {
       setFetching(true);
       const startedAt = Date.now();
       try {
-        const data = await getResources();
+        const data = await getResources(true);
         if (ignore) return;
 
         const remaining = MIN_PROGRESS_MS - (Date.now() - startedAt);
@@ -331,9 +334,84 @@ export default function Resources() {
       });
       snackbar.show("Recurso activado", "success");
       await fetchResources();
-    } catch {
-      snackbar.show("Error al activar el recurso", "error");
+    } catch (err) {
+      snackbar.show(serverMessage(err) ?? "Error al activar el recurso", "error", serverLink(err));
     }
+  };
+
+  const handleDeactivate = async (r: ResourceDto) => {
+    let upcoming;
+    try {
+      upcoming = (await getResourceRemoval(r.id)).upcoming;
+    } catch (err) {
+      snackbar.show(serverMessage(err) ?? "Error al consultar las reservas del recurso", "error");
+      return;
+    }
+
+    const kept =
+      upcoming === 0
+        ? ""
+        : upcoming === 1
+          ? " Tiene 1 reserva próxima, que se mantiene."
+          : ` Tiene ${upcoming} reservas próximas, que se mantienen.`;
+    confirmModal.open({
+      title: "Dar de baja el recurso",
+      description: `¿Seguro que querés dar de baja "${r.name}"? Deja de aceptar reservas nuevas y lo podés volver a activar cuando quieras.${kept}`,
+      confirmLabel: "Dar de baja",
+      onConfirm: async () => {
+        await deleteResource(r.id);
+        await fetchResources();
+      },
+      successMessage: "Recurso dado de baja",
+      errorMessage: "Error al dar de baja el recurso",
+    });
+  };
+
+  const handleRemove = async (r: ResourceDto) => {
+    let removal;
+    try {
+      removal = await getResourceRemoval(r.id);
+    } catch (err) {
+      snackbar.show(serverMessage(err) ?? "Error al consultar si el recurso se puede eliminar", "error");
+      return;
+    }
+
+    if (removal.outcome === "Blocked") {
+      snackbar.show(
+        removal.upcoming === 1
+          ? "No se puede eliminar porque tiene 1 reserva próxima. Primero hay que cancelarla o esperar a que termine."
+          : `No se puede eliminar porque tiene ${removal.upcoming} reservas próximas. Primero hay que cancelarlas o esperar a que terminen.`,
+        "error",
+      );
+      return;
+    }
+
+    const onConfirm = async () => {
+      await removeResource(r.id);
+      await fetchResources();
+    };
+
+    if (removal.outcome === "Delete") {
+      confirmModal.open({
+        title: "Eliminar recurso",
+        description: `¿Seguro que querés eliminar "${r.name}"? Se borra definitivamente y no se puede deshacer.`,
+        confirmLabel: "Eliminar",
+        onConfirm,
+        successMessage: "Recurso eliminado",
+        errorMessage: "Error al eliminar el recurso",
+      });
+      return;
+    }
+
+    const count = removal.reservations === 1 ? "1 reserva" : `${removal.reservations} reservas`;
+    confirmModal.open({
+      title: "Quitar recurso del panel",
+      description: `"${r.name}" tiene ${count} en su historial, así que no se puede borrar. En su lugar se quita del panel: deja de aparecer en esta lista y no se puede volver a activar. El historial de reservas se conserva.`,
+      confirmLabel: "Quitar del panel",
+      onConfirm,
+      successMessage: "Recurso quitado del panel",
+      errorMessage: "Error al quitar el recurso del panel",
+    });
   };
 
   return (
@@ -444,22 +522,16 @@ export default function Resources() {
                           variant={r.isActive ? "danger" : "soft"}
                           color="success"
                           onClick={() =>
-                            r.isActive
-                              ? confirmModal.open({
-                                  title: "Eliminar recurso",
-                                  description: `¿Seguro que querés eliminar "${r.name}"?`,
-                                  onConfirm: async () => {
-                                    await deleteResource(r.id);
-                                    await fetchResources();
-                                  },
-                                  successMessage: "Recurso eliminado",
-                                  errorMessage: "Error al eliminar el recurso",
-                                })
-                              : handleActivate(r)
+                            r.isActive ? handleDeactivate(r) : handleActivate(r)
                           }
                         >
-                          {r.isActive ? "Eliminar" : "Activar"}
+                          {r.isActive ? "Dar de baja" : "Activar"}
                         </Button>
+                        {!r.isActive && (
+                          <Button variant="danger" onClick={() => handleRemove(r)}>
+                            Eliminar
+                          </Button>
+                        )}
                       </Stack>
                     </TableCell>
                   </TableRow>
