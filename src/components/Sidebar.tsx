@@ -146,7 +146,6 @@ export default function Sidebar() {
         flexDirection: "column",
       }}
     >
-      {/* TODO: swap in the real SVG logo once it exists */}
       <Box
         sx={{
           display: "flex",
