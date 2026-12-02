@@ -1,5 +1,5 @@
 import api from "./api";
-import type { BusinessHoursDto } from "./spaceEndpoints";
+import type { BusinessHoursDto, TargetRemovalDto } from "./spaceEndpoints";
 
 export type BookingMode = "Hourly" | "Daily";
 
@@ -36,8 +36,8 @@ export interface ResourceBody {
   businessHours: BusinessHoursDto[];
 }
 
-export const getResources = () =>
-  api.get<ResourceDto[]>("/resources").then((r) => r.data);
+export const getResources = (includeInactive = false) =>
+  api.get<ResourceDto[]>("/resources", { params: includeInactive ? { includeInactive } : undefined }).then((r) => r.data);
 
 export const createResource = (body: ResourceBody) =>
   api.post<ResourceDto>("/resources", body).then((r) => r.data);
@@ -63,3 +63,8 @@ export const uploadResourceImage = (resourceId: number, file: File) => {
 
 export const deleteResourceImage = (resourceId: number) =>
   api.delete(`/resources/${resourceId}/image`);
+
+export const getResourceRemoval = (id: number) =>
+  api.get<TargetRemovalDto>(`/resources/${id}/removal`).then((r) => r.data);
+
+export const removeResource = (id: number) => api.delete(`/resources/${id}/permanent`).then((r) => r.data);

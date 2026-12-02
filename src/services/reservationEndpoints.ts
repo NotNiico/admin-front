@@ -54,6 +54,8 @@ export interface ReservationQuery {
   type?: string;
   search?: string;
   origin?: ReservationOrigin;
+  from?: string;
+  to?: string;
   sortBy?: string;
   sortDir?: "asc" | "desc";
 }

@@ -35,7 +35,12 @@ const range = (start: dayjs.Dayjs, end: dayjs.Dayjs): DayRange => ({
 
 export const currentMonthRange = (timeZone: string) => range(today(timeZone).startOf("month"), today(timeZone));
 
-export const RANGE_PRESETS: { label: string; range: (timeZone: string) => DayRange }[] = [
+export interface RangePreset {
+  label: string;
+  range: (timeZone: string) => DayRange;
+}
+
+export const RANGE_PRESETS: RangePreset[] = [
   { label: "Este mes", range: currentMonthRange },
   {
     label: "Mes anterior",
@@ -47,6 +52,19 @@ export const RANGE_PRESETS: { label: string; range: (timeZone: string) => DayRan
   { label: "Últimos 7 días", range: (tz) => range(today(tz).subtract(6, "day"), today(tz)) },
   { label: "Últimos 30 días", range: (tz) => range(today(tz).subtract(29, "day"), today(tz)) },
   { label: "Este año", range: (tz) => range(today(tz).startOf("year"), today(tz)) },
+];
+
+export const RESERVATION_RANGE_PRESETS: RangePreset[] = [
+  { label: "Hoy", range: (tz) => range(today(tz), today(tz)) },
+  { label: "Próximos 7 días", range: (tz) => range(today(tz), today(tz).add(6, "day")) },
+  { label: "Este mes", range: (tz) => range(today(tz).startOf("month"), today(tz).endOf("month")) },
+  {
+    label: "Mes anterior",
+    range: (tz) => {
+      const month = today(tz).subtract(1, "month");
+      return range(month.startOf("month"), month.endOf("month"));
+    },
+  },
 ];
 
 export const sameRange = (a: DayRange, b: DayRange) => a.start === b.start && a.end === b.end;
