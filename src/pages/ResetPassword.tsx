@@ -3,6 +3,7 @@ import { useSearchParams, Link as RouterLink, Navigate } from "react-router-dom"
 import { Alert, Box, Button, Link, Typography } from "@mui/material";
 import AuthLayout from "../components/AuthLayout";
 import LabeledField from "../components/LabeledField";
+import { useAuth } from "../context/auth";
 import { resetPassword } from "../services/authEndpoints";
 import { passwordLengthError } from "../utils/password";
 import axios from "axios";
@@ -10,6 +11,7 @@ import axios from "axios";
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
+  const { user, logout } = useAuth();
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -37,6 +39,7 @@ export default function ResetPassword() {
     setError("");
     try {
       await resetPassword(token, newPassword);
+      if (user) await logout();
       setSuccess(true);
     } catch (err) {
       if (axios.isAxiosError(err)) {

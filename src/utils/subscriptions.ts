@@ -123,10 +123,16 @@ export function limitError(value: string | number | boolean, min: number): strin
   return undefined;
 }
 
-export function wholePesosError(value: string | number | boolean, required: boolean): string | undefined {
+export function parseWholePesos(value: string | number | boolean): number | null {
   const text = String(value).trim();
-  if (text === "") return required ? "Requerido" : undefined;
-  const n = Number(text);
-  if (!Number.isInteger(n) || n < 0) return "Un monto en pesos enteros, sin centavos";
+  if (text === "") return null;
+  if (/^\d{1,3}(\.\d{3})+$/.test(text)) return Number(text.replaceAll(".", ""));
+  return /^\d+$/.test(text) ? Number(text) : NaN;
+}
+
+export function wholePesosError(value: string | number | boolean, required: boolean): string | undefined {
+  const amount = parseWholePesos(value);
+  if (amount === null) return required ? "Requerido" : undefined;
+  if (Number.isNaN(amount)) return "Un monto en pesos enteros, sin centavos (por ejemplo 15000 o 15.000)";
   return undefined;
 }

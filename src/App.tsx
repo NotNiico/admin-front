@@ -111,19 +111,13 @@ function AppRoutes() {
         path="/forgot-password"
         element={user ? <HomeRedirect /> : <ForgotPassword />}
       />
-      <Route
-        path="/reset-password"
-        element={user ? <HomeRedirect /> : <ResetPassword />}
-      />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route
         path="/empezar"
         element={user ? <HomeRedirect /> : <StartTrial />}
       />
       <Route path="/confirm-email" element={<ConfirmEmail />} />
-      <Route
-        path="/activate"
-        element={user ? <HomeRedirect /> : <ActivateAccount />}
-      />
+      <Route path="/activate" element={<ActivateAccount />} />
       <Route
         path="/change-password"
         element={

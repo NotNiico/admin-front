@@ -110,6 +110,7 @@ export type FormModalOptions<TOriginal> = {
   successMessages?: { create?: string; edit?: string };
   errorMessages?: { create?: string; edit?: string };
   validate?: (values: FormValues) => Record<string, string>;
+  allowUnchanged?: boolean;
 };
 
 function flatten(fields: FieldDef[]): LeafFieldDef[] {
@@ -184,6 +185,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
     successMessages,
     errorMessages,
     validate,
+    allowUnchanged = false,
   } = options;
 
   const defaults = buildDefaults(fields);
@@ -399,7 +401,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
         <Button onClick={close}>Cancelar</Button>
         <Button
           variant="contained"
-          disabled={mode === "edit" && !hasChanges}
+          disabled={mode === "edit" && !hasChanges && !allowUnchanged}
           loading={saving}
           onClick={handleSubmit}
         >
