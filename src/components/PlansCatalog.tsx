@@ -17,7 +17,7 @@ import TableState from "./TableState";
 import { useFormModal, type FormValues } from "../hooks/useFormModal";
 import type { FeedbackSeverity } from "../hooks/useSnackbar";
 import { getAllPlans, updatePlan, type PlanDto } from "../services/subscriptionEndpoints";
-import { PLAN_FEATURES, limitError, limitText, parseLimit, planPriceText, wholePesosError } from "../utils/subscriptions";
+import { PLAN_FEATURES, limitError, limitText, parseLimit, planPriceText, wholePesosError, parseWholePesos } from "../utils/subscriptions";
 
 const COLUMNS = ["Plan", "Precio", "Espacios", "Recursos", "Usuarios", "Coworking", "Check-in", "Reportes", "Estado", ""];
 
@@ -127,7 +127,7 @@ export default function PlansCatalog({ onFeedback }: PlansCatalogProps) {
       const trial = isTrial(values);
       await updatePlan(original.id, {
         name: String(values.name).trim(),
-        monthlyPrice: trial ? 0 : Number(String(values.monthlyPrice).trim()),
+        monthlyPrice: trial ? 0 : (parseWholePesos(values.monthlyPrice) ?? 0),
         maxSpaces: parseLimit(values.maxSpaces),
         maxResources: parseLimit(values.maxResources),
         maxUsers: parseLimit(values.maxUsers),

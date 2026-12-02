@@ -51,7 +51,7 @@ import {
 } from "../utils/organizationLocation";
 import OrganizationLocationLink from "../components/OrganizationLocationLink";
 import { assignPlan, getAllPlans, type PlanDto } from "../services/subscriptionEndpoints";
-import { planPriceText, subscriptionLabel, wholePesosError } from "../utils/subscriptions";
+import { planPriceText, subscriptionLabel, wholePesosError, parseWholePesos } from "../utils/subscriptions";
 
 const TIME_ZONES = listTimeZones();
 
@@ -245,17 +245,17 @@ export default function SuperAdmin() {
     ],
     createTitle: "Cambiar plan",
     editTitle: "Cambiar plan",
+    allowUnchanged: true,
     validate: (values): Record<string, string> => {
       const error = values.isComplimentary ? undefined : wholePesosError(values.customMonthlyPrice, false);
       return error ? { customMonthlyPrice: error } : {};
     },
     onSubmit: async (values, _mode, original) => {
       if (!original) return;
-      const custom = String(values.customMonthlyPrice).trim();
       await assignPlan(original.id, {
         planId: Number(values.planId),
         isComplimentary: Boolean(values.isComplimentary),
-        customMonthlyPrice: values.isComplimentary || custom === "" ? null : Number(custom),
+        customMonthlyPrice: values.isComplimentary ? null : parseWholePesos(values.customMonthlyPrice),
       });
       fetchOrgs();
     },
