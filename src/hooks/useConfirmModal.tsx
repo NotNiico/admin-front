@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { serverMessage } from "../utils/apiError";
+import { serverLink, serverMessage } from "../utils/apiError";
+import type { FeedbackLink } from "./useSnackbar";
 import {
   Button,
   Dialog,
@@ -38,7 +39,7 @@ export type ConfirmConfig = {
 };
 
 export function useConfirmModal(
-  onFeedback?: (message: string, severity: "success" | "error") => void,
+  onFeedback?: (message: string, severity: "success" | "error", link?: FeedbackLink) => void,
 ) {
   const [isOpen, setIsOpen] = useState(false);
   const [config, setConfig] = useState<ConfirmConfig | null>(null);
@@ -68,7 +69,7 @@ export function useConfirmModal(
       onFeedback?.(successMessage ?? "Acción completada", "success");
       close();
     } catch (err) {
-      onFeedback?.(serverMessage(err) ?? errorMessage ?? "Error al ejecutar la acción", "error");
+      onFeedback?.(serverMessage(err) ?? errorMessage ?? "Error al ejecutar la acción", "error", serverLink(err));
       setLoading(false);
     }
   };

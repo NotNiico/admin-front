@@ -33,6 +33,8 @@ export interface ReservationDto {
   purpose: string;
   status: string;
   createdAt: string;
+  hasCheckin?: boolean;
+  checkedInAt?: string | null;
 }
 
 export interface PaginatedReservations {
@@ -52,6 +54,8 @@ export interface ReservationQuery {
   type?: string;
   search?: string;
   origin?: ReservationOrigin;
+  from?: string;
+  to?: string;
   sortBy?: string;
   sortDir?: "asc" | "desc";
 }

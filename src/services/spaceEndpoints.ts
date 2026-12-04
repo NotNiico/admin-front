@@ -48,8 +48,8 @@ export interface SpaceBody {
   businessHours: BusinessHoursDto[];
 }
 
-export const getSpaces = () =>
-  api.get<SpaceDto[]>("/spaces").then((r) => r.data);
+export const getSpaces = (includeInactive = false) =>
+  api.get<SpaceDto[]>("/spaces", { params: includeInactive ? { includeInactive } : undefined }).then((r) => r.data);
 
 export const createSpace = (body: SpaceBody) =>
   api.post<SpaceDto>("/spaces", body).then((r) => r.data);
@@ -72,3 +72,14 @@ export const uploadSpaceImage = (spaceId: number, file: File) => {
 
 export const deleteSpaceImage = (spaceId: number, imageId: number) =>
   api.delete(`/spaces/${spaceId}/images/${imageId}`);
+
+export interface TargetRemovalDto {
+  outcome: "Blocked" | "Delete" | "Archive";
+  reservations: number;
+  upcoming: number;
+}
+
+export const getSpaceRemoval = (id: number) =>
+  api.get<TargetRemovalDto>(`/spaces/${id}/removal`).then((r) => r.data);
+
+export const removeSpace = (id: number) => api.delete(`/spaces/${id}/permanent`).then((r) => r.data);

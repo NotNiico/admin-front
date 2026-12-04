@@ -6,6 +6,8 @@ import {
   ListItemButton,
   Divider,
   Avatar,
+  IconButton,
+  Stack,
   Tooltip,
 } from "@mui/material";
 import { useAuth } from "../context/auth";
@@ -18,11 +20,14 @@ import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
 import EventNoteRoundedIcon from "@mui/icons-material/EventNoteRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
+import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import SellRoundedIcon from "@mui/icons-material/SellRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import CorporateFareRoundedIcon from "@mui/icons-material/CorporateFareRounded";
 import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
+import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
+import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import type { SvgIconComponent } from "@mui/icons-material";
 import type { MouseEvent } from "react";
 
@@ -63,6 +68,12 @@ const NAV_ITEMS: NavItem[] = [
     badge: true,
   },
   {
+    label: "Reportes",
+    path: "/reportes",
+    Icon: InsightsRoundedIcon,
+    hint: "Cuánto se reservan tus espacios y recursos: ocupación, horarios pico y solicitudes.",
+  },
+  {
     label: "Usuarios",
     path: "/usuarios",
     Icon: PeopleRoundedIcon,
@@ -90,6 +101,12 @@ const NAV_ITEMS: NavItem[] = [
     path: "/mi-organizacion",
     Icon: BusinessRoundedIcon,
     hint: "Los datos de tu organización y la dirección que se muestra en la web pública.",
+  },
+  {
+    label: "Mi plan",
+    path: "/mi-plan",
+    Icon: WorkspacePremiumRoundedIcon,
+    hint: "Tu plan, lo que incluye y cuánto estás usando de cada límite.",
   },
 ];
 
@@ -129,7 +146,6 @@ export default function Sidebar() {
         flexDirection: "column",
       }}
     >
-      {/* TODO: swap in the real SVG logo once it exists */}
       <Box
         sx={{
           display: "flex",
@@ -209,34 +225,46 @@ export default function Sidebar() {
 
       <Box sx={{ px: 2, pb: 2.5 }}>
         <Divider sx={{ mb: 2 }} />
-        <ListItemButton variant="sidebar" onClick={handleLogout} sx={{ py: 2 }}>
-          <Avatar
-            sx={(theme) => ({
-              width: 40,
-              height: 40,
-              mr: 1.5,
-              background: theme.palette.brand.logoGradient,
-              fontSize: "16px",
-              fontWeight: 700,
-              flexShrink: 0,
-            })}
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+          <ListItemButton
+            variant="sidebar"
+            selected={pathname === "/perfil"}
+            onClick={() => navigate("/perfil")}
+            sx={{ py: 2, flexGrow: 1, minWidth: 0 }}
           >
-            {userInitial}
-          </Avatar>
-          <Box component="span" sx={{ minWidth: 0 }}>
-            <Typography
-              variant="body1"
-              component="span"
-              noWrap
-              sx={{ color: "text.primary", fontWeight: 600, display: "block" }}
+            <Avatar
+              sx={(theme) => ({
+                width: 40,
+                height: 40,
+                mr: 1.5,
+                background: theme.palette.brand.logoGradient,
+                fontSize: "16px",
+                fontWeight: 700,
+                flexShrink: 0,
+              })}
             >
-              {user?.fullName ?? "Usuario"}
-            </Typography>
-            <Typography variant="metaText" sx={{ display: "block" }}>
-              Cerrar sesión
-            </Typography>
-          </Box>
-        </ListItemButton>
+              {userInitial}
+            </Avatar>
+            <Box component="span" sx={{ minWidth: 0 }}>
+              <Typography
+                variant="body1"
+                component="span"
+                noWrap
+                sx={{ color: "text.primary", fontWeight: 600, display: "block" }}
+              >
+                {user?.fullName ?? "Usuario"}
+              </Typography>
+              <Typography variant="metaText" sx={{ display: "block" }}>
+                Mi perfil
+              </Typography>
+            </Box>
+          </ListItemButton>
+          <Tooltip title="Cerrar sesión" placement="top" arrow>
+            <IconButton aria-label="Cerrar sesión" onClick={handleLogout}>
+              <LogoutRoundedIcon />
+            </IconButton>
+          </Tooltip>
+        </Stack>
       </Box>
     </Box>
   );

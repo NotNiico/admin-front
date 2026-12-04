@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { serverMessage } from "../utils/apiError";
-import type { FeedbackSeverity } from "./useSnackbar";
+import { serverLink, serverMessage } from "../utils/apiError";
+import type { FeedbackLink, FeedbackSeverity } from "./useSnackbar";
 import {
   Autocomplete,
   Box,
@@ -106,10 +106,11 @@ export type FormModalOptions<TOriginal> = {
     mode: "create" | "edit",
     original?: TOriginal,
   ) => Promise<FormFeedback | void>;
-  onFeedback?: (message: string, severity: FeedbackSeverity) => void;
+  onFeedback?: (message: string, severity: FeedbackSeverity, link?: FeedbackLink) => void;
   successMessages?: { create?: string; edit?: string };
   errorMessages?: { create?: string; edit?: string };
   validate?: (values: FormValues) => Record<string, string>;
+  allowUnchanged?: boolean;
 };
 
 function flatten(fields: FieldDef[]): LeafFieldDef[] {
@@ -184,6 +185,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
     successMessages,
     errorMessages,
     validate,
+    allowUnchanged = false,
   } = options;
 
   const defaults = buildDefaults(fields);
@@ -244,6 +246,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
             ? (errorMessages?.create ?? "Error al crear")
             : (errorMessages?.edit ?? "Error al actualizar")),
         "error",
+        serverLink(err),
       );
       setSaving(false);
     }
@@ -398,7 +401,7 @@ export function useFormModal<TOriginal>(options: FormModalOptions<TOriginal>) {
         <Button onClick={close}>Cancelar</Button>
         <Button
           variant="contained"
-          disabled={mode === "edit" && !hasChanges}
+          disabled={mode === "edit" && !hasChanges && !allowUnchanged}
           loading={saving}
           onClick={handleSubmit}
         >

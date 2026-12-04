@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import ActivateAccount from "./pages/ActivateAccount";
+import StartTrial from "./pages/StartTrial";
 import ConfirmEmail from "./pages/ConfirmEmail";
 import ChangePassword from "./pages/ChangePassword";
 import SuperAdmin from "./pages/SuperAdmin";
@@ -20,8 +21,11 @@ import Approvals from "./pages/Approvals";
 import Users from "./pages/Users";
 import Rates from "./pages/Rates";
 import Earnings from "./pages/Earnings";
+import Reports from "./pages/Reports";
 import Customers from "./pages/Customers";
 import MyOrganization from "./pages/MyOrganization";
+import MyPlan from "./pages/MyPlan";
+import MyProfile from "./pages/MyProfile";
 import Resources from "./pages/Resources";
 import type { ReactNode } from "react";
 
@@ -33,9 +37,11 @@ function HomeRedirect() {
 function ProtectedRoute({
   children,
   adminOnly = false,
+  anyRole = false,
 }: {
   children: ReactNode;
   adminOnly?: boolean;
+  anyRole?: boolean;
 }) {
   const { user, isLoading, isAdmin, isSuperAdmin } = useAuth();
 
@@ -51,7 +57,7 @@ function ProtectedRoute({
     return <Navigate to="/change-password" replace />;
   }
 
-  if (isSuperAdmin()) {
+  if (isSuperAdmin() && !anyRole) {
     return <Navigate to="/super-admin" replace />;
   }
 
@@ -105,15 +111,13 @@ function AppRoutes() {
         path="/forgot-password"
         element={user ? <HomeRedirect /> : <ForgotPassword />}
       />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route
-        path="/reset-password"
-        element={user ? <HomeRedirect /> : <ResetPassword />}
+        path="/empezar"
+        element={user ? <HomeRedirect /> : <StartTrial />}
       />
       <Route path="/confirm-email" element={<ConfirmEmail />} />
-      <Route
-        path="/activate"
-        element={user ? <HomeRedirect /> : <ActivateAccount />}
-      />
+      <Route path="/activate" element={<ActivateAccount />} />
       <Route
         path="/change-password"
         element={
@@ -165,6 +169,14 @@ function AppRoutes() {
       />
       <Route path="/aprobaciones" element={<Navigate to="/solicitudes" replace />} />
       <Route
+        path="/reportes"
+        element={
+          <ProtectedRoute adminOnly>
+            <Reports />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/usuarios"
         element={
           <ProtectedRoute adminOnly>
@@ -201,6 +213,22 @@ function AppRoutes() {
         element={
           <ProtectedRoute adminOnly>
             <MyOrganization />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/perfil"
+        element={
+          <ProtectedRoute anyRole>
+            <MyProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/mi-plan"
+        element={
+          <ProtectedRoute adminOnly>
+            <MyPlan />
           </ProtectedRoute>
         }
       />

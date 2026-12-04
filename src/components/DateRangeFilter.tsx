@@ -12,6 +12,7 @@ import {
   rangeLabel,
   sameRange,
   type DayRange,
+  type RangePreset,
 } from "../utils/earnings";
 
 interface RangeDayProps extends PickerDayProps {
@@ -50,12 +51,24 @@ function RangeDay({ rangeStart, rangeEnd, day, outsideCurrentMonth, ...other }: 
 }
 
 interface DateRangeFilterProps {
-  value: DayRange;
+  value: DayRange | null;
   onChange: (range: DayRange) => void;
   timeZone: string;
+  emptyLabel?: string;
+  allowFuture?: boolean;
+  onClear?: () => void;
+  presets?: RangePreset[];
 }
 
-export default function DateRangeFilter({ value, onChange, timeZone }: DateRangeFilterProps) {
+export default function DateRangeFilter({
+  value,
+  onChange,
+  timeZone,
+  emptyLabel = "Fechas",
+  allowFuture = false,
+  onClear,
+  presets = RANGE_PRESETS,
+}: DateRangeFilterProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [pendingStart, setPendingStart] = useState<Dayjs | null>(null);
 
@@ -78,8 +91,8 @@ export default function DateRangeFilter({ value, onChange, timeZone }: DateRange
     apply({ start: pendingStart.format(DAY_FORMAT), end: day.format(DAY_FORMAT) });
   };
 
-  const shownStart = pendingStart ?? dayjs(value.start);
-  const shownEnd = pendingStart ? null : dayjs(value.end);
+  const shownStart = pendingStart ?? (value ? dayjs(value.start) : null);
+  const shownEnd = pendingStart || !value ? null : dayjs(value.end);
   const maxDate = pendingStart ? pendingStart.add(MAX_RANGE_DAYS - 1, "day") : undefined;
 
   return (
@@ -91,7 +104,7 @@ export default function DateRangeFilter({ value, onChange, timeZone }: DateRange
         aria-haspopup="dialog"
         sx={{ whiteSpace: "nowrap" }}
       >
-        {rangeLabel(value)}
+        {value ? rangeLabel(value) : emptyLabel}
       </Button>
       <Popover
         open={anchor !== null}
@@ -102,12 +115,24 @@ export default function DateRangeFilter({ value, onChange, timeZone }: DateRange
       >
         <Stack direction={{ xs: "column", sm: "row" }}>
           <Stack sx={{ p: 1.5, minWidth: 160 }} spacing={0.5}>
-            {RANGE_PRESETS.map((preset) => {
+            {onClear && (
+              <Button
+                variant={value || pendingStart ? "text" : "soft"}
+                onClick={() => {
+                  onClear();
+                  close();
+                }}
+                sx={{ justifyContent: "flex-start" }}
+              >
+                Todas las fechas
+              </Button>
+            )}
+            {presets.map((preset) => {
               const range = preset.range(timeZone);
               return (
                 <Button
                   key={preset.label}
-                  variant={sameRange(range, value) && !pendingStart ? "soft" : "text"}
+                  variant={value && sameRange(range, value) && !pendingStart ? "soft" : "text"}
                   onClick={() => apply(range)}
                   sx={{ justifyContent: "flex-start" }}
                 >
@@ -125,10 +150,10 @@ export default function DateRangeFilter({ value, onChange, timeZone }: DateRange
             </Typography>
             <DateCalendar
               value={null}
-              referenceDate={shownEnd ?? shownStart}
+              referenceDate={shownEnd ?? shownStart ?? dayjs()}
               onChange={pick}
               views={["day"]}
-              disableFuture
+              disableFuture={!allowFuture}
               maxDate={maxDate}
               slots={{ day: RangeDay }}
               slotProps={{

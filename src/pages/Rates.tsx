@@ -40,6 +40,7 @@ import {
   upsertSpaceRate,
   type SpaceRateDto,
 } from "../services/coworkingRatesEndpoints";
+import { parseWholePesos, wholePesosError } from "../utils/subscriptions";
 
 const PAGE_SIZE = 10;
 
@@ -66,8 +67,8 @@ const RATE_FIELDS: FieldDef[] = [
     type: "row",
     label: "Precios en pesos, sin centavos",
     fields: [
-      { type: "number", name: "hourlyPrice", label: "Por hora", required: true, min: 1 },
-      { type: "number", name: "dailyPrice", label: "Por día (0 = sin tope)", min: 0 },
+      { type: "text", name: "hourlyPrice", label: "Por hora", required: true },
+      { type: "text", name: "dailyPrice", label: "Por día (vacío = sin tope)" },
     ],
   },
 ];
@@ -132,10 +133,9 @@ export default function Rates() {
     createTitle: "Tarifa",
     editTitle: "Tarifa del espacio",
     onSubmit: async (values, _mode, original) => {
-      const daily = Number(values.dailyPrice);
       await upsertSpaceRate(original!.spaceId, {
-        hourlyPrice: Number(values.hourlyPrice),
-        dailyPrice: daily > 0 ? daily : null,
+        hourlyPrice: parseWholePesos(values.hourlyPrice) ?? 0,
+        dailyPrice: parseWholePesos(values.dailyPrice) || null,
       });
       await fetchRates();
     },
@@ -144,8 +144,10 @@ export default function Rates() {
     errorMessages: { edit: "Error al guardar la tarifa" },
     validate: (values) => {
       const errors: Record<string, string> = {};
-      if (!Number.isInteger(Number(values.hourlyPrice))) errors.hourlyPrice = "Sin centavos";
-      if (!Number.isInteger(Number(values.dailyPrice))) errors.dailyPrice = "Sin centavos";
+      const hourly = wholePesosError(values.hourlyPrice, true) ?? (parseWholePesos(values.hourlyPrice) === 0 ? "Tiene que ser mayor a cero" : undefined);
+      if (hourly) errors.hourlyPrice = hourly;
+      const daily = wholePesosError(values.dailyPrice, false);
+      if (daily) errors.dailyPrice = daily;
       return errors;
     },
   });
@@ -154,7 +156,11 @@ export default function Rates() {
 
   const openEditor = (s: SpaceRateDto) =>
     formModal.open(
-      { spaceName: s.spaceName, hourlyPrice: s.hourlyPrice ?? 0, dailyPrice: s.dailyPrice ?? 0 },
+      {
+        spaceName: s.spaceName,
+        hourlyPrice: s.hourlyPrice === null ? "" : String(s.hourlyPrice),
+        dailyPrice: s.dailyPrice === null ? "" : String(s.dailyPrice),
+      },
       s,
     );
 
