@@ -28,6 +28,9 @@ export const commissionLabel = (p: ReservationPaymentDto) =>
     ? null
     : `${formatPesos(p.commission)} (${formatPercent(p.commissionPercent)})`;
 
+export const approvedPayment = (p: ReservationPaymentDto | null | undefined) =>
+  p?.status === "Approved" ? p : null;
+
 export const refundNotice = (p: ReservationPaymentDto) =>
   `Se le devuelven ${formatPesos(p.amount)} al cliente y le avisamos por email.`;
 

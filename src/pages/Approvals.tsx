@@ -45,6 +45,7 @@ import {
   customerRows,
   paymentRows,
   refundNotice,
+  approvedPayment,
 } from "../utils/reservationPayment";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -76,7 +77,7 @@ const formatReservationRange = (a: ApprovalDto, timeZone: string) =>
     ? `${dayMonthIn(a.startTime, timeZone)} – ${dayMonthIn(a.endTime, timeZone)}`
     : `${dayMonthIn(a.startTime, timeZone)} · ${clockIn(a.startTime, timeZone)} – ${clockIn(a.endTime, timeZone)}`;
 
-const paidWith = (a: ApprovalDto) => (a.payment?.status === "Approved" ? a.payment : null);
+const paidWith = (a: ApprovalDto) => approvedPayment(a.payment);
 
 function detailSections(a: ApprovalDto, timeZone: string): DetailSection[] {
   const sections: DetailSection[] = [
