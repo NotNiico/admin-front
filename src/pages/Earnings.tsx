@@ -271,6 +271,13 @@ function EarningsReport() {
                 las confirmadas que empiezan dentro de más de 24 horas. Pasan a disponible solas cuando
                 faltan menos de 24 horas para el inicio. El saldo es de toda la organización, sin filtros.
               </Typography>
+              {data.balance.available < 0 && (
+                <Alert severity="info" sx={{ mt: 2 }}>
+                  El saldo disponible es negativo porque se devolvieron pagos de reservas que ya se habían
+                  liquidado. Se compensa con las próximas ventas: no se liquida nada hasta que el saldo vuelva a
+                  ser positivo.
+                </Alert>
+              )}
               {timeZone &&
                 (data.payoutAccount ? (
                   <Typography variant="body2" sx={{ mt: 2 }}>
