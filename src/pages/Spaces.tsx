@@ -24,7 +24,7 @@ import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
 import EntityThumb from "../components/EntityThumb";
 import { useSnackbar } from "../hooks/useSnackbar";
-import { useAuth } from "../context/auth";
+import { useFreshUser } from "../hooks/useFreshUser";
 import { MIN_PROGRESS_MS, useFilteredTable } from "../hooks/useFilteredTable";
 import { matchesSearch } from "../utils/textMatching";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
@@ -133,7 +133,7 @@ const spaceFields = (coworkingEnabled: boolean): FieldDef[] => [
 ];
 
 export default function Spaces() {
-  const { user } = useAuth();
+  const { user } = useFreshUser();
   const coworkingEnabled = Boolean(user?.organizationCoworkingEnabled);
   const columns = COLUMNS.filter((col) => coworkingEnabled || !col.coworkingOnly);
   const [spaces, setSpaces] = useState<SpaceDto[]>([]);
