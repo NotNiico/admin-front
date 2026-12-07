@@ -26,7 +26,7 @@ import RateSimulator from "../components/RateSimulator";
 import TableState from "../components/TableState";
 import TableProgressBar from "../components/TableProgressBar";
 import { useSnackbar } from "../hooks/useSnackbar";
-import { useAuth } from "../context/auth";
+import { useFreshUser } from "../hooks/useFreshUser";
 import { MIN_PROGRESS_MS, useFilteredTable } from "../hooks/useFilteredTable";
 import { useFormModal, type FieldDef } from "../hooks/useFormModal";
 import { useConfirmModal } from "../hooks/useConfirmModal";
@@ -80,7 +80,7 @@ const Dash = () => (
 );
 
 export default function Rates() {
-  const { user } = useAuth();
+  const { user } = useFreshUser();
   const coworkingEnabled = Boolean(user?.organizationCoworkingEnabled);
   const [rows, setRows] = useState<SpaceRateDto[]>([]);
   const [loading, setLoading] = useState(true);

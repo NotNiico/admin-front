@@ -11,6 +11,7 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  Tooltip,
 } from "@mui/material";
 import AdminLayout from "../components/AdminLayout";
 import PageHeader from "../components/PageHeader";
@@ -236,13 +237,17 @@ export default function Users() {
                       </TableCell>
                       <TableCell>
                         <Stack direction="row" spacing={1}>
-                          <Button
-                            variant="outlined"
-                            disabled={isSelf}
-                            onClick={() => roleModal.open({ role: u.role }, u)}
-                          >
-                            Editar
-                          </Button>
+                          <Tooltip title={isSelf ? "No podés cambiar tu propio rol." : ""}>
+                            <span>
+                              <Button
+                                variant="outlined"
+                                disabled={isSelf}
+                                onClick={() => roleModal.open({ role: u.role }, u)}
+                              >
+                                Editar
+                              </Button>
+                            </span>
+                          </Tooltip>
                           {u.invitationPending ? (
                             <Button
                               variant="outlined"
@@ -252,14 +257,18 @@ export default function Users() {
                               Reenviar
                             </Button>
                           ) : (
-                            <Button
-                              variant={u.isActive ? "danger" : "soft"}
-                              color="success"
-                              disabled={isSelf}
-                              onClick={() => handleToggleActive(u)}
-                            >
-                              {u.isActive ? "Desactivar" : "Activar"}
-                            </Button>
+                            <Tooltip title={isSelf ? "No podés desactivar tu propia cuenta." : ""}>
+                              <span>
+                                <Button
+                                  variant={u.isActive ? "danger" : "soft"}
+                                  color="success"
+                                  disabled={isSelf}
+                                  onClick={() => handleToggleActive(u)}
+                                >
+                                  {u.isActive ? "Desactivar" : "Activar"}
+                                </Button>
+                              </span>
+                            </Tooltip>
                           )}
                         </Stack>
                       </TableCell>

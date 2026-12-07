@@ -89,6 +89,8 @@ export const zonedNow = (timeZone: string) => dayjs().tz(timeZone);
 
 export const clockIn = (iso: string, timeZone: string) => dayjs(iso).tz(timeZone).format("HH:mm");
 
+export const dayMonthIn = (iso: string, timeZone: string) => dayjs(iso).tz(timeZone).format("DD/MM");
+
 export function isInRange(day: Dayjs, view: CalendarView, anchor: Dayjs): boolean {
   const { from, to } = visibleRange(view, anchor);
   return !day.isBefore(from, "day") && !day.isAfter(to, "day");
