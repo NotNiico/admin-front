@@ -54,8 +54,8 @@ const TYPE_LABEL: Record<string, string> = {
 
 const CANCELLABLE = ["Pending", "Confirmed"];
 
-const canCancel = (r: { status: string; endTime: string }) =>
-  CANCELLABLE.includes(r.status) && !hasEnded(r.endTime);
+const canCancel = (r: { status: string; startTime: string; endTime: string }) =>
+  CANCELLABLE.includes(displayReservationStatus(r)) && !hasEnded(r.endTime);
 
 const refundsOnCancel = (r: ReservationDto) => r.payment?.status === "Approved";
 

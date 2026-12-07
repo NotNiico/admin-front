@@ -89,7 +89,7 @@ function EarningsReport() {
   const snackbar = useSnackbar();
   const { show } = snackbar;
 
-  const { search, setSearch, filters, setFilter, isFiltered, clearFilters, setPage, paginate } =
+  const { search, setSearch, filters, setFilter, clearFilters, setPage, paginate } =
     useFilteredTable({ pageSize: PAGE_SIZE, filters: { periodo: "", espacio: "" } });
 
   const [context, setContext] = useState<OrganizationContext | null>(null);
@@ -321,7 +321,7 @@ function EarningsReport() {
                 isEmpty={movements.length === 0}
                 columns={COLUMNS.length}
                 emptyMessage="No hubo cobros ni reembolsos en este período."
-                isFiltered={isFiltered}
+                isFiltered={search.trim() !== "" || filters.espacio !== ""}
                 onClearFilters={clearFilters}
               >
                 {timeZone &&

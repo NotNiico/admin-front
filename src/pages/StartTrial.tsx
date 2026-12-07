@@ -15,6 +15,7 @@ export default function StartTrial() {
   const [loading, setLoading] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ organizationName?: string; fullName?: string; email?: string }>({});
 
   const handleSubmit = async () => {
     const payload = {
@@ -22,12 +23,18 @@ export default function StartTrial() {
       fullName: fullName.trim(),
       email: email.trim(),
     };
-    if (!payload.organizationName || !payload.fullName || !payload.email) {
-      setError("Completá todos los campos.");
-      return;
-    }
-    if (!EMAIL_PATTERN.test(payload.email)) {
-      setError("El email no tiene un formato válido.");
+    const invalid = {
+      organizationName: payload.organizationName ? undefined : "Ingresá el nombre de la empresa.",
+      fullName: payload.fullName ? undefined : "Ingresá tu nombre.",
+      email: !payload.email
+        ? "Ingresá tu correo electrónico."
+        : EMAIL_PATTERN.test(payload.email)
+          ? undefined
+          : "El email no tiene un formato válido.",
+    };
+    setFieldErrors(invalid);
+    if (invalid.organizationName || invalid.fullName || invalid.email) {
+      setError("");
       return;
     }
     setLoading(true);
@@ -88,6 +95,7 @@ export default function StartTrial() {
         value={organizationName}
         onChange={(e) => setOrganizationName(e.target.value)}
         onKeyDown={onEnter}
+        error={fieldErrors.organizationName}
       />
       <LabeledField
         label="Tu nombre"
@@ -95,6 +103,7 @@ export default function StartTrial() {
         value={fullName}
         onChange={(e) => setFullName(e.target.value)}
         onKeyDown={onEnter}
+        error={fieldErrors.fullName}
       />
       <LabeledField
         label="Correo electrónico"
@@ -103,6 +112,7 @@ export default function StartTrial() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         onKeyDown={onEnter}
+        error={fieldErrors.email}
       />
 
       <Button fullWidth variant="contained" onClick={handleSubmit} loading={loading} sx={{ mb: 2 }}>

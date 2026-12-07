@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import {
   Alert,
@@ -159,6 +159,20 @@ export default function Approvals() {
     errorMessage: "Error al cargar las solicitudes",
   });
 
+  const atDefaultView = filters.status === "Pending" && filters.origin === "" && search.trim() === "";
+  const [hasAnyApproval, setHasAnyApproval] = useState(false);
+
+  useEffect(() => {
+    if (!atDefaultView || loading || rows.length > 0) return;
+    let active = true;
+    getApprovals({ page: 1, pageSize: 1 })
+      .then((r) => active && setHasAnyApproval(r.totalCount > 0))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [atDefaultView, loading, rows.length]);
+
   const confirmModal = useConfirmModal(snackbar.show);
 
   const openApprove = (a: ApprovalDto) =>
@@ -271,8 +285,12 @@ export default function Approvals() {
                 loading={loading}
                 isEmpty={rows.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="Todavía no hay solicitudes de aprobación"
-                isFiltered={isFiltered}
+                emptyMessage={
+                  atDefaultView && hasAnyApproval
+                    ? "No hay solicitudes pendientes"
+                    : "Todavía no hay solicitudes de aprobación"
+                }
+                isFiltered={isFiltered && !atDefaultView}
                 onClearFilters={clearFilters}
               >
                 {rows.map((a) => (
