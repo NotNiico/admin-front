@@ -34,6 +34,7 @@ import {
   type ReservationOrigin,
 } from "../services/reservationEndpoints";
 import { formatPesos } from "../utils/coworkingRates";
+import { clockIn, dayMonthIn } from "../utils/calendar";
 import {
   BOOKING_STATUSES,
   BOOKING_STATUS_FILTERS,
@@ -50,19 +51,6 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 
-const formatDate = (iso: string) => {
-  const d = new Date(iso);
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  return `${day}/${month}`;
-};
-
-const formatTime = (iso: string) => {
-  const d = new Date(iso);
-  const h = String(d.getHours()).padStart(2, "0");
-  const m = String(d.getMinutes()).padStart(2, "0");
-  return `${h}:${m}`;
-};
 
 const CANCELLABLE = ["Pending", "Confirmed"];
 
@@ -228,8 +216,8 @@ export default function Reservations() {
                     <TableCell>{r.targetName}</TableCell>
                     <TableCell>
                       {isResource(r.type)
-                        ? `${formatDate(r.startTime)} – ${formatDate(r.endTime)}`
-                        : formatDate(r.startTime)}
+                        ? `${dayMonthIn(r.startTime, timeZone)} – ${dayMonthIn(r.endTime, timeZone)}`
+                        : dayMonthIn(r.startTime, timeZone)}
                     </TableCell>
                     <TableCell>
                       {isResource(r.type) ? (
@@ -237,7 +225,7 @@ export default function Reservations() {
                           —
                         </Typography>
                       ) : (
-                        `${formatTime(r.startTime)} – ${formatTime(r.endTime)}`
+                        `${clockIn(r.startTime, timeZone)} – ${clockIn(r.endTime, timeZone)}`
                       )}
                     </TableCell>
                     <TableCell>
