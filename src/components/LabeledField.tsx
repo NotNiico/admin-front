@@ -8,6 +8,7 @@ interface LabeledFieldProps {
   type?: "text" | "password" | "email";
   placeholder?: string;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
+  error?: string;
 }
 
 export default function LabeledField({
@@ -17,6 +18,7 @@ export default function LabeledField({
   type = "text",
   placeholder,
   onKeyDown,
+  error,
 }: LabeledFieldProps) {
   return (
     <Box sx={{ mb: 3 }}>
@@ -31,6 +33,8 @@ export default function LabeledField({
         value={value}
         onChange={onChange}
         onKeyDown={onKeyDown}
+        error={!!error}
+        helperText={error}
       />
     </Box>
   );

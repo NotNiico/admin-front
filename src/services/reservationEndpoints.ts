@@ -27,6 +27,7 @@ export interface ReservationDto {
   type: string;
   targetId: number;
   targetName: string;
+  bookingMode?: "Hourly" | "Daily" | null;
   quantity: number | null;
   startTime: string;
   endTime: string;

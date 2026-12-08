@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import dayjs from "dayjs";
 import {
   Alert,
   Box,
@@ -38,11 +39,13 @@ import {
   type ApprovalDto
 } from "../services/approvalEndpoints";
 import { ORIGIN_OPTIONS, type ReservationOrigin } from "../services/reservationEndpoints";
+import { clockIn, dayMonthIn } from "../utils/calendar";
 import {
   approvalIncomeNotice,
   customerRows,
   paymentRows,
   refundNotice,
+  approvedPayment,
 } from "../utils/reservationPayment";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -51,20 +54,6 @@ const STATUS_LABEL: Record<string, string> = {
   Rejected: "Rechazado",
   Expired: "Vencida",
   Cancelled: "Cancelado",
-};
-
-const formatDate = (iso: string) => {
-  const d = new Date(iso);
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  return `${day}/${month}`;
-};
-
-const formatTime = (iso: string) => {
-  const d = new Date(iso);
-  const h = String(d.getHours()).padStart(2, "0");
-  const m = String(d.getMinutes()).padStart(2, "0");
-  return `${h}:${m}`;
 };
 
 const isResource = (type: string) => type === "Resource";
@@ -81,17 +70,14 @@ const COLUMNS: TableColumn[] = [
   { label: "Acciones" },
 ];
 
-const formatDateTime = (iso: string) => {
-  const d = new Date(iso);
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()} ${formatTime(iso)}`;
-};
+const formatDateTime = (iso: string, timeZone: string) => dayjs(iso).tz(timeZone).format("DD/MM/YYYY HH:mm");
 
-const formatReservationRange = (a: ApprovalDto) =>
+const formatReservationRange = (a: ApprovalDto, timeZone: string) =>
   isResource(a.reservationType)
-    ? `${formatDate(a.startTime)} – ${formatDate(a.endTime)}`
-    : `${formatDate(a.startTime)} · ${formatTime(a.startTime)} – ${formatTime(a.endTime)}`;
+    ? `${dayMonthIn(a.startTime, timeZone)} – ${dayMonthIn(a.endTime, timeZone)}`
+    : `${dayMonthIn(a.startTime, timeZone)} · ${clockIn(a.startTime, timeZone)} – ${clockIn(a.endTime, timeZone)}`;
 
-const paidWith = (a: ApprovalDto) => (a.payment?.status === "Approved" ? a.payment : null);
+const paidWith = (a: ApprovalDto) => approvedPayment(a.payment);
 
 function detailSections(a: ApprovalDto, timeZone: string): DetailSection[] {
   const sections: DetailSection[] = [
@@ -108,8 +94,8 @@ function detailSections(a: ApprovalDto, timeZone: string): DetailSection[] {
           value: a.targetName,
         },
         ...(isResource(a.reservationType) ? [{ label: "Cantidad", value: a.quantity }] : []),
-        { label: "Período", value: formatReservationRange(a) },
-        { label: "Solicitada el", value: formatDateTime(a.createdAt) },
+        { label: "Período", value: formatReservationRange(a, timeZone) },
+        { label: "Solicitada el", value: formatDateTime(a.createdAt, timeZone) },
       ],
     },
   ];
@@ -123,7 +109,7 @@ function detailSections(a: ApprovalDto, timeZone: string): DetailSection[] {
     title: "Decisión",
     rows: [
       { label: "Decidida por", value: a.approverName },
-      { label: "Fecha de decisión", value: a.decidedAt ? formatDateTime(a.decidedAt) : null },
+      { label: "Fecha de decisión", value: a.decidedAt ? formatDateTime(a.decidedAt, timeZone) : null },
       { label: "Comentario", value: a.comments },
     ],
   });
@@ -172,6 +158,20 @@ export default function Approvals() {
     onError: (message) => snackbar.show(message, "error"),
     errorMessage: "Error al cargar las solicitudes",
   });
+
+  const atDefaultView = filters.status === "Pending" && filters.origin === "" && search.trim() === "";
+  const [hasAnyApproval, setHasAnyApproval] = useState(false);
+
+  useEffect(() => {
+    if (!atDefaultView || loading || rows.length > 0) return;
+    let active = true;
+    getApprovals({ page: 1, pageSize: 1 })
+      .then((r) => active && setHasAnyApproval(r.totalCount > 0))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [atDefaultView, loading, rows.length]);
 
   const confirmModal = useConfirmModal(snackbar.show);
 
@@ -285,8 +285,12 @@ export default function Approvals() {
                 loading={loading}
                 isEmpty={rows.length === 0}
                 columns={COLUMNS.length}
-                emptyMessage="Todavía no hay solicitudes de aprobación"
-                isFiltered={isFiltered}
+                emptyMessage={
+                  atDefaultView && hasAnyApproval
+                    ? "No hay solicitudes pendientes"
+                    : "Todavía no hay solicitudes de aprobación"
+                }
+                isFiltered={isFiltered && !atDefaultView}
                 onClearFilters={clearFilters}
               >
                 {rows.map((a) => (
@@ -306,8 +310,8 @@ export default function Approvals() {
                     <TableCell>{a.targetName ?? "—"}</TableCell>
                     <TableCell>
                       {isResource(a.reservationType)
-                        ? `${formatDate(a.startTime)} – ${formatDate(a.endTime)}`
-                        : formatDate(a.startTime)}
+                        ? `${dayMonthIn(a.startTime, timeZone)} – ${dayMonthIn(a.endTime, timeZone)}`
+                        : dayMonthIn(a.startTime, timeZone)}
                     </TableCell>
                     <TableCell>
                       {isResource(a.reservationType) ? (
@@ -315,7 +319,7 @@ export default function Approvals() {
                           —
                         </Typography>
                       ) : (
-                        `${formatTime(a.startTime)} – ${formatTime(a.endTime)}`
+                        `${clockIn(a.startTime, timeZone)} – ${clockIn(a.endTime, timeZone)}`
                       )}
                     </TableCell>
                     <TableCell>
